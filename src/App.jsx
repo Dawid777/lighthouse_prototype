@@ -274,8 +274,8 @@ export function App({ initial, initialTheme }) {
     { name: 'Accounts', items: state.accounts.map((a) => ({ id: `acc-${a.id}`, label: a.name, meta: fmt(a.balance), run: () => open({ kind: 'detail', key: `acc:${a.id}` }) })) },
   ];
 
-  // The Account Menu: the person's name as the section title, Settings, Preferences, Privacy and data (Figma Settings has no
-  // sub-navigation), Help, the theme (Light, Dark, System) and Log out.
+  // The Account Menu (Figma Settings 1.0.e Account menu): the company and role as the section title, Settings, Preferences,
+  // Privacy and data, Help and Log out. The prototype adds the Prototype map and the theme (Light, Dark, System).
   const accountMenu = (
     <Menu aria-label="Account" onAction={(k) => {
       if (k === 'settings') location.hash = '#/settings';
@@ -284,7 +284,7 @@ export function App({ initial, initialTheme }) {
       else if (k === 'help') toast('Help center opens here in the product.');
       else if (k === 'logout') { toast('Logged out'); location.hash = '#/signup'; }
     }}>
-      <MenuSection title={<><span className="text-body-strong-medium">Dawid</span><span className="text-caption-small srn-menu-caption">Firefly LLC · Admin</span></>}>
+      <MenuSection title={<span className="text-caption-strong-small">Firefly LLC · Admin</span>}>
         <MenuItem id="settings">Settings</MenuItem>
         <MenuItem id="preferences">Preferences</MenuItem>
         <MenuItem id="privacy">Privacy and data</MenuItem>
