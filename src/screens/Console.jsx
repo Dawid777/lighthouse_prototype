@@ -6,9 +6,9 @@ import { Dialog, Modal, toast } from '../serenity/Overlays.jsx';
 import { Stat, EmptyState } from '../serenity/Content.jsx';
 import { Header, Tone, Tabs, Card, Item, Alert, RadioGroup } from '../serenity/Data.jsx';
 
-// The internal consoles (Figma: Compliance console 471:7471, Support console 474:7471) at #/console/compliance/... and
-// #/console/support/...: each draws the app shell with its own Sidebar (CONSOLES). Support also holds the customer-app
-// screens it hands off to (#/console/support/app/...), drawn in the customer's own app shell.
+// The internal consoles (Figma: Compliance console 471:7471, Support console 474:7471) at #/... and
+// #/...: each draws the app shell with its own Sidebar (CONSOLES). Support also holds the customer-app
+// screens it hands off to (#/app/...), drawn in the customer's own app shell.
 const go = (h) => { location.hash = h; };
 
 // The Sidebar of each console (Figma Sidebar items and icons) and which item is current for each screen.
@@ -25,15 +25,14 @@ const CONSOLES = {
   },
 };
 
-// The shell for a console path: its Sidebar items, brand and current item; null for the customer-app screens.
+// The shell for a console path ([console, screen]): its Sidebar items, brand and current item.
 export function consoleShell(parts = []) {
   const [which = 'compliance', sub] = parts;
-  if (which === 'support' && sub === 'app') return null;
   const c = CONSOLES[which] || CONSOLES.compliance;
   const path = [which, sub].filter(Boolean).join('/');
-  const items = c.nav.map(([id, label, icon, to]) => ({ id: `${which}-${id}`, label, icon, href: `#/console/${to}` }));
+  const items = c.nav.map(([id, label, icon, to]) => ({ id: `${which}-${id}`, label, icon, href: `#/${to.split('/').slice(1).join('/')}` }));
   const curId = c.current[sub] || (c.nav.find(([, , , to]) => to === path) || c.nav[0])[0];
-  return { brand: c.brand, nav: items, homeHref: `#/console/${which}`, currentHref: items.find((i) => i.id === `${which}-${curId}`).href };
+  return { brand: c.brand, nav: items, homeHref: '#/', currentHref: items.find((i) => i.id === `${which}-${curId}`).href };
 }
 
 export function Console({ parts = [], preset = {} }) {
@@ -55,13 +54,7 @@ function route(p, preset) {
     case 'support/CT-10490': return <ContactUnconfirmed />;
     case 'support/customer': return <SupportCustomer preset={preset} />;
     case 'support/MC-0213': return <MoneyCase preset={preset} />;
-    case 'support/correction': return <Correction />;
-    case 'support/app/help': return <AppHelp preset={preset} />;
-    case 'support/app/contact': return <AppContact preset={preset} />;
-    case 'support/app/signin': return <AppSignIn preset={preset} />;
-    case 'support/app/dispute': return <AppDispute />;
-    case 'support/app/data': return <AppData />;
-    case 'support/app/deposit': return <AppDeposit />;
+    case 'support/correction': return <Correction preset={preset} />;
     default: return <><Header title="Not designed yet" /><div className="lh-section"><EmptyState size="m" headingLevel={2} icon="inbox" title="This part of the console isn’t in the prototype" description="Queue, cases, customers, approvals and reporting are. Open them from the Sidebar." /></div></>;
   }
 }
@@ -96,9 +89,18 @@ const CaseHeader = ({ title, badges, note, actions }) => (
     )}
   </>
 );
-const Columns = ({ main, side }) => <div className="lh-section lh-console-grid"><div className="lh-stack lh-stack--16">{main}</div><div className="lh-stack lh-stack--16">{side}</div></div>;
+// Step-up (UX-103, UX-110, UX-134, ADI-2): a high-impact action names itself, then asks for the passkey; the browser's
+// passkey window is the system's. 'waiting' while it is open, 'failed' when it isn't confirmed (nothing happens then).
+// A confirmation covers that one action. The prototype confirms after a moment.
+function usePasskey(initial = 'idle') {
+  const [state, setState] = useState(initial);
+  const run = (onDone) => { setState('waiting'); setTimeout(() => { setState('idle'); onDone(); }, 1200); };
+  return [state, run];
+}
+
+export const Columns = ({ main, side }) => <div className="lh-section lh-console-grid"><div className="lh-stack lh-stack--16">{main}</div><div className="lh-stack lh-stack--16">{side}</div></div>;
 const StatStrip = ({ children }) => <div className="lh-section lh-stat-row lh-stat-row--4">{children}</div>;
-const CardActions = ({ children }) => <div className="lh-card-actions">{children}</div>;
+export const CardActions = ({ children }) => <div className="lh-card-actions">{children}</div>;
 
 /* ---------------- Compliance ---------------- */
 function ComplianceQueue({ tab: initialTab = 'unclaimed' }) {
@@ -116,7 +118,7 @@ function ComplianceQueue({ tab: initialTab = 'unclaimed' }) {
       <Header title="Queue" />
       <div className="lh-section lh-case-meta">
         <p className="text-body-small lh-secondary lh-case-note">Intake healthy · last case received 2 min ago</p>
-        <div className="lh-case-actions"><Button size="m" onPress={() => go('#/console/compliance/SCR-2291')}>Take next case</Button></div>
+        <div className="lh-case-actions"><Button size="m" onPress={() => go('#/SCR-2291')}>Take next case</Button></div>
       </div>
       <StatStrip>
         <Stat value="4" description="1 awaiting approval">My open cases</Stat><Stat value="23" description="across 8 case types">Unclaimed</Stat>
@@ -130,11 +132,11 @@ function ComplianceQueue({ tab: initialTab = 'unclaimed' }) {
                 {['All case types', 'All jurisdictions', 'All risk bands', 'All clock states'].map((f) => <Select key={f} aria-label={f} items={[f]} selectedKey={f} className="lh-filter-select" />)}
                 <Button size="s" variant="ghost" tone="secondary" onPress={() => toast('View saved')}>Save view</Button>
               </div>
-              {tab === 'mine' ? group('My cases', 'neutral', 4, [['Onboarding screening match', 'SCR-2291 · CUS-•••1904 · customer waiting', '3 h left', 'Customer waiting', 'red', '#/console/compliance/SCR-2291'], ['Enhanced due diligence', 'EDD-0331 · CUS-•••5512 · 2 of 3 documents in', '2 days left', 'Internal window', 'yellow', '#/console/compliance/EDD-0331'], ['Transaction monitoring alert', 'TM-8809 · awaiting approval', '5 days left', 'Awaiting approval', 'azure', '#/console/compliance/approval'], ['Complaint', 'CMP-0412 · linked to transaction TX-99812', '9 days left', 'Service target', 'neutral']]) : (
+              {tab === 'mine' ? group('My cases', 'neutral', 4, [['Onboarding screening match', 'SCR-2291 · CUS-•••1904 · customer waiting', '3 h left', 'Customer waiting', 'red', '#/SCR-2291'], ['Enhanced due diligence', 'EDD-0331 · CUS-•••5512 · 2 of 3 documents in', '2 days left', 'Internal window', 'yellow', '#/EDD-0331'], ['Transaction monitoring alert', 'TM-8809 · awaiting approval', '5 days left', 'Awaiting approval', 'azure', '#/approval'], ['Complaint', 'CMP-0412 · linked to transaction TX-99812', '9 days left', 'Service target', 'neutral']]) : (
                 <>
-                  {group('At risk', 'red', 3, [['Breach event', 'BRE-0042 · UAE and Singapore · statutory', 'UAE: 14 h left', 'Statutory', 'red', '#/console/compliance/BRE-0042'], ['Data-subject request, erasure', 'DSR-0118 · CUS-•••7730 · statutory, Cayman', '2 days left', 'Statutory', 'red'], ['Onboarding screening match', 'SCR-2291 · CUS-•••1904 · customer waiting', '3 h left', 'Customer waiting', 'red', '#/console/compliance/SCR-2291']])}
-                  {group('Approaching', 'yellow', 3, [['Residence mismatch', 'ONB-0074 · CUS-•••6620 · customer waiting', '20 h left', 'Customer waiting', 'yellow'], ['Enhanced due diligence', 'EDD-0331 · CUS-•••5512 · 2 of 3 documents in', '2 days left', 'Internal window', 'yellow', '#/console/compliance/EDD-0331'], ['Transaction monitoring alert', 'TM-8812 · rule TM-R14 v7', '3 days left', 'Internal target', 'neutral']])}
-                  {group('Normal', 'neutral', 17, [['Ongoing re-screening hit', 'SCR-2288 · precautionary restriction in force', '6 days left', 'Internal target', 'neutral'], ['Complaint', 'CMP-0412 · linked to transaction TX-99812', '9 days left', 'Service target', 'neutral'], ['Transaction monitoring alert', 'TM-8809 · owned by Priya Nair', '5 days left', 'Awaiting approval', 'azure', '#/console/compliance/approval']])}
+                  {group('At risk', 'red', 3, [['Breach event', 'BRE-0042 · UAE and Singapore · statutory', 'UAE: 14 h left', 'Statutory', 'red', '#/BRE-0042'], ['Data-subject request, erasure', 'DSR-0118 · CUS-•••7730 · statutory, Cayman', '2 days left', 'Statutory', 'red'], ['Onboarding screening match', 'SCR-2291 · CUS-•••1904 · customer waiting', '3 h left', 'Customer waiting', 'red', '#/SCR-2291']])}
+                  {group('Approaching', 'yellow', 3, [['Residence mismatch', 'ONB-0074 · CUS-•••6620 · customer waiting', '20 h left', 'Customer waiting', 'yellow'], ['Enhanced due diligence', 'EDD-0331 · CUS-•••5512 · 2 of 3 documents in', '2 days left', 'Internal window', 'yellow', '#/EDD-0331'], ['Transaction monitoring alert', 'TM-8812 · rule TM-R14 v7', '3 days left', 'Internal target', 'neutral']])}
+                  {group('Normal', 'neutral', 17, [['Ongoing re-screening hit', 'SCR-2288 · precautionary restriction in force', '6 days left', 'Internal target', 'neutral'], ['Complaint', 'CMP-0412 · linked to transaction TX-99812', '9 days left', 'Service target', 'neutral'], ['Transaction monitoring alert', 'TM-8809 · owned by Priya Nair', '5 days left', 'Awaiting approval', 'azure', '#/approval']])}
                 </>
               )}
             </div>
@@ -154,11 +156,11 @@ function ScreeningCase({ preset }) {
   const [opened, setOpened] = useState(false);
   const [note, setNote] = useState('');
   const [done, setDone] = useState(false);
-  if (done) return <><Header title="SCR-2291 · Onboarding screening match" /><div className="lh-section"><EmptyState size="m" headingLevel={2} icon="check-circle" title="SCR-2291 closed as a false positive" description="Daniel’s onboarding continues with no further manual step." action={<Button size="s" variant="outlined" tone="secondary" href="#/console/compliance">Back to the queue</Button>} /></div></>;
+  if (done) return <><Header title="SCR-2291 · Onboarding screening match" /><div className="lh-section"><EmptyState size="m" headingLevel={2} icon="check-circle" title="SCR-2291 closed as a false positive" description="Daniel’s onboarding continues with no further manual step." action={<Button size="s" variant="outlined" tone="secondary" href="#/">Back to the queue</Button>} /></div></>;
   return (
     <>
       <CaseHeader title="SCR-2291 · Onboarding screening match" badges={<><Tone tone="azure">In review</Tone><Tone tone="red">Customer waiting · 3 h left</Tone></>}
-        note="Owned by you since 10:04am UTC · internal target, not a legal deadline" actions={releaseActions('#/console/compliance')} />
+        note="Owned by you since 10:04am UTC · internal target, not a legal deadline" actions={releaseActions('#/')} />
       <Columns
         main={<>
           <Card title="What fired" caption="screening-config v12">
@@ -181,7 +183,7 @@ function ScreeningCase({ preset }) {
         side={<>
           <Card title="Customer" caption="Lighthouse · read 10:04am UTC">
             <Item label="Name" value="Daniel R••• R•••s" /><Item label="Residence" description="Declared and verified" value="Singapore" /><Item label="Risk rating" description="Model v3, no override" value="Medium" /><Item label="Status" value="Onboarding blocked" />
-            <CardActions><Button size="s" variant="outlined" tone="secondary" href="#/console/compliance/customer">Open customer view</Button></CardActions>
+            <CardActions><Button size="s" variant="outlined" tone="secondary" href="#/customer">Open customer view</Button></CardActions>
           </Card>
           <Card title="Decision">
             <RadioGroup label="Outcome" description={outcome ? undefined : 'Choosing an outcome shows what it requires.'} options={['True positive', 'False positive', 'Escalate']} value={outcome} onChange={setOutcome} />
@@ -197,7 +199,7 @@ function ScreeningCase({ preset }) {
             <CardActions>
               <Button size="m" isDisabled={!outcome} onPress={() => {
                 if (outcome === 'False positive') { setDone(true); toast('Decision recorded', 'success'); }
-                else { toast(outcome === 'Escalate' ? 'Escalated to an officer' : 'Sent for approval'); go('#/console/compliance'); }
+                else { toast(outcome === 'Escalate' ? 'Escalated to an officer' : 'Sent for approval'); go('#/'); }
               }}>{outcome === 'False positive' ? 'Record false positive' : 'Record decision'}</Button>
             </CardActions>
           </Card>
@@ -229,7 +231,7 @@ function ComplianceCustomer() {
             <Item label="Re-screening" description="Hit dispositioned · Oct 2, 2026" badge={<Tone>False positive</Tone>} />
           </Card>
           <Card title="Cases" caption="Lighthouse case store · read 10:21am UTC">
-            <Item label="EDD-0331 · Enhanced due diligence" description="Open · 2 of 3 documents in" badge={<Tone tone="azure">In review</Tone>} onPress={() => go('#/console/compliance/EDD-0331')} />
+            <Item label="EDD-0331 · Enhanced due diligence" description="Open · 2 of 3 documents in" badge={<Tone tone="azure">In review</Tone>} onPress={() => go('#/EDD-0331')} />
             <Item label="CMP-0398 · Complaint" description="Open · card declined abroad" badge={<Tone>Open</Tone>} />
             <Item label="SCR-2104 · Re-screening hit" description="Closed Oct 2, 2026 · false positive" badge={<Tone>Closed</Tone>} />
           </Card>
@@ -253,10 +255,11 @@ function EddCase({ preset }) {
   const [restriction, setRestriction] = useState('Card freeze, precautionary');
   const [confirm, setConfirm] = useState(!!preset.confirm);
   const [applied, setApplied] = useState(!!preset.applied);
+  const [passkey, verify] = usePasskey(preset.stepup);
   return (
     <>
       <CaseHeader title="EDD-0331 · Enhanced due diligence" badges={<><Tone tone="azure">In review</Tone><Tone tone="yellow">Internal window · 2 days left</Tone></>} note="Owned by you · documents requested Nov 18, 2026"
-        actions={releaseActions('#/console/compliance')} />
+        actions={releaseActions('#/')} />
       {applied && <div className="lh-section"><Alert tone="danger" title="Restriction partially applied: card payments are still possible" action={<Button size="s" variant="outlined" tone="secondary" onPress={() => document.getElementById('legs')?.scrollIntoView()}>View legs</Button>}>The Lighthouse ledger hold is in force. The Reap card block failed and is retrying, and the operations team has been alerted.</Alert></div>}
       <Columns
         main={<>
@@ -272,7 +275,7 @@ function EddCase({ preset }) {
             </Card></div>
           )}
           <Card title="Customer" caption="Lighthouse · read 10:21am UTC">
-            <Item label="Mei Lin T••" description="CUS-•••5512 · Cayman Islands" onPress={() => go('#/console/compliance/customer')} /><Item label="Risk rating" description="Override by Sam Park" value="High" />
+            <Item label="Mei Lin T••" description="CUS-•••5512 · Cayman Islands" onPress={() => go('#/customer')} /><Item label="Risk rating" description="Override by Sam Park" value="High" />
           </Card>
         </>}
         side={
@@ -283,16 +286,22 @@ function EddCase({ preset }) {
             <CardActions>
               <Button size="m" isDisabled={!outcome || applied} onPress={() => {
                 if (outcome === 'Restrict') setConfirm(true);
-                else if (outcome === 'Approve') { toast('Case approved and closed', 'success'); go('#/console/compliance'); }
-                else { toast('Sent for approval'); go('#/console/compliance/approval'); }
+                else if (outcome === 'Approve') { toast('Case approved and closed', 'success'); go('#/'); }
+                else { toast('Sent for approval'); go('#/approval'); }
               }}>{applied ? 'Decision recorded' : 'Record decision'}</Button>
             </CardActions>
           </Card>
         } />
-      <Modal isOpen={confirm} onOpenChange={setConfirm} width="m">
-        <Dialog title="Apply the restriction?" subtitle={`${restriction} runs in two places. Each leg reports back on its own.`}
-          footer={<ButtonGroup><Button slot="close" variant="outlined" tone="secondary" size="m">Cancel</Button><Button size="m" onPress={() => { setConfirm(false); setApplied(true); toast('Restriction applied, 1 leg retrying'); }}>Apply</Button></ButtonGroup>}>
-          <Item label="Ledger hold" description="Lighthouse · outgoing transfers blocked" /><Item label="Card authorisation block" description="Reap · partner leg" />
+      {/* Figma 4.0 Restriction: confirm legs; 2.2 Waiting for your passkey, 2.2.a Passkey not confirmed */}
+      <Modal isOpen={confirm} onOpenChange={(o) => passkey !== 'waiting' && setConfirm(o)} width="m">
+        <Dialog title={`Apply “${restriction}”?`} subtitle="This profile tries two legs. Each one reports its own result."
+          footer={<ButtonGroup><Button slot="close" variant="outlined" tone="secondary" size="m" isDisabled={passkey === 'waiting'}>Cancel</Button><Button size="m" isPending={passkey === 'waiting'} pendingLabel="Waiting for your passkey" onPress={() => verify(() => { setConfirm(false); setApplied(true); toast('Restriction applied, 1 leg retrying'); })}>{passkey === 'failed' ? 'Try again' : 'Verify and apply'}</Button></ButtonGroup>}>
+          <Item label="Ledger hold" description="Lighthouse · blocks outgoing transfers" badge={<Tone>Lighthouse</Tone>} onPress={() => toast('Leg details open here')} />
+          <Item label="Card authorisation block" description="Reap · depends on the partner" badge={<Tone tone="yellow">Partner</Tone>} onPress={() => toast('Leg details open here')} />
+          <p className="text-body-small">Mei Lin keeps: receiving deposits and viewing her balance. Her message won’t mention screening or reporting.</p>
+          {passkey === 'failed'
+            ? <p className="text-body-small lh-danger-text" role="alert">Your passkey wasn’t confirmed, so nothing was applied. Try again when you’re ready.</p>
+            : <p className="text-body-small lh-secondary">{passkey === 'waiting' ? 'Confirm with your passkey in the window your browser opens. This approval covers this action only.' : 'You’ll confirm with your passkey. This approval covers this action only.'}</p>}
         </Dialog>
       </Modal>
     </>
@@ -305,7 +314,7 @@ function FourEyes() {
   return (
     <>
       <CaseHeader title="Approve a decision on EDD-0329" badges={<><Tone tone="azure">Awaiting your approval</Tone><Tone tone="yellow">Internal window · 1 day left</Tone></>} note="Submitted by Priya Nair at 9:12am UTC · the clock keeps running"
-        actions={<><Button size="m" variant="outlined" tone="secondary" onPress={() => setRet(true)}>Return with reason</Button><Button size="m" onPress={() => { toast('Decision approved · passkey confirmed', 'success'); go('#/console/compliance'); }}>Approve</Button></>} />
+        actions={<><Button size="m" variant="outlined" tone="secondary" onPress={() => setRet(true)}>Return with reason</Button><Button size="m" onPress={() => { toast('Decision approved · passkey confirmed', 'success'); go('#/'); }}>Approve</Button></>} />
       <Columns
         main={<>
           <Card title="Submitted decision" caption="Submitted 9:12am UTC">
@@ -318,12 +327,12 @@ function FourEyes() {
         side={<>
           <Card title="Case as Priya saw it" caption="Snapshot at submission">
             <Item label="Customer" description="CUS-•••2287 · United Arab Emirates" /><Item label="Risk rating" description="Model v3" value="High" /><Item label="Restrictions in force" description="None" />
-            <CardActions><Button size="s" variant="outlined" tone="secondary" href="#/console/compliance/EDD-0331">Open case</Button></CardActions>
+            <CardActions><Button size="s" variant="outlined" tone="secondary" href="#/EDD-0331">Open case</Button></CardActions>
           </Card>
-          <Card title="Your queue"><Item label="2 approvals waiting" description="Oldest 3 h" onPress={() => go('#/console/compliance')} /></Card>
+          <Card title="Your queue"><Item label="2 approvals waiting" description="Oldest 3 h" onPress={() => go('#/')} /></Card>
         </>} />
       <Modal isOpen={ret} onOpenChange={setRet}>
-        <Form onSubmit={(e) => { e.preventDefault(); if (!reason.trim()) return; setRet(false); toast('Returned to Priya'); go('#/console/compliance'); }}>
+        <Form onSubmit={(e) => { e.preventDefault(); if (!reason.trim()) return; setRet(false); toast('Returned to Priya'); go('#/'); }}>
           <Dialog title="Return to Priya?" subtitle="She gets your reason and the case goes back to her."
             footer={<ButtonGroup><Button slot="close" variant="outlined" tone="secondary" size="m">Cancel</Button><Button type="submit" size="m">Return</Button></ButtonGroup>}>
             <TextArea label="Reason" autoFocus value={reason} onChange={setReason} isRequired />
@@ -425,9 +434,9 @@ function SupportQueue({ preset }) {
                 <>
                   {(show('contacts') || show('money')) && (
                     <Card title="Close to breach" caption="Ordered by time left against each commitment">
-                      {show('contacts') && <Item label="CT-10482 · Withdrawal hasn’t arrived" description="Mei Lin T•• · 3 contacts grouped · with you" value="1 h 20 min" badge={<Tone tone="azure">With support</Tone>} onPress={open('#/console/support/CT-10482')} />}
+                      {show('contacts') && <Item label="CT-10482 · Withdrawal hasn’t arrived" description="Mei Lin T•• · 3 contacts grouped · with you" value="1 h 20 min" badge={<Tone tone="azure">With support</Tone>} onPress={open('#/CT-10482')} />}
                       {show('contacts') && <Item label="CT-10477 · Card declined abroad" description="Jonas W•• · unassigned" value="42 min" badge={<Tone>Received</Tone>} onPress={open(null, 'CT-10477')} />}
-                      {show('money') && <Item label="MC-0213 · Reported missing deposit" description="Owner Priya Nair · USDC on Solana · 2 days" value="Due today" badge={<Tone tone="yellow">Money case</Tone>} onPress={open('#/console/support/MC-0213')} />}
+                      {show('money') && <Item label="MC-0213 · Reported missing deposit" description="Owner Priya Nair · USDC on Solana · 2 days" value="Due today" badge={<Tone tone="yellow">Money case</Tone>} onPress={open('#/MC-0213')} />}
                     </Card>
                   )}
                   {show('partner') && (
@@ -461,7 +470,7 @@ const THREAD = [
 // Serenity Message (author on, time on): the author line above the bubble, the text and the time inside it; solid for the
 // viewer's own side (the agent in the consoles, the customer in the app), subtle for the other side.
 const MSG_TAG = { sent: 'Sent · in message center', note: 'Internal note · never sent' };
-function Thread({ items, own = ['sent', 'note'] }) {
+export function Thread({ items, own = ['sent', 'note'] }) {
   return (
     <ol className="lh-thread">
       {items.map(([who, when, text, kind], i) => (
@@ -516,10 +525,10 @@ function ContactCase({ preset = {} }) {
             <CardActions><Button size="m" variant="outlined" tone="secondary" onPress={() => toast('Status re-checked · bank leg still pending')}>Re-check status</Button><Button size="m" variant="ghost" tone="secondary" onPress={() => toast('Escalated to the ramp provider')}>Escalate to partner</Button></CardActions>
           </Card>
           <Card title="Customer" caption="As Mei Lin sees it">
-            <Item label="Can send and receive" description="No restrictions shown to the customer" onPress={() => go('#/console/support/customer')} />
-            <Item label="Balance" description="Available" value="10,480.00 USDC" onPress={() => go('#/console/support/customer')} />
-            <Item label="Card ••7712" description="Virtual" value="Active" onPress={() => go('#/console/support/customer')} />
-            <CardActions><Button size="s" variant="outlined" tone="secondary" href="#/console/support/customer">Open customer view</Button></CardActions>
+            <Item label="Can send and receive" description="No restrictions shown to the customer" onPress={() => go('#/customer')} />
+            <Item label="Balance" description="Available" value="10,480.00 USDC" onPress={() => go('#/customer')} />
+            <Item label="Card ••7712" description="Virtual" value="Active" onPress={() => go('#/customer')} />
+            <CardActions><Button size="s" variant="outlined" tone="secondary" href="#/customer">Open customer view</Button></CardActions>
           </Card>
         </>} />
       <Modal isOpen={dialog === 'escalate'} onOpenChange={close} width="m">
@@ -601,13 +610,13 @@ function SupportCustomer({ preset = {} }) {
             <Item label="Send and receive money" badge={<Tone tone="green">Available</Tone>} /><Item label="Pay with the card" badge={<Tone tone="green">Available</Tone>} /><Item label="Withdraw to a bank" description="1 withdrawal in recovery" badge={<Tone tone="green">Available</Tone>} />
           </Card>
           <Card title="Recent transactions" caption="States as shown in the app">
-            <Item label="Withdrawal to bank ••4471" description="Nov 21, 2026 · bank leg pending" value="−2,000.00" badge={<Tone tone="yellow">In recovery</Tone>} onPress={() => go('#/console/support/CT-10482')} />
+            <Item label="Withdrawal to bank ••4471" description="Nov 21, 2026 · bank leg pending" value="−2,000.00" badge={<Tone tone="yellow">In recovery</Tone>} onPress={() => go('#/CT-10482')} />
             <Item label="Card · Grab Singapore" description="Nov 20, 2026 · completed" value="−18.40" onPress={() => setDispute('start')} />
             <Item label="Card · Apple.com" description="Today · pending" value="−9.99" onPress={() => setDispute('na')} />
             <Item label="Deposit · USDC on Solana" description="Nov 18, 2026 · completed" value="+3,500.00" />
           </Card>
           <Card title="What Mei Lin has been told" caption="Message center">
-            <Item label="Support reply" description="6:30pm Nov 22, 2026 · CT-10482" onPress={() => go('#/console/support/CT-10482')} /><Item label="Withdrawal is taking longer" description="9:00am Nov 22, 2026 · automatic" />
+            <Item label="Support reply" description="6:30pm Nov 22, 2026 · CT-10482" onPress={() => go('#/CT-10482')} /><Item label="Withdrawal is taking longer" description="9:00am Nov 22, 2026 · automatic" />
           </Card>
         </>}
         side={<>
@@ -619,7 +628,7 @@ function SupportCustomer({ preset = {} }) {
             <Item label="Email" description={shown ? 'meilin.tan@proton.me' : 'm••••@proton.me'} /><Item label="Phone" description={shown ? '+65 9184 4410' : '+65 •••• 4410'} /><Item label="Residence" description="Singapore" />
           </Card>
           <Card title="Contacts and cases">
-            <Item label="CT-10482 · Withdrawal hasn’t arrived" description="With you · 3 messages" badge={<Tone tone="azure">With support</Tone>} onPress={() => go('#/console/support/CT-10482')} />
+            <Item label="CT-10482 · Withdrawal hasn’t arrived" description="With you · 3 messages" badge={<Tone tone="azure">With support</Tone>} onPress={() => go('#/CT-10482')} />
             <Item label="CT-10211 · Card limit question" description="Closed Oct 3, 2026" badge={<Tone>Closed</Tone>} />
           </Card>
         </>} />
@@ -653,7 +662,7 @@ function MoneyCase({ preset = {} }) {
   return (
     <>
       <CaseHeader title="Reported missing deposit" badges={<><Tone>Owned by Priya Nair</Tone><Tone tone="yellow">{requested ? 'Correction requested' : 'Correction to request'}</Tone></>} note="MC-0213 · opened Nov 22, 2026 · customer told a named person holds it"
-        actions={<><Button size="m" variant="ghost" tone="secondary" onPress={() => toast('Reassign opens a person picker')}>Reassign</Button><Button size="m" variant="outlined" tone="secondary" onPress={() => (outcome ? (toast('Money case closed'), go('#/console/support')) : toast('Choose an outcome first'))}>Close with outcome</Button></>} />
+        actions={<><Button size="m" variant="ghost" tone="secondary" onPress={() => toast('Reassign opens a person picker')}>Reassign</Button><Button size="m" variant="outlined" tone="secondary" onPress={() => (outcome ? (toast('Money case closed'), go('#/')) : toast('Choose an outcome first'))}>Close with outcome</Button></>} />
       <Columns
         main={<>
           <Card title="What the customer reported" caption="From the funding journey · 11:40am UTC Nov 22, 2026">
@@ -673,7 +682,7 @@ function MoneyCase({ preset = {} }) {
           <Card title="Partner escalation" caption="PE-0097 · Reap custody">
             <Item label="Raised" description="2:02pm UTC Nov 22, 2026 by Priya Nair" /><Item label="Partner reference" description="REAP-77410" /><Item label="Committed response" description="24 h" value="Answered" badge={<Tone>Inside commitment</Tone>} />
           </Card>
-          {requested && <Card title="Correction"><Item label="Credit 1,250.00 USDC to the customer" description="Waiting for a second approver" badge={<Tone tone="azure">Awaiting approval</Tone>} onPress={() => go('#/console/support/correction')} /></Card>}
+          {requested && <Card title="Correction"><Item label="Credit 1,250.00 USDC to the customer" description="Waiting for a second approver" badge={<Tone tone="azure">Awaiting approval</Tone>} onPress={() => go('#/correction')} /></Card>}
           <Card title="Outcome" caption="Required to close">
             <RadioGroup aria-label="Outcome" options={['Credited or returned', 'Received but not creditable', 'Never received']} value={outcome} onChange={setOutcome} />
           </Card>
@@ -692,11 +701,12 @@ function MoneyCase({ preset = {} }) {
 }
 
 // 4.0.b Correction to approve: the four-eyes approval by someone who wasn’t on the case.
-function Correction() {
+function Correction({ preset = {} }) {
+  const [passkey, verify] = usePasskey(preset.stepup);
   return (
     <>
       <CaseHeader title="Approve a correction for MC-0213" badges={<Tone tone="azure">Awaiting your approval</Tone>} note="Requested by Priya Nair at 10:31am UTC · you weren’t involved in this case"
-        actions={<><Button size="m" variant="outlined" tone="secondary" onPress={() => { toast('Returned to Priya with your reason'); go('#/console/support'); }}>Reject with reason</Button><Button size="m" onPress={() => { toast('Correction posted · passkey confirmed', 'success'); go('#/console/support'); }}>Approve</Button></>} />
+        actions={<><Button size="m" variant="outlined" tone="secondary" onPress={() => { toast('Returned to Priya with your reason'); go('#/'); }}>Reject with reason</Button><Button size="m" isPending={passkey === 'waiting'} pendingLabel="Waiting for your passkey" onPress={() => verify(() => { toast('Correction posted · passkey confirmed', 'success'); go('#/'); })}>{passkey === 'failed' ? 'Try again' : 'Approve'}</Button></>} />
       <Columns
         main={<>
           <Card title="Correction">
@@ -708,168 +718,11 @@ function Correction() {
         </>}
         side={<>
           <Card title="Customer"><Item label="Mei Lin T••" description="CUS-•••5512" /><Item label="Balance after posting" description="11,730.00 USDC" /></Card>
-          <Card title="Before you approve" caption="Approving asks for your passkey. The customer sees the correction attached to the deposit it corrects." />
+          <Card title="Before you approve" caption={passkey === 'failed'
+            ? <span className="lh-danger-text" role="alert">Your passkey wasn’t confirmed, so nothing was approved. Try again when you’re ready.</span>
+            : passkey === 'waiting' ? 'Confirm with your passkey in the window your browser opens. This approval covers this correction only.'
+              : 'Approving asks for your passkey. The customer sees the correction attached to the deposit it corrects.'} />
         </>} />
     </>
-  );
-}
-
-/* ---------------- Customer app (what support hands off to) ---------------- */
-// Figma Support console 2.0–2.4: the customer's own app (its Sidebar, no item current), and 3.0–3.2: sign-in and recovery,
-// a full-focus page with the Lighthouse wordmark.
-const Meta = ({ badge, note }) => (
-  <div className="lh-section lh-case-meta">
-    <Tone tone={badge[1]}>{badge[0]}</Tone>
-    <p className="text-body-small lh-secondary lh-case-note">{note}</p>
-  </div>
-);
-const Single = ({ children }) => <div className="lh-section lh-stack lh-stack--16 lh-app-frame">{children}</div>;
-const ATTACHED = <Item label="Withdrawal to bank ••4471" description="2,000.00 USDC · Nov 21, 2026" badge={<Tone>Attached</Tone>} onPress={() => toast('Withdrawal details open here')} />;
-
-// 2.0 Get help, 2.0.a Not sent.
-function AppHelp({ preset = {} }) {
-  const [msg, setMsg] = useState(preset.failed ? 'I sent 2,000 USDC to my bank on Friday and it still isn’t there. Where is it?' : '');
-  const [failed, setFailed] = useState(!!preset.failed);
-  return (
-    <>
-      <Header title="Get help" />
-      {failed && <div className="lh-section"><Alert tone="danger" title="Your message wasn’t sent">We kept what you wrote. Check your connection and try again.</Alert></div>}
-      <Columns
-        main={
-          <Card title="Write to us">
-            <Item label="Withdrawal to bank ••4471" description="2,000.00 USDC · Nov 21, 2026 · sending" badge={<Tone>Attached</Tone>} onPress={() => toast('Withdrawal details open here')} />
-            <p className="text-body-small lh-secondary">We attach this withdrawal so you don’t have to describe it. Support sees only what’s shown here.</p>
-            <TextArea label="What’s happening?" placeholder="Describe it in your own words" value={msg} onChange={setMsg} rows={3} />
-            <div className="lh-card-foot">
-              <p className="text-body-small lh-secondary">A person replies within 1 business day. Replies also arrive in your messages.</p>
-              <Button size="m" onPress={() => { if (!msg.trim()) { toast('Write a few words first'); return; } setFailed(false); go('#/console/support/app/contact'); }}>Send message</Button>
-            </div>
-          </Card>
-        }
-        side={<>
-          <Card title="Help for this withdrawal" caption="You can still write to us at any time">
-            <Item label="Why bank withdrawals can take 3 business days" onPress={() => toast('Help article opens here')} /><Item label="What “sending” means for a withdrawal" onPress={() => toast('Help article opens here')} /><Item label="Check the bank details you used" onPress={() => toast('Help article opens here')} />
-          </Card>
-          <Card title="Your conversations"><Item label="Card limit question" description="Resolved Oct 3, 2026" badge={<Tone tone="green">Resolved</Tone>} onPress={() => toast('Conversation opens here')} /></Card>
-        </>} />
-    </>
-  );
-}
-
-// 2.1 Contact thread and its states: Default (received), 2.1.a Waiting for you, 2.1.b Reply late, 2.1.c Resolved,
-// 2.1.d Now a complaint.
-const FIRST = ['You', '6:04pm Nov 22, 2026', 'I sent 2,000 USDC to my bank on Friday and it still isn’t there. Where is it?', 'customer'];
-const CONTACT_STATES = {
-  received: { badge: ['Received', 'neutral'], note: 'Reference CT-10482 · we’ll reply by today, 5:00pm', alert: null, extra: [], form: ['Add to your message', 'Send'], next: 'A person from support reads your message and replies here. You’ll get a notification.' },
-  waiting: { badge: ['Waiting for you', 'yellow'], note: 'Reference CT-10482', alert: ['warning', 'Support needs one thing from you', 'The transfer reference your bank shows for Nov 21, 2026. You’ll find it in your bank app under incoming transfers.'], extra: [['Priya · Lighthouse Support', 'Today 10:20am', 'Thanks, Mei Lin. To trace this with our banking partner, could you send the reference your bank shows for Nov 21, 2026?', 'support']], form: ['Your reply', 'Send reply'], next: 'We’ll pick it up again as soon as you reply. If we don’t hear back in 7 days, we’ll mark this resolved and you can reopen it.' },
-  late: { badge: ['Reply late', 'red'], note: 'Reference CT-10482', alert: ['danger', 'Our reply is late, sorry', 'We said we’d reply by 1:00pm today. Your message is with a person, and you don’t need to write again.'], extra: [], form: ['Add to your message', 'Send'], next: 'A person from support reads your message and replies here. You’ll get a notification.' },
-  resolved: { badge: ['Resolved', 'green'], note: 'Reference CT-10482 · resolved today, 2:05pm', alert: ['info', 'Still not sorted?', 'Reply within 7 days and this conversation reopens. After that, start a new one.'], extra: [['Priya · Lighthouse Support', 'Today 2:05pm', 'The withdrawal reached your bank at 1:52pm. It can take until tomorrow to show in your bank app.', 'support']], form: ['Reopen', 'Send and reopen'], next: 'Nothing. If it still isn’t in your bank tomorrow, reply here.' },
-  complaint: { badge: ['Complaint', 'azure'], note: 'Complaint CMP-0412 · from contact CT-10482', alert: ['info', 'This is now a complaint', 'Reference CMP-0412. We’ll confirm we’ve received it within 2 business days and send a final response within 15 business days of your first message on Nov 22, 2026.'], extra: [['Priya · Lighthouse Support', 'Today 10:40am', 'I’m sorry this has taken so long. I’ve recorded it as a complaint so it’s reviewed separately from your question.', 'support']], form: null, next: 'A complaints handler reviews what happened. Your withdrawal question stays with support in the meantime.' },
-};
-function AppContact({ preset = {} }) {
-  const [s, setS] = useState(preset.contact || 'received');
-  const [sent, setSent] = useState([]);
-  const [msg, setMsg] = useState('');
-  const c = CONTACT_STATES[s];
-  const send = () => { if (!msg.trim()) { toast('Write a message first'); return; } setSent([...sent, ['You', 'Just now', msg.trim(), 'customer']]); setMsg(''); if (s === 'resolved' || s === 'waiting') setS('received'); toast('Message sent'); };
-  return (
-    <>
-      <Header title="Withdrawal hasn’t arrived" />
-      <Meta badge={c.badge} note={c.note} />
-      {c.alert && <div className="lh-section"><Alert tone={c.alert[0]} title={c.alert[1]}>{c.alert[2]}</Alert></div>}
-      <Columns
-        main={<>
-          <Card title="Conversation"><Thread own={['customer']} items={[FIRST, ...c.extra, ...sent]} /></Card>
-          {c.form && (
-            <Card title={c.form[0]}>
-              <TextArea aria-label={c.form[0]} placeholder="Write a message" value={msg} onChange={setMsg} rows={3} />
-              <CardActions><Button size="m" onPress={send}>{c.form[1]}</Button></CardActions>
-            </Card>
-          )}
-        </>}
-        side={<>
-          <Card title="About">{ATTACHED}</Card>
-          <Card title="What happens next" caption={c.next} />
-        </>} />
-    </>
-  );
-}
-
-// 2.2 Sign your dispute.
-function AppDispute() {
-  const [signed, setSigned] = useState(false);
-  return (
-    <>
-      <Header title="Sign your dispute" />
-      <Single>
-        <Alert tone="info" title="Support started this dispute for you">We need your signature before we can send it to our card partner. Signing confirms the details below are right.</Alert>
-        <Card title="Dispute">
-          <Item label="Card · Grab Singapore" description="Nov 20, 2026 · card ••7712" value="−18.40" /><Item label="Reason" description="Charged more than once" /><Item label="What you told us" description="I was charged twice for the same ride." />
-          <div className="lh-card-foot">
-            <p className="text-body-small lh-secondary">Link valid for 7 days. We’ll update you here and in your messages.</p>
-            <div className="lh-case-actions"><Button size="m" variant="ghost" tone="secondary" onPress={() => go('#/console/support/app/help')}>Something’s wrong</Button><Button size="m" isDisabled={signed} onPress={() => { setSigned(true); toast('Dispute signed and sent', 'success'); }}>{signed ? 'Signed and sent' : 'Sign and send'}</Button></div>
-          </div>
-        </Card>
-      </Single>
-    </>
-  );
-}
-
-// 2.3 Data request received.
-function AppData() {
-  return (
-    <>
-      <Header title="Delete my data" />
-      <Meta badge={['Data request', 'azure']} note="Request DSR-0088 · from conversation CT-10490" />
-      <Single>
-        <Alert tone="info" title="Your request is recorded">We’ll respond within 30 days of your message on Nov 24, 2026. Our data protection team will tell you what we delete and anything we must keep by law.</Alert>
-        <Card title="Conversation"><Thread own={['customer']} items={[['You', '9:12am Nov 24, 2026', 'Please delete all my data, I’m closing my account.', 'customer']]} /></Card>
-      </Single>
-    </>
-  );
-}
-
-// 2.4 Missing deposit: a named person holds it.
-function AppDeposit() {
-  return (
-    <>
-      <Header title="Deposit you reported" />
-      <Meta badge={['With Priya, operations', 'azure']} note="Reported Nov 22, 2026 · 1,250.00 USDC on Solana" />
-      <Single>
-        <Alert tone="info" title="Priya from our operations team is tracing it">She’s checking with our custody partner and will tell you the outcome here: credited, returned, or what happened to it.</Alert>
-        <Card title="What we know">
-          <Item label="Your report" description="USDC on Solana · 5hT9…aQ2e" value="1,250.00" /><Item label="Latest check" description="Today 10:14am · received by our custody partner" badge={<Tone tone="green">Located</Tone>} />
-        </Card>
-      </Single>
-    </>
-  );
-}
-
-// 3.0 Sign in (3.0.a contact support, 3.0.b forgot password), 3.1 Contact acknowledged, 3.2 Recovery (3.2.a complete,
-// 3.2.b not confirmed, 3.2.c link expired). The same text whether or not an account exists for the email.
-const SIGNIN_STEP = { signin: 'signin', contact: 'contact', forgot: 'contact', ack: 'ack', confirm: 'confirm', done: 'done', failed: 'failed', expired: 'expired' };
-function AppSignIn({ preset = {} }) {
-  const [step, setStep] = useState(SIGNIN_STEP[preset.signin] || 'signin');
-  const [what, setWhat] = useState(preset.signin === 'forgot' ? 'I forgot my password' : 'I lost my phone or second factor');
-  const h = (t) => <h1 className="text-subtitle-large lh-signin-title">{t}</h1>;
-  const p = (t) => <p className="text-body-medium lh-secondary">{t}</p>;
-  let body;
-  if (step === 'signin') body = (<>{h('Sign in')}<TextField label="Email" size="l" defaultValue="m••••@proton.me" /><TextField label="Password" size="l" type="password" defaultValue="••••••••••" /><Button size="l" onPress={() => toast('That password doesn’t match. Try again or contact support.')}>Sign in</Button>
-    <div className="lh-signin-links"><Button size="l" variant="ghost" tone="secondary" onPress={() => { setWhat('I forgot my password'); setStep('contact'); }}>Forgot your password?</Button><Button size="l" variant="ghost" tone="secondary" onPress={() => { setWhat('I lost my phone or second factor'); setStep('contact'); }}>Can’t sign in another way? Contact support</Button></div></>);
-  else if (step === 'contact') body = (<>{h('Contact support')}{what !== 'I forgot my password' && p('We’ll reply by email. You don’t need to be signed in.')}
-    <RadioGroup label="What’s happening?" options={['I forgot my password', 'I lost my phone or second factor', 'I think someone else has access']} value={what} onChange={setWhat} />
-    {what === 'I forgot my password'
-      ? <><Alert tone="info" title="You can reset it yourself">It’s faster than waiting for support, and your second factor keeps the account safe.</Alert><Button size="l" onPress={() => toast('Reset link sent to m••••@proton.me')}>Reset password</Button></>
-      : <><TextField label="Email" size="l" defaultValue="m••••@proton.me" /><TextArea label="Anything that helps" optional placeholder="For example, when you last signed in" /><p className="text-body-small lh-secondary">We’ll never ask for your password, codes or card number.</p><Button size="l" onPress={() => setStep('ack')}>Send to support</Button></>}</>);
-  else if (step === 'ack') body = (<>{h('Thanks, we’ve got it')}{p('If m••••@proton.me belongs to a Lighthouse account, we’ll email you the next step within 1 business day.')}{p('Didn’t get an email? Check spam, or make sure it’s the address you signed up with.')}<Button size="l" variant="outlined" tone="secondary" onPress={() => setStep('signin')}>Back to sign in</Button></>);
-  else if (step === 'confirm') body = (<>{h('Confirm it’s you')}{p('To add a new second factor, we need to check that you’re the account holder. Our verification partner Sumsub does this.')}<div className="srn-card"><Item label="Photo of the ID you signed up with" /><Item label="A short selfie video" /></div><div><Tone>Link expires in 23 h</Tone></div><Button size="l" onPress={() => setStep('done')}>Start verification</Button></>);
-  else if (step === 'done') body = (<>{h('You’re back in')}{p('Set up a new second factor to finish. We’ve sent a notice to your email and phone that a factor is being changed.')}<Button size="l" onPress={() => toast('Second factor setup opens here')}>Set up new second factor</Button></>);
-  else if (step === 'failed') body = (<>{h('We couldn’t confirm it’s you')}{p('Your account stays protected and nothing has changed. If you think this is a mistake, contact us again.')}<Button size="l" variant="outlined" tone="secondary" onPress={() => setStep('contact')}>Contact support again</Button></>);
-  else body = (<>{h('This link has expired')}{p('Links work for 24 hours. Contact us again and we’ll send a new one.')}<Button size="l" onPress={() => setStep('contact')}>Contact support</Button></>);
-  return (
-    <main id="main" tabIndex={-1} className="lh-signin-page">
-      <a href="#/console/support" className="lh-signin-brand text-subtitle-small">Lighthouse</a>
-      <div key={step} className="lh-signin-panel motion-navigate-fade">{body}</div>
-    </main>
   );
 }

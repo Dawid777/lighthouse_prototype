@@ -164,7 +164,7 @@ export function SignUp({ step = 'start', preset = {}, go }) {
         <div className="lh-or text-body-medium" role="separator">or</div>
         <SocialSignInButton mark={<GoogleMark />} onPress={() => { toast('Signed up with Google', 'success'); location.hash = '#/verify'; }}>Continue with Google</SocialSignInButton>
         <Legal />
-        <Switch question="Already a member?" href="#/home">Sign in</Switch>
+        <Switch question="Already a member?" href="#/signin">Sign in</Switch>
         <ProtoNote>Prototype: an address at firefly.com already has an account.</ProtoNote>
       </AuthLayout>
     );
@@ -251,7 +251,7 @@ export function SignUp({ step = 'start', preset = {}, go }) {
     <AuthLayout mediaBelow footer>
       <Title description={`Links work for 24 hours. We can send a new one to ${email}.`}>This link has expired</Title>
       <Button size="l" onPress={() => { toast(`New link sent to ${email}`); go('check-email'); }}>Send a new link</Button>
-      <Switch question="Already confirmed?" href="#/home">Sign in</Switch>
+      <Switch question="Already confirmed?" href="#/signin">Sign in</Switch>
     </AuthLayout>
   );
 }

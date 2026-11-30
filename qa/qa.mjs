@@ -3,15 +3,26 @@
 // and a reduced-motion pass. The built dist/ is served from disk through Playwright's request routing, so no server runs.
 // Run after a build: npm run build && npm run qa
 //   SCREENS=home,send-form picks the screens (default: every id of SCREENS in src/App.jsx)
+//   APP=compliance or APP=support checks that console's prototype (/compliance/, /support/) and its screens in
+//   src/ConsoleApp.jsx; screenshot names start with the app
 //   CHROME=/path/to/chrome uses an installed Chrome when Playwright's own Chromium is not installed
 import { chromium } from 'playwright';
 import { AxeBuilder } from '@axe-core/playwright';
 import { mkdirSync, writeFileSync, readFileSync, existsSync } from 'node:fs';
 import { join, extname } from 'node:path';
 
-const app = readFileSync('src/App.jsx', 'utf8');
-const block = app.slice(app.indexOf('export const SCREENS = {'), app.indexOf('};', app.indexOf('export const SCREENS = {')));
-const ids = [...block.matchAll(/^\s+'?([a-z0-9-]+)'?: \{/gm)].map((m) => m[1]);
+const APP = process.env.APP || '';
+let ids; let block;
+if (APP) {
+  const src = readFileSync('src/ConsoleApp.jsx', 'utf8');
+  const from = src.indexOf('screens: {', src.indexOf(`  ${APP}: {`));
+  block = src.slice(from, src.indexOf('\n    },', from));
+  ids = [...block.matchAll(/^\s+'?([a-z0-9-]+)'?: \{/gm)].map((m) => m[1]);
+} else {
+  const app = readFileSync('src/App.jsx', 'utf8');
+  block = app.slice(app.indexOf('export const SCREENS = {'), app.indexOf('};', app.indexOf('export const SCREENS = {')));
+  ids = [...block.matchAll(/^\s+'?([a-z0-9-]+)'?: \{/gm)].map((m) => m[1]);
+}
 const SCREENS = process.env.SCREENS ? process.env.SCREENS.split(',') : ids;
 const WIDTHS = (process.env.WIDTHS || '1440,768,390').split(',').map(Number);
 const THEMES = (process.env.THEMES || 'light,dark').split(',');
@@ -24,14 +35,14 @@ const browser = await chromium.launch(process.env.CHROME ? { executablePath: pro
 const serve = async (ctx) => {
   await ctx.route(`${ORIGIN}/**`, (route) => {
     const path = new URL(route.request().url()).pathname;
-    const file = join('dist', path === '/' ? 'index.html' : path);
+    const file = join('dist', path.endsWith('/') ? `${path}index.html` : path);
     if (!existsSync(file)) return route.fulfill({ status: 404, body: 'Not found' });
     return route.fulfill({ status: 200, contentType: TYPES[extname(file)] || 'application/octet-stream', body: readFileSync(file) });
   });
   // The Inter webfont is the one outside request; without the network the page falls back to the system font.
   await ctx.route('https://rsms.me/**', (route) => route.fulfill({ status: 200, contentType: 'text/css', body: '' }));
 };
-const url = (s, theme = 'light') => `${ORIGIN}/?screen=${s}&theme=${theme}`;
+const url = (s, theme = 'light') => `${ORIGIN}/${APP ? `${APP}/` : ''}?screen=${s}&theme=${theme}`;
 const findings = [];
 const settle = (page) => page.waitForTimeout(900);
 try {
@@ -44,7 +55,7 @@ try {
       await page.goto(url(s, theme));
       await settle(page);
       // a page is shot whole; a screen with an overlay open is shot at the viewport, as the person sees it (SR-022)
-      await page.screenshot({ path: `${OUT}/${s}-${width}-${theme}.png`, fullPage: !/overlay:/.test(block.split('\n').find((l) => l.includes(`'${s}'`) || l.includes(` ${s}:`)) || '') });
+      await page.screenshot({ path: `${OUT}/${APP ? `${APP}-` : ''}${s}-${width}-${theme}.png`, fullPage: !/overlay:/.test(block.split('\n').find((l) => l.includes(`'${s}'`) || l.includes(` ${s}:`)) || '') });
       if (width === 1440 || width === 390) {
         const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
         for (const v of r.violations) findings.push({ screen: s, width, theme, rule: v.id, impact: v.impact, help: v.help, nodes: v.nodes.map((n) => n.target.join(' ')).slice(0, 5) });
@@ -75,7 +86,7 @@ try {
   const rctx = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
   await serve(rctx);
   const rm = await rctx.newPage();
-  for (const s of SCREENS) { await rm.goto(url(s)); await settle(rm); await rm.screenshot({ path: `${OUT}/${s}-390-reduced-motion.png` }); }
+  for (const s of SCREENS) { await rm.goto(url(s)); await settle(rm); await rm.screenshot({ path: `${OUT}/${APP ? `${APP}-` : ''}${s}-390-reduced-motion.png` }); }
 } finally {
   await browser.close();
 }
