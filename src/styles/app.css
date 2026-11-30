@@ -19,7 +19,7 @@
 .lh-app.is-rail .lh-sidebar { width: var(--size-64); }
 .lh-main { flex: 1 1 0; min-width: var(--size-0); padding: var(--gap-8) var(--gap-8) var(--gap-8) var(--gap-0); outline: none; }
 .lh-pane { min-height: calc(100dvh - var(--gap-8) * 2); background: var(--color-surface-default); border-radius: var(--radius-container-m); }
-.lh-page { display: flex; flex-direction: column; gap: var(--gap-40); padding: var(--gap-8) var(--gap-16) var(--gap-40); }
+.lh-page { display: flex; flex-direction: column; gap: var(--gap-40); padding: var(--gap-8) var(--gap-16) var(--gap-128); }
 .lh-drawer { height: 100%; outline: none; }
 
 /* Home */
@@ -58,7 +58,7 @@
   .lh-app { display: block; }
   .lh-main { padding: var(--gap-0); }
   .lh-pane { border-radius: var(--radius-container-none); min-height: calc(100dvh - var(--size-60)); }
-  .lh-page { padding: var(--gap-8) var(--gap-4) var(--gap-40); }
+  .lh-page { padding: var(--gap-8) var(--gap-4) var(--gap-128); }
   .lh-columns { flex-direction: column; }
   .lh-column { width: 100%; }
   .lh-actions > * { flex: 1 1 0; min-width: var(--size-0); }
@@ -163,6 +163,10 @@
 .lh-row-between { display: flex; justify-content: space-between; align-items: center; gap: var(--gap-12); }
 .lh-row-start { display: flex; align-items: center; gap: var(--gap-16); }
 .lh-actions--flush { padding-inline: var(--gap-0); }
+/* Payments summary (Figma 1.0 Inbox): To pay, the Overdue Meter with its note, Due this week. */
+.lh-month-step { display: flex; align-items: center; gap: var(--gap-8); }
+.lh-month-label { margin: var(--gap-0); color: var(--color-text-secondary); min-width: var(--size-96); text-align: center; }
+.lh-pay-summary { display: flex; flex-direction: column; gap: var(--gap-16); }
 .lh-filter-row { display: flex; align-items: flex-end; gap: var(--gap-12); flex-wrap: wrap; }
 .lh-filter-select { width: calc(var(--size-160) + var(--size-80)); }
 /* PaymentCard (Figma component): 400 × 252 at most, Corner radius 16 (Container/L), the design as its background (set inline). */
@@ -236,10 +240,13 @@
 .lh-stat-row--4 { flex-wrap: wrap; }
 .lh-stat-row--4 > * { flex: 1 1 calc(var(--size-160) + var(--size-20)); }
 .lh-thread { display: flex; flex-direction: column; gap: var(--gap-12); margin: var(--gap-0); padding: var(--gap-0); list-style: none; }
-.lh-msg { display: flex; flex-direction: column; gap: var(--gap-4); padding: var(--gap-12) var(--gap-16); border-radius: var(--radius-container-m); background: var(--color-surface-sunken); max-width: calc(var(--size-480) + var(--size-80)); }
-.lh-msg p { margin: var(--gap-0); }
-.lh-msg--sent { align-self: flex-end; background: var(--color-fill-tertiary-hover); }
-.lh-msg--note { align-self: flex-end; background: var(--color-fill-yellow-subtle); }
+.srn-message { display: flex; flex-direction: column; gap: var(--gap-4); align-items: flex-start; }
+.srn-message p { margin: var(--gap-0); }
+.srn-message-author { color: var(--color-text-secondary); }
+.srn-message-bubble { display: flex; flex-direction: column; gap: var(--gap-4); padding: var(--gap-10) var(--gap-14); border-radius: var(--radius-container-l); max-width: calc(var(--size-160) * 2); }
+.srn-message-bubble.is-subtle { background: var(--color-surface-sunken); color: var(--color-text-primary); }
+.srn-message-bubble.is-solid { background: var(--color-fill-inverse-default); color: var(--color-text-oninverse-default); }
+.srn-message-time { opacity: 0.72; }
 .lh-app-frame { display: flex; flex-direction: column; gap: var(--gap-16); max-width: calc(var(--size-480) + var(--size-80)); }
 .lh-signin-box { display: flex; flex-direction: column; gap: var(--gap-16); max-width: calc(var(--size-320) + var(--size-80)); }
 .lh-signin-box h2 { margin: var(--gap-0); }
@@ -252,4 +259,3 @@
 }
 .lh-console-brand, .lh-console-nav a { border-radius: var(--radius-control-l); }
 .lh-console-brand:focus-visible { outline: none; box-shadow: 0 0 0 var(--size-2) var(--color-surface-default), 0 0 0 var(--size-4) var(--color-stroke-focus-neutral); }
-.lh-msg--note, .lh-msg--note .lh-secondary { color: var(--color-text-yellow-onsubtle); }

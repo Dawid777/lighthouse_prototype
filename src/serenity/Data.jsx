@@ -4,7 +4,7 @@ import {
   Tabs as AriaTabs, TabList, Tab, TabPanel, Switch as AriaSwitch, Breadcrumbs as AriaBreadcrumbs, Breadcrumb, Link as AriaLink,
   RadioGroup as AriaRadioGroup, Radio, Label, Text, FieldError, DropZone as AriaDropZone, FileTrigger, Button as AriaButton,
   ComboBox as AriaComboBox, Input, Popover, ListBox, ListBoxItem, Group, ColorSwatchPicker as AriaColorSwatchPicker,
-  ColorSwatchPickerItem, ColorSwatch, Heading,
+  ColorSwatchPickerItem, ColorSwatch, Heading, SelectionIndicator,
 } from 'react-aria-components';
 import { cx, Button } from './Button.jsx';
 import { Badge } from './Content.jsx';
@@ -54,27 +54,63 @@ export function Pagination({ page = 1, pages = 1, onChange }) {
   );
 }
 
-// Serenity ToggleButtonGroup (size xs): the view switcher of a page (Manage · Subscriptions, All · Unpaid · Paid · Drafts).
-export function ToggleButtonGroup({ label, items, value, onChange, size = 'xs' }) {
+// Serenity SegmentedControl (size xs, rounded): the view switcher of a list (Inbox · Needs approval · Scheduled · Paid) and
+// a short choice in a form (Credit · Debit). A Surface/Sunken track with Gap/2 padding; equal segments; the selected one sits
+// on the raised plate (React Aria SelectionIndicator), which slides to the new segment (Feedback/Indicator). One tab stop,
+// arrow keys between segments, role="radiogroup" for its single selection. Replaces ToggleButtonGroup (retired Nov 26, 2026).
+export function SegmentedControl({ label, items, value, onChange, size = 'xs', className }) {
   return (
-    <AriaToggleButtonGroup aria-label={label} selectionMode="single" disallowEmptySelection selectedKeys={[value]} onSelectionChange={(k) => { const [v] = [...k]; if (v) onChange(v); }} className="srn-toggle-group">
+    <AriaToggleButtonGroup aria-label={label} selectionMode="single" disallowEmptySelection selectedKeys={[value]} onSelectionChange={(k) => { const [v] = [...k]; if (v) onChange(v); }} className={cx('srn-segmented', 'motion-feedback-indicator', className)}>
       {items.map((it) => {
         const id = typeof it === 'string' ? it : it.id; const text = typeof it === 'string' ? it : it.label;
         return (
-          <AriaToggleButton key={id} id={id} className={({ isSelected, isFocusVisible }) => cx('srn-toggle', `srn-size-${size}`, 'text-label-medium', 'motion-feedback-select', isSelected && 'is-selected', isFocusVisible && 'effect-focus-neutral')}>{text}</AriaToggleButton>
+          <AriaToggleButton key={id} id={id} className={({ isSelected, isFocusVisible }) => cx('srn-segment', `srn-size-${size}`, 'text-label-small', isSelected && 'is-selected', isFocusVisible && 'effect-focus-neutral')}>
+            <SelectionIndicator className="srn-segment-plate effect-elevation-raised" />
+            <span className="srn-segment-label" data-motion-part="item">{text}</span>
+          </AriaToggleButton>
         );
       })}
     </AriaToggleButtonGroup>
   );
 }
 
-// Serenity Tabs over the React Aria Tabs.
+// Serenity Tabs over the React Aria Tabs: the sections of one record (Overview · Transactions). TabNav is the TabList where
+// the page puts it (in the PageHeader on Cards; React Aria Tabs cannot hold the Breadcrumbs, so the panel lives outside
+// it); TabPanelOf is the panel of the selected tab, named by it (aria-labelledby); React Aria's own panel stays hidden. The
+// underline is the SelectionIndicator and slides to the new tab (Feedback/Indicator).
+export function TabNav({ name, label, items, value, onChange }) {
+  return (
+    <AriaTabs selectedKey={value} onSelectionChange={onChange} className="srn-tabs">
+      <TabList aria-label={label} data-tabs={name} className="srn-tablist motion-feedback-indicator">
+        {items.map((t) => (
+          <Tab key={t.id} id={t.id} className={({ isSelected, isFocusVisible }) => cx('srn-tab', 'text-label-medium', isSelected && 'is-selected', isFocusVisible && 'effect-focus-inset-neutral')}>
+            <span data-motion-part="item">{t.label}</span>
+            <SelectionIndicator className="srn-tab-indicator" />
+          </Tab>
+        ))}
+      </TabList>
+      {items.map((t) => <TabPanel key={t.id} id={t.id} className="srn-tabpanel--proxy" />)}
+    </AriaTabs>
+  );
+}
+export function TabPanelOf({ name, children, className }) {
+  const ref = React.useRef(null);
+  React.useLayoutEffect(() => {
+    const tab = document.querySelector(`[data-tabs="${name}"] [role="tab"][aria-selected="true"]`);
+    if (tab && ref.current) ref.current.setAttribute('aria-labelledby', tab.id);
+  });
+  return <div ref={ref} role="tabpanel" tabIndex={-1} className={cx('srn-tabpanel--bare', className)}>{children}</div>;
+}
+// Tabs with their panels in one place (the consoles' queues): the same content under every tab.
 export function Tabs({ label, items, value, onChange, children }) {
   return (
     <AriaTabs selectedKey={value} onSelectionChange={onChange} className="srn-tabs">
-      <TabList aria-label={label} className="srn-tablist">
+      <TabList aria-label={label} className="srn-tablist motion-feedback-indicator">
         {items.map((t) => (
-          <Tab key={t.id} id={t.id} className={({ isSelected, isFocusVisible }) => cx('srn-tab', 'text-label-medium', 'motion-feedback-indicator', isSelected && 'is-selected', isFocusVisible && 'effect-focus-inset-neutral')}>{t.label}</Tab>
+          <Tab key={t.id} id={t.id} className={({ isSelected, isFocusVisible }) => cx('srn-tab', 'text-label-medium', isSelected && 'is-selected', isFocusVisible && 'effect-focus-inset-neutral')}>
+            <span data-motion-part="item">{t.label}</span>
+            <SelectionIndicator className="srn-tab-indicator" />
+          </Tab>
         ))}
       </TabList>
       {items.map((t) => <TabPanel key={t.id} id={t.id} className="srn-tabpanel">{children}</TabPanel>)}
@@ -114,8 +150,8 @@ export function Breadcrumbs({ items }) {
   );
 }
 
-// Serenity PageHeader with its parts: Breadcrumbs, the title (Subtitle/Medium) with a caption and Badges, a ToggleButtonGroup
-// and the page actions at the trailing edge. inline (the Cards frames): Badges sit above the title, the ToggleButtonGroup
+// Serenity PageHeader with its parts: Breadcrumbs, the title (Subtitle/Medium) with a caption and Badges, a SegmentedControl
+// and the page actions at the trailing edge. inline (the Cards frames): Badges sit above the title, the SegmentedControl
 // follows the title on the same row from 1024 up and drops to its own row below (centred with togglesCentred).
 export function Header({ title, caption, crumbs, badges, toggles, actions, description, inline, togglesCentred, titleHiddenOnPhone }) {
   if (inline) {

@@ -4,7 +4,7 @@ import { Button, ButtonGroup } from '../serenity/Button.jsx';
 import { TextField, Select } from '../serenity/Fields.jsx';
 import { Dialog, Modal, toast } from '../serenity/Overlays.jsx';
 import { Stat, DescriptionList, EmptyState, Avatar } from '../serenity/Content.jsx';
-import { Header, Table, Tone, ToggleButtonGroup, Switch, H2, Item } from '../serenity/Data.jsx';
+import { Header, Table, Tone, SegmentedControl, Switch, H2, Item } from '../serenity/Data.jsx';
 import { useStore } from '../data.js';
 import { fmt } from '../format.js';
 
@@ -27,7 +27,7 @@ function TaskList() {
   const caption = open ? (state.tasks.length ? `${state.tasks.length} open` : 'No open tasks') : `${state.completedTasks.length} completed this month`;
   return (
     <>
-      <Header title="Tasks" caption={caption} toggles={<ToggleButtonGroup label="View" items={[{ id: 'open', label: 'Incomplete' }, { id: 'done', label: 'Completed' }]} value={view} onChange={setView} />} />
+      <Header title="Tasks" caption={caption} toggles={<SegmentedControl label="View" items={[{ id: 'open', label: 'Incomplete' }, { id: 'done', label: 'Completed' }]} value={view} onChange={setView} />} />
       <div className="lh-section">
         <Table label={open ? 'Open tasks' : 'Completed tasks'} rows={rows} onAction={open ? (k) => go(`#/tasks/${k}`) : undefined}
           columns={[{ label: 'Task', strong: true }, { id: 'Type', label: open ? 'Type' : 'Result' }, { id: 'By', label: open ? 'Requested by' : 'Date' }, { label: 'Amount', align: 'end' }, { label: 'Status' }]}
@@ -54,7 +54,7 @@ function TaskDetail({ id }) {
         actions={<><Button size="m" variant="outlined" tone="secondary" onPress={() => setDecline(true)} isDisabled={pending}>Decline</Button><Button size="m" onPress={approve} isPending={pending} pendingLabel="Approving">{t.status === 'Needs review' ? 'Mark as reviewed' : 'Approve'}</Button></>} />
       <div className="lh-section lh-detail">
         <div className="lh-detail-main lh-stack">
-          {t.amount != null && <Stat size="l" value={fmt(t.amount)} description={`Requested by ${t.request ? 'Kristin Watson · Sep 2' : t.by}`}>Amount, USDC</Stat>}
+          {t.amount != null && <Stat size="l" value={fmt(t.amount)} description={`Requested by ${t.request ? 'Kristin Watson · Sep 2, 2026' : t.by}`}>Amount, USDC</Stat>}
           <section className="lh-stack" aria-labelledby="td"><H2 id="td">Details</H2>
             <DescriptionList items={t.request
               ? [['From', 'Operating account'], ['Balance', `${fmt(state.accounts[0].balance)} USDC`], ['To', 'Meridian Health Supplies'], ['Invoice', '#MH-2291']]
@@ -96,7 +96,7 @@ export function Settings({ parts = [], theme, onTheme }) {
         <Header title="Preferences" description="Changes save automatically." />
         <div className="lh-form">
           <div className="srn-field"><span className="text-label-medium">Theme</span>
-            <ToggleButtonGroup label="Theme" items={[{ id: 'system', label: 'Auto' }, { id: 'light', label: 'Light' }, { id: 'dark', label: 'Dark' }]} value={theme} onChange={(t) => { onTheme(t); toast('Changes saved', 'success'); }} /></div>
+            <SegmentedControl label="Theme" items={[{ id: 'system', label: 'Auto' }, { id: 'light', label: 'Light' }, { id: 'dark', label: 'Dark' }]} value={theme} onChange={(t) => { onTheme(t); toast('Changes saved', 'success'); }} /></div>
           <Select label="Language" size="l" items={['English', 'Polski', 'Deutsch', 'Español']} selectedKey={s.language} onSelectionChange={(x) => save({ language: x })} />
           <Select label="Time zone" size="l" placeholder="Select a time zone" items={['Europe/Warsaw (UTC+01:00)', 'Europe/London (UTC+00:00)', 'Asia/Singapore (UTC+08:00)', 'America/New_York (UTC−05:00)']} selectedKey={s.timeZone} onSelectionChange={(x) => save({ timeZone: x })} />
           <Switch isSelected={s.newsletter} onChange={(x) => save({ newsletter: x })} description="Receive a personalized email digest">Newsletter</Switch>

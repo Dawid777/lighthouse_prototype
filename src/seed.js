@@ -37,7 +37,7 @@ export const cardTransactions = [
 export const transactions = [
   { id: 't1', name: 'Deli 77', sub: 'Card payment, today', type: 'Card payment', card: '••4928', amount: -63.53, method: 'Ops card ••6034', category: 'Meals', date: '12:41pm Aug 27, 2026', status: 'Completed', account: 'Operating ••4417', ref: 'TXN-4R8K2PLA' },
   { id: 't2', name: 'Payment from Firefly', sub: 'Deposit, yesterday', type: 'Deposit', amount: 1200, method: 'Bank deposit', category: 'Income', date: '9:02am Aug 27, 2026', status: 'Completed', account: 'Operating ••4417', ref: 'TXN-7DPW1QXE' },
-  { id: 't3', name: 'Office Stop Co.', sub: 'Card payment, Oct 3', type: 'Card payment', card: '••1147', amount: -287.89, method: "Jane's card ••1147", category: 'Office supplies', date: '4:18pm Aug 26, 2026', status: 'Pending', account: 'Operating ••4417', ref: 'TXN-9MQ2H5DK', needsReceipt: true },
+  { id: 't3', name: 'Office Stop Co.', sub: 'Card payment, Oct 3, 2026', type: 'Card payment', card: '••1147', amount: -287.89, method: "Jane's card ••1147", category: 'Office supplies', date: '4:18pm Aug 26, 2026', status: 'Pending', account: 'Operating ••4417', ref: 'TXN-9MQ2H5DK', needsReceipt: true },
   { id: 't4', name: 'Cashback, August', sub: 'Reward', type: 'Reward', amount: 6.81, method: 'Lighthouse rewards', category: 'Income', date: '11:07am Aug 26, 2026', status: 'Pending', account: 'Operating ••4417', ref: 'TXN-2CB8AUGR' },
   { id: 't5', name: 'Withdrawal to DBS ••4417', sub: 'Withdrawal', type: 'Withdrawal', amount: -500, method: 'Bank withdrawal', category: 'Transfer', date: '7:55pm Aug 25, 2026', status: 'Failed', account: 'Operating ••4417', ref: 'TXN-5WD0FAIL' },
   { id: 't6', name: "Lily's Eatery", sub: 'Card payment', type: 'Card payment', card: '••4928', amount: -12.4, method: 'Ops card ••6034', category: 'Meals', date: '1:12pm Aug 25, 2026', status: 'Completed', account: 'Operating ••4417', ref: 'TXN-1LE77QWE' },
@@ -60,7 +60,11 @@ export const bills = [
   { id: 'b10', vendor: 'Acme Corp', invoice: 'INV-9002', due: 'Sep 30, 2026', amount: 2100, status: 'Auto-pay', tone: 'neutral', group: 'scheduled' },
   { id: 'b11', vendor: 'Cold Brew Co.', invoice: 'No invoice number', due: 'Sep 18, 2026', amount: 96, status: 'Draft', tone: 'neutral', group: 'inbox' },
   { id: 'b12', vendor: 'Linear', invoice: 'INV-LN-441', due: 'Sep 22, 2026', amount: 64, status: 'Draft', tone: 'neutral', group: 'inbox' },
-  { id: 'b13', vendor: 'Northwind Traders', invoice: 'INV-7710', due: 'Sep 3, 2026', amount: 2300, status: 'Paid', tone: 'green', group: 'paid' },
+  { id: 'b13', vendor: 'Acme Corp', invoice: 'INV-8971', due: 'Aug 30, 2026', amount: 2100, status: 'Paid', tone: 'green', group: 'paid' },
+  { id: 'b14', vendor: 'Northwind Traders', invoice: 'INV-7710', due: 'Aug 28, 2026', amount: 2300, status: 'Paid', tone: 'green', group: 'paid' },
+  { id: 'b15', vendor: 'Cold Brew Co.', invoice: 'INV-CB-112', due: 'Aug 18, 2026', amount: 96, status: 'Paid', tone: 'green', group: 'paid' },
+  { id: 'b16', vendor: 'Office Stop Co.', invoice: 'INV-7702', due: 'Aug 15, 2026', amount: 287.89, status: 'Paid', tone: 'green', group: 'paid' },
+  { id: 'b17', vendor: 'Singtel', invoice: 'INV-SG-8790', due: 'Aug 12, 2026', amount: 74.9, status: 'Paid', tone: 'green', group: 'paid' },
 ];
 
 export const customers = [
@@ -93,12 +97,12 @@ export const tasks = [
   { id: 'k1', title: 'Meridian Health Supplies', type: 'Payment', by: 'Expires in 6 hours', amount: 12500, status: 'Needs approval', tone: 'azure', request: true },
   { id: 'k2', title: 'Reserve → Operating', type: 'Internal transfer', by: 'Darrell Steward', amount: 50000, status: 'Needs approval', tone: 'azure' },
   { id: 'k3', title: 'Jason Green', type: 'Recurring monthly', by: 'Alice C.', amount: 5000, status: 'Needs approval', tone: 'azure' },
-  { id: 'k4', title: 'Jason Green', type: 'Payment, due Sep 6', by: '—', amount: 1042.95, status: 'Needs approval', tone: 'azure' },
+  { id: 'k4', title: 'Jason Green', type: 'Payment, due Sep 6, 2026', by: '—', amount: 1042.95, status: 'Needs approval', tone: 'azure' },
   { id: 'k5', title: 'Jane Black', type: 'Budget overspend', by: '—', amount: 480, status: 'Needs approval', tone: 'azure' },
   { id: 'k6', title: 'Bruce Collins', type: 'Team invite', by: 'Landon Shepherd', amount: null, status: 'Needs approval', tone: 'azure' },
   { id: 'k7', title: 'New daily payment limit', type: 'Limit change', by: 'Landon Shepherd', amount: 100000, status: 'Needs approval', tone: 'azure' },
   { id: 'k8', title: 'Dual admin approval', type: 'Policy change', by: 'Landon Shepherd', amount: null, status: 'Needs approval', tone: 'azure' },
-  { id: 'k9', title: 'Foodpanda', type: 'Uncategorised, Sep 4', by: '—', amount: 300.03, status: 'Needs review', tone: 'amber' },
+  { id: 'k9', title: 'Foodpanda', type: 'Uncategorised, Sep 4, 2026', by: '—', amount: 300.03, status: 'Needs review', tone: 'amber' },
   { id: 'k10', title: 'Monarch Books', type: 'Receipt exemption', by: 'Landon Shepherd', amount: null, status: 'Needs review', tone: 'amber' },
   { id: 'k11', title: 'Forwarded emails', type: 'Pending auto-forward', by: '—', amount: null, status: 'Needs review', tone: 'amber' },
   { id: 'k12', title: 'Payroll, September', type: 'Runs Sep 1, 14 people', by: '—', amount: 82400, status: 'Scheduled', tone: 'neutral' },
@@ -116,7 +120,7 @@ export const completedTasks = [
 
 export const moneyMovement = {
   in: { total: 14067.2, avg: 11400, items: [['Northwind Ltd', 'Customer payment', 3150], ['Meridian Health', 'Customer payment', 1975], ['Acme Corp', 'Customer payment', 1450], ['Stripe payout', 'Payout', 8450]],
-    series: [{ label: 'Sep', value: 12600 }, { label: 'Oct', value: 14067 }] },
+    max: 15000, series: [{ label: 'Sep', value: 12375 }, { label: 'Oct', value: 14067.2 }] },
   spent: { total: 89003.37, avg: 82600, items: [['Payroll, August', 'Payroll', -78900], ['DBS ••4417', 'Withdrawal', -3000], ['AWS', 'Card payment', -412.6], ['Apple', 'Card payment', -1299]],
-    series: [{ label: 'Sep', value: 81200 }, { label: 'Oct', value: 89003 }] },
+    max: 100000, series: [{ label: 'Sep', value: 76196.63 }, { label: 'Oct', value: 89003.37 }] },
 };

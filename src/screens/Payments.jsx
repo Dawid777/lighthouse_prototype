@@ -1,62 +1,128 @@
 import React, { useState } from 'react';
-import { FileTrigger } from 'react-aria-components';
-import { Button } from '../serenity/Button.jsx';
-import { toast } from '../serenity/Overlays.jsx';
+import { FileTrigger, MenuTrigger } from 'react-aria-components';
+import { Button, ButtonIcon } from '../serenity/Button.jsx';
+import { toast, Popover, Menu, MenuItem } from '../serenity/Overlays.jsx';
+import { Icon } from '../icons.jsx';
+import { useWide, usePreset } from '../hooks.js';
 import { Stat, EmptyState } from '../serenity/Content.jsx';
 import { Meter } from '../serenity/Status.jsx';
-import { Chart, LinePlot } from '../serenity/Chart.jsx';
+import { Chart, BarPlot } from '../serenity/Chart.jsx';
 import { GridList, GridListItem } from '../serenity/GridList.jsx';
-import { Header, Table, Tone, ToggleButtonGroup, H2 } from '../serenity/Data.jsx';
+import { Header, Table, Tone, SegmentedControl, H2 } from '../serenity/Data.jsx';
 import { useStore } from '../data.js';
 import { moneyMovement } from '../seed.js';
 import { fmt, signed, compactK } from '../format.js';
 
 const go = (h) => { location.hash = h; };
 
-// Payments (Figma 51:5678): the bills Inbox with Needs approval, Scheduled and Paid views, the overdue Meter and Upload bill.
-export function Payments() {
+// Payments (Figma 51:5678): 1.0 Inbox, 1.0.a Needs approval, 1.0.b Scheduled, 1.0.c Paid (the SegmentedControl views),
+// 1.0.d You’re all caught up and 1.0.e Couldn’t load. From 1024 up the bills are a Table; below it they are GridLists by
+// group (Overdue, Due soon, Needs approval, Scheduled, Drafts). preset: { view, state: 'empty' | 'error' }.
+const VIEWS = [{ id: 'inbox', label: 'Inbox' }, { id: 'approval', label: 'Needs approval' }, { id: 'scheduled', label: 'Scheduled' }, { id: 'paid', label: 'Paid' }];
+const GROUPS = [
+  ['Overdue', (b) => /late/.test(b.status), (b) => b.status],
+  ['Due soon', (b) => /^Due/.test(b.status), (b) => b.status],
+  ['Needs approval', (b) => b.group === 'approval', (b) => `Needs you · ${b.due}`],
+  ['Scheduled', (b) => b.group === 'scheduled', (b) => `Auto-pay, ${b.due}`],
+  ['Drafts', (b) => b.status === 'Draft', (b) => (/^No /.test(b.invoice) ? 'Draft, no invoice no.' : `Draft, due ${b.due}`)],
+  ['Paid', (b) => b.group === 'paid', (b) => `Paid · ${b.due}`],
+];
+
+export function Payments({ preset: initial }) {
+  const preset = usePreset('payments', initial);
   const { state } = useStore();
-  const [view, setView] = useState('inbox');
-  const bills = state.bills.filter((b) => b.group === view);
-  const toPay = state.bills.filter((b) => b.group !== 'paid' && b.status !== 'Draft').reduce((s, b) => s + b.amount, 0);
-  const overdue = state.bills.filter((b) => /late/.test(b.status)).reduce((s, b) => s + b.amount, 0);
+  const wide = useWide();
+  const [view, setView] = useState(preset.view || 'inbox');
+  const [load, setLoad] = useState(preset.state || 'ready');
+  const all = load === 'empty' ? [] : state.bills;
+  const open = all.filter((b) => b.group !== 'paid');
+  const bills = view === 'inbox' ? open : all.filter((b) => b.group === view);
+  const inbox = all.filter((b) => b.group === 'inbox' && b.status !== 'Draft');
+  const toPay = inbox.reduce((s, b) => s + b.amount, 0);
+  const overdue = inbox.filter((b) => /late/.test(b.status)).reduce((s, b) => s + b.amount, 0);
+  const soon = inbox.filter((b) => /^Due/.test(b.status));
+  const openBill = (k) => { const b = state.bills.find((x) => x.id === k); if (b.group === 'approval') go('#/tasks/k1'); else toast(`${b.vendor}: bill details open here in the product`); };
   const rows = bills.map((b) => ({ id: b.id, Vendor: b.vendor, Invoice: b.invoice, Due: b.due, Amount: `${fmt(b.amount)} USDC`, Status: <Tone tone={b.tone}>{b.status}</Tone> }));
-  const empty = { approval: 'Nothing needs approval', scheduled: 'Nothing scheduled', paid: 'No bills paid yet', inbox: 'Nothing to pay' }[view];
+  const viewEmpty = { approval: 'Nothing needs approval', scheduled: 'Nothing scheduled', paid: 'No bills paid yet', inbox: 'Nothing to pay' }[view];
+  const tools = (
+    <>
+      <ButtonIcon size="s" isSquare={false} aria-label="Recipients" onPress={() => toast('Recipients open here in the product')}><Icon name="users" size={16} /></ButtonIcon>
+      <MenuTrigger>
+        <ButtonIcon size="s" isSquare={false} aria-label="More"><Icon name="more" size={16} /></ButtonIcon>
+        <Popover placement="bottom end" className="srn-popover--menu">
+          <Menu aria-label="More" onAction={() => { try { navigator.clipboard.writeText('bills@firefly.lighthouse.co'); } catch { /* */ } toast('Email address copied', 'success', { description: 'bills@firefly.lighthouse.co' }); }}>
+            <MenuItem id="email" leading={<Icon name="copy" size={16} />}>Copy the bills email address</MenuItem>
+          </Menu>
+        </Popover>
+      </MenuTrigger>
+    </>
+  );
+  const nothing = load === 'error'
+    ? <EmptyState size="m" headingLevel={2} icon="cloud-off" title="We couldn’t load payments" description="Check your connection and try again." action={<Button size="s" variant="outlined" tone="secondary" onPress={() => setLoad('ready')}>Try again</Button>} />
+    : load === 'empty' && view === 'inbox'
+      ? <EmptyState size="l" headingLevel={2} icon="check-circle" title="You’re all caught up" description="New bills will appear here." />
+      : null;
   return (
     <>
-      <Header title="Payments" actions={<FileTrigger onSelect={(f) => f && f[0] && toast(`${f[0].name} added to the Inbox`, 'success')}><Button size="m" variant="outlined" tone="secondary">Upload bill</Button></FileTrigger>}
-        toggles={<ToggleButtonGroup label="View" items={[{ id: 'inbox', label: 'Inbox' }, { id: 'approval', label: 'Needs approval' }, { id: 'scheduled', label: 'Scheduled' }, { id: 'paid', label: 'Paid' }]} value={view} onChange={setView} />} />
+      <Header inline togglesCentred title="Payments" actions={tools}
+        toggles={<SegmentedControl label="View" items={VIEWS} value={view} onChange={setView} />} />
+      <div className="lh-actions lh-actions--start">
+        <Button size="m" onPress={() => go('#/transactions/send')}>Send money</Button>
+        <FileTrigger onSelect={(f) => f && f[0] && toast(`${f[0].name} added to the Inbox`, 'success')}><Button size="m" variant="outlined" tone="secondary">Upload bill</Button></FileTrigger>
+      </div>
       <div className="lh-section lh-stack">
-        <div className="lh-stat-row">
-          <Stat value={fmt(toPay)}>To pay, USDC</Stat>
-          <div className="srn-stat"><Meter label="Overdue" value={(overdue / toPay) * 100} valueLabel={`${fmt(overdue)} of ${fmt(toPay)} USDC`} tone="danger" /><p className="text-web-label-small srn-stat-desc">Oldest 21 days late</p></div>
-          <Stat value="15,980.00" description="2 bills, by Sep 5">Due this week, USDC</Stat>
-        </div>
-        <Table label={`Bills: ${view}`} columns={[{ label: 'Vendor', strong: true }, { label: 'Invoice' }, { label: 'Due' }, { label: 'Amount', align: 'end' }, { label: 'Status' }]} rows={rows}
-          onAction={(k) => { const b = state.bills.find((x) => x.id === k); if (b.group === 'approval') go('#/tasks/k1'); else toast(`${b.vendor}: bill details open here in the product`); }}
-          empty={<EmptyState title={empty} description="Bills you upload or forward to bills@firefly.lighthouse.co land here." />} />
+        {nothing || (
+          <>
+            <div className="lh-pay-summary">
+              <Stat size="l" value={fmt(toPay)}>To pay, USDC</Stat>
+              <div className="srn-stat"><Meter label="Overdue" value={toPay ? (overdue / toPay) * 100 : 0} valueLabel={`${fmt(overdue)} of ${fmt(toPay)} USDC`} tone="neutral" /><p className="text-web-label-small srn-stat-desc">Oldest 21 days late</p></div>
+              <Stat value={fmt(soon.reduce((s, b) => s + b.amount, 0))} description={`${soon.length} bills, by Sep 5, 2026`}>Due this week, USDC</Stat>
+            </div>
+            {wide
+              ? <Table label={`Bills: ${VIEWS.find((v) => v.id === view).label}`} columns={[{ label: 'Vendor', strong: true }, { label: 'Invoice' }, { id: 'Due', label: view === 'paid' ? 'Paid on' : 'Due' }, { label: 'Amount', align: 'end' }, { label: 'Status' }]} rows={rows}
+                  onAction={openBill} empty={<EmptyState title={viewEmpty} description="Bills you upload or forward to bills@firefly.lighthouse.co land here." />} />
+              : bills.length
+                ? GROUPS.map(([name, test, desc]) => {
+                  const list = bills.filter(test);
+                  return list.length ? (
+                    <GridList key={name} id={`bills-${name.replace(/\W+/g, '-')}`} header={`${name} · ${list.length}`} onAction={openBill} className="lh-grouped">
+                      {list.map((b) => <GridListItem key={b.id} id={b.id} description={desc(b)} value={`${fmt(b.amount)} USDC`}>{b.vendor}</GridListItem>)}
+                    </GridList>
+                  ) : null;
+                })
+                : <EmptyState title={viewEmpty} description="Bills you upload or forward to bills@firefly.lighthouse.co land here." />}
+          </>
+        )}
       </div>
     </>
   );
 }
 
-// Money movement (Figma 84:7472): Money in · Money spent for the month, the month chart and the list, and the empty month.
+// Money movement (Figma 84:7472): Money in · Money spent (SegmentedControl), the month stepper, the month total, the bar
+// chart from the first month with data (Sep) on the Figma axes, the list, and 1.0.c the empty month (November, Money in).
+const MONTHS = ['October 2026', 'November 2026'];
 export function MoneyMovement({ parts = [] }) {
   const [view, setView] = useState(parts[0] === 'spent' ? 'spent' : 'in');
-  const [month, setMonth] = useState('October 2026');
+  const [m, setM] = useState(0);
+  const month = MONTHS[m];
   const d = moneyMovement[view];
-  const empty = month === 'November 2026' && view === 'in';
+  const empty = m === 1 && view === 'in';
   const total = empty ? 0 : d.total;
+  const series = empty ? [d.series[1], { label: 'Nov', value: 0 }] : d.series;
+  const sign = view === 'in' ? '' : '−';
   return (
     <>
-      <Header title="Money movement" toggles={<ToggleButtonGroup label="Direction" items={[{ id: 'in', label: 'Money in' }, { id: 'spent', label: 'Money spent' }]} value={view} onChange={setView} />}
-        actions={<ToggleButtonGroup label="Month" items={['October 2026', 'November 2026']} value={month} onChange={setMonth} />} />
+      <Header inline togglesCentred title="Money movement" crumbs={[{ label: 'Home', href: '#/home' }, { label: 'Money movement' }]}
+        toggles={<SegmentedControl label="Direction" items={[{ id: 'in', label: 'Money in' }, { id: 'spent', label: 'Money spent' }]} value={view} onChange={setView} />} />
       <div className="lh-section lh-stack">
-        <h2 className="text-subtitle-small">{month}</h2>
-        <Stat value={`${view === 'in' ? '' : '−'}${fmt(total)}`} description={`Last 3 month average: ${view === 'in' ? '' : '−'}${fmt(d.avg)}`}>{view === 'in' ? 'Money in, USDC' : 'Money spent, USDC'}</Stat>
-        <Chart id={`mm-${view}`} label={view === 'in' ? 'Money in by month' : 'Money spent by month'} value={`${compactK(total)} USDC`} description={empty ? 'Oct – Nov 2026' : 'Sep – Oct 2026'}>
-          <LinePlot series={empty ? [{ label: 'Oct', value: d.series[1].value }, { label: 'Nov', value: 0 }] : d.series} min={0} max={Math.max(...d.series.map((s) => s.value)) * 1.2}
-            format={(v, full) => (full ? `${compactK(v)} USDC` : `${Math.round(v / 1000)}K`)} ariaLabel={`${view === 'in' ? 'Money in' : 'Money spent'} by month`} />
+        <div className="lh-month-step">
+          <ButtonIcon size="s" isSquare={false} aria-label="Previous month" isDisabled={m === 0} onPress={() => setM(m - 1)}><Icon name="chevron-left" size={16} /></ButtonIcon>
+          <h2 className="text-body-medium lh-month-label" aria-live="polite">{month}</h2>
+          <ButtonIcon size="s" isSquare={false} aria-label="Next month" isDisabled={m === MONTHS.length - 1} onPress={() => setM(m + 1)}><Icon name="chevron-right" size={16} /></ButtonIcon>
+        </div>
+        <Stat size="l" value={`${total ? sign : ''}${fmt(total)}`} description={`Last 3 month average: ${sign}${fmt(d.avg)}`}>{view === 'in' ? 'Money in, USDC' : 'Money spent, USDC'}</Stat>
+        <Chart id={`mm-${view}`} label={view === 'in' ? 'Money in by month' : 'Money spent by month'} value={`${total ? compactK(total) : '0'} USDC`} description={empty ? 'Oct – Nov 2026' : 'Sep – Oct 2026'}>
+          <BarPlot series={series} max={d.max} slots={6} format={(v, full) => (full ? `${compactK(v)} USDC` : `${v / 1000}K`.replace(/^0K$/, '0'))} ariaLabel={`${view === 'in' ? 'Money in' : 'Money spent'} by month, ${series.map((p) => `${p.label} ${p.value ? compactK(p.value) : 'none'}`).join(', ')}`} />
         </Chart>
         {empty
           ? <EmptyState title="Nothing came in this month" description="Deposits and incoming payments will show up here." />

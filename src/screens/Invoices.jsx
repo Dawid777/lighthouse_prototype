@@ -2,10 +2,11 @@ import React, { useState } from 'react';
 import { Form, MenuTrigger } from 'react-aria-components';
 import { Button, ButtonGroup } from '../serenity/Button.jsx';
 import { TextField, NumberField, Select, TextArea } from '../serenity/Fields.jsx';
-import { Dialog, Modal, Menu, MenuItem, Popover, toast } from '../serenity/Overlays.jsx';
+import { Dialog, Modal, Menu, MenuItem, MenuSection, MenuSeparator, Popover, toast } from '../serenity/Overlays.jsx';
+import { Icon } from '../icons.jsx';
 import { Stat, DescriptionList, EmptyState } from '../serenity/Content.jsx';
 import { Meter, Banner } from '../serenity/Status.jsx';
-import { Header, Table, Tone, ToggleButtonGroup, Switch, ComboBox, H2, Item } from '../serenity/Data.jsx';
+import { Header, Table, Tone, SegmentedControl, Switch, ComboBox, H2, Item } from '../serenity/Data.jsx';
 import { useStore } from '../data.js';
 import { fmt } from '../format.js';
 
@@ -53,7 +54,7 @@ function InvoiceList() {
     : <EmptyState title="No invoices yet" description="Create one in under a minute. Customers pay by card, bank transfer or USDC." action={<Button size="s" variant="outlined" tone="secondary" href="#/invoices/new">New invoice</Button>} />;
   return (
     <>
-      <Header title="Invoices" actions={subNav} toggles={<ToggleButtonGroup label="View" items={[{ id: 'all', label: 'All' }, { id: 'unpaid', label: 'Unpaid' }, { id: 'paid', label: 'Paid' }, { id: 'drafts', label: 'Drafts' }]} value={view} onChange={setView} />} />
+      <Header title="Invoices" actions={subNav} toggles={<SegmentedControl label="View" items={[{ id: 'all', label: 'All' }, { id: 'unpaid', label: 'Unpaid' }, { id: 'paid', label: 'Paid' }, { id: 'drafts', label: 'Drafts' }]} value={view} onChange={setView} />} />
       <div className="lh-section lh-stack">
         {state.invoices.length > 0 && (
           <div className="lh-stat-row">
@@ -158,7 +159,7 @@ function NewInvoice() {
       <Modal isOpen={custOpen} onOpenChange={setCustOpen}>
         <Form onSubmit={addCustomer}>
           <Dialog title="New customer" footer={<ButtonGroup><Button slot="close" variant="outlined" tone="secondary" size="l">Cancel</Button><Button type="submit" size="l">Add customer</Button></ButtonGroup>}>
-            <ToggleButtonGroup label="Customer type" items={['Business', 'Individual']} value={cust.kind} onChange={(x) => setCust({ ...cust, kind: x })} />
+            <SegmentedControl label="Customer type" items={['Business', 'Individual']} value={cust.kind} onChange={(x) => setCust({ ...cust, kind: x })} />
             <TextField label={cust.kind === 'Business' ? 'Business name' : 'Full name'} autoFocus value={cust.name} onChange={(x) => setCust({ ...cust, name: x })} isRequired />
             <TextField label="Email" type="email" value={cust.email} onChange={(x) => setCust({ ...cust, email: x })} isRequired />
             <Select label="Country" items={['United Kingdom', 'United States', 'Singapore', 'Germany', 'Portugal', 'Poland']} selectedKey={cust.country} onSelectionChange={(x) => setCust({ ...cust, country: x })} />
@@ -192,10 +193,15 @@ function InvoiceDetail({ id }) {
           else if (k === 'reminders') update({ reminders: !inv.reminders }, null, inv.reminders ? 'Reminders off for this invoice' : 'Reminders on for this invoice');
           else setDialog(k);
         }}>
-          <MenuItem id="paid">Mark as paid</MenuItem>
-          <MenuItem id="duplicate">Duplicate</MenuItem>
-          <MenuItem id="reminders">{inv.reminders ? 'Turn off reminders' : 'Turn on reminders'}</MenuItem>
-          <MenuItem id="cancel">Cancel invoice</MenuItem>
+          <MenuSection aria-label="Invoice">
+            <MenuItem id="paid" leading={<Icon name="check-circle" size={16} />}>Mark as paid</MenuItem>
+            <MenuItem id="duplicate" leading={<Icon name="copy" size={16} />}>Duplicate</MenuItem>
+            <MenuItem id="reminders" leading={<Icon name="notifications" size={16} />}>{inv.reminders ? 'Turn off reminders' : 'Turn on reminders'}</MenuItem>
+          </MenuSection>
+          <MenuSeparator />
+          <MenuSection aria-label="Cancel">
+            <MenuItem id="cancel" className="is-danger" leading={<Icon name="close-circle" size={16} />}>Cancel invoice</MenuItem>
+          </MenuSection>
         </Menu>
       </Popover>
     </MenuTrigger>
@@ -317,8 +323,10 @@ function Reminders() {
         <p className="text-body-small lh-secondary">You can turn reminders off for a single invoice from its More menu.</p>
       </div>
       <Modal isOpen={preview} onOpenChange={setPreview} width="m">
-        <Dialog title="Reminder email" isDismissible>
+        <Dialog title="Reminder email" isDismissible
+          footer={<div className="srn-foot-end"><Button size="m" variant="outlined" tone="secondary" onPress={() => toast('Test email sent to dawid@firefly.com', 'success')}>Send me a test</Button></div>}>
           <DescriptionList items={[['From', 'Studio North Ltd via Lighthouse'], ['To', 'alex@smithstudio.com']]} />
+          <hr className="srn-separator" />
           <h3 className="text-body-strong-large">INV-0013 is due in 3 days</h3>
           <p className="text-body-medium">Hi Alex, a friendly heads-up that invoice INV-0013 for 5,600.00 USDC from Studio North Ltd is due on Nov 7, 2026. You can pay by card, bank transfer or USDC.</p>
           <Button size="l">Pay 5,600.00 USDC</Button>

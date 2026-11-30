@@ -3,11 +3,12 @@ import { Form } from 'react-aria-components';
 import { Button, ButtonGroup, ButtonIcon, cx } from '../serenity/Button.jsx';
 import { TextField, NumberField, Select } from '../serenity/Fields.jsx';
 import { Dialog, Modal, toast } from '../serenity/Overlays.jsx';
-import { Stat, DescriptionList } from '../serenity/Content.jsx';
+import { Stat, DescriptionList, EmptyState } from '../serenity/Content.jsx';
 import { Header, Table, Tone, Switch, DropZone, H2, Item } from '../serenity/Data.jsx';
 import { SearchField, Input, Group } from 'react-aria-components';
 import { Icon } from '../icons.jsx';
 import { useStore } from '../data.js';
+import { usePreset } from '../hooks.js';
 import { fmt, signed } from '../format.js';
 
 // Transactions (Figma 47:9901): 1.0 the month's list with a type filter, 1.1 transaction details with the receipt, 1.2
@@ -17,15 +18,17 @@ const go = (h) => { location.hash = h; };
 const statusTone = { Completed: 'green', Pending: 'amber', Failed: 'red', Processing: 'azure' };
 const TYPES = ['All types', 'Card payment', 'Deposit', 'Withdrawal', 'Reward', 'Internal transfer'];
 
-export function Transactions({ parts = [], open }) {
+export function Transactions({ parts = [], open, preset: initial }) {
+  const preset = usePreset('transactions', initial);
   const [id] = parts;
   if (id === 'send') return <SendMoney open={open} />;
   if (id) return <TransactionDetail id={id} />;
-  return <TransactionList open={open} />;
+  return <TransactionList open={open} preset={preset} />;
 }
 
-function TransactionList({ open }) {
+function TransactionList({ open, preset = {} }) {
   const { state } = useStore();
+  const [load, setLoad] = useState(preset.state || 'ready');
   const [type, setType] = useState('All types');
   const list = type === 'All types' ? state.transactions : state.transactions.filter((t) => t.type === type);
   const card = type === 'Card payment';
@@ -39,6 +42,13 @@ function TransactionList({ open }) {
         <Button size="m" variant="outlined" tone="secondary" onPress={() => open({ kind: 'transfer' })}>Transfer</Button>
         <Button size="m" onPress={() => go('#/transactions/send')}>Send money</Button>
       </>} />
+      {load !== 'ready' ? (
+        <div className="lh-section">
+          {load === 'error'
+            ? <EmptyState size="m" headingLevel={2} icon="cloud-off" title="We couldn’t load transactions" description="Check your connection and try again." action={<Button size="s" variant="outlined" tone="secondary" onPress={() => setLoad('ready')}>Try again</Button>} />
+            : <EmptyState size="l" headingLevel={2} icon="switch-horizontal" title="No transactions yet" description="Add money to see your first transaction here." action={<Button size="s" variant="outlined" tone="secondary" onPress={() => open({ kind: 'add-money' })}>Add money</Button>} />}
+        </div>
+      ) : (
       <div className="lh-section lh-stack">
         <div className="lh-filter-row">
           <Select label="Type" items={TYPES} selectedKey={type} onSelectionChange={setType} className="lh-filter-select" />
@@ -57,6 +67,7 @@ function TransactionList({ open }) {
         </div>
         <Table label="Transactions" columns={[{ label: 'Merchant', strong: true }, { label: card ? 'Card' : 'Type', id: 'Type' }, { label: 'Date' }, { label: 'Amount', align: 'end' }, { label: 'Status' }]} rows={rows} onAction={(k) => go(`#/transactions/${k}`)} />
       </div>
+      )}
     </>
   );
 }

@@ -75,6 +75,8 @@ export const SCREENS = {
   // Tasks 63:5057, Settings 66:5057)
   // Cards (Figma 25:7122): every frame has its preset.
   cards: { route: 'cards' },
+  'cards-empty': { route: 'cards', preset: { list: 'empty' } },
+  'cards-error': { route: 'cards', preset: { list: 'error' } },
   'cards-cancelled': { route: 'cards', seed: [{ type: 'card-cancel', id: 'c4' }], preset: { toast: ['Card cancelled', 'neutral', { icon: 'notifications', description: 'AWS billing ••0330', quiet: true }] } },
   'card-detail': { route: 'cards', step: 'c4' },
   'card-frozen': { route: 'cards', step: 'c4', seed: [{ type: 'toggle-freeze', id: 'c4' }] },
@@ -85,11 +87,18 @@ export const SCREENS = {
   'card-ready': { route: 'cards', step: 'cnew/ready', seed: [{ type: 'card-create', card: { id: 'cnew', name: 'Alan’s virtual card', last4: '4417', type: 'Virtual', kind: 'credit', holder: 'Alan Rutledge', balance: 2000, spent: 0, limit: 2000, period: 'Monthly', status: 'Active', account: 'Card float ••6034', created: 'Today', design: 'aurora' } }] },
   'card-transactions': { route: 'cards', step: 'c4/transactions' },
   transactions: { route: 'transactions' },
+  'transactions-empty': { route: 'transactions', preset: { state: 'empty' } },
+  'transactions-error': { route: 'transactions', preset: { state: 'error' } },
   'transaction-detail': { route: 'transactions', step: 't3' },
   'send-money': { route: 'transactions', step: 'send' },
   transfer: { route: 'transactions', overlay: { kind: 'transfer' } },
   'transfer-review': { route: 'transactions', overlay: { kind: 'transfer', step: 'review' } },
   payments: { route: 'payments' },
+  'payments-approval': { route: 'payments', preset: { view: 'approval' } },
+  'payments-scheduled': { route: 'payments', preset: { view: 'scheduled' } },
+  'payments-paid': { route: 'payments', preset: { view: 'paid' } },
+  'payments-caught-up': { route: 'payments', preset: { state: 'empty' } },
+  'payments-error': { route: 'payments', preset: { state: 'error' } },
   'money-movement': { route: 'money-movement' },
   'money-spent': { route: 'money-movement', step: 'spent' },
   'move-money': { route: 'move-money' },
@@ -307,8 +316,8 @@ export function App({ initial, initialTheme }) {
             <div key={`${route}/${rest.join('/')}`} className="lh-page motion-navigate-fade">
               {route === 'home' ? <Home open={open} />
                 : route === 'cards' ? <Cards parts={rest} preset={preset && preset.route === 'cards' ? preset.preset : undefined} open={open} />
-                : route === 'transactions' ? <Transactions parts={rest} open={open} />
-                : route === 'payments' ? <Payments />
+                : route === 'transactions' ? <Transactions parts={rest} open={open} preset={preset && preset.route === 'transactions' ? preset.preset : undefined} />
+                : route === 'payments' ? <Payments preset={preset && preset.route === 'payments' ? preset.preset : undefined} />
                 : route === 'money-movement' ? <MoneyMovement parts={rest} />
                 : route === 'move-money' ? <MoveMoney open={open} />
                 : route === 'invoices' ? <Invoices parts={rest} />
