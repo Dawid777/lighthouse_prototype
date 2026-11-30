@@ -44,15 +44,17 @@ function strength(pw, suggested) {
 }
 
 // The split layout (template 3.0 Start: split): the form side with the jewel, the brand media beside it from 1024, under the
-// form at 768 on the steps whose template shows it (start, check-email, expired), none at 390.
-function AuthLayout({ children, mediaBelow = false, footer = false }) {
+// form at 768 on the steps whose template shows it (start, check-email, expired), none at 390. Every way into Lighthouse
+// uses it: sign up, sign in and recovery, and the consoles' staff sign-in, where brand names the console beside the jewel.
+export function AuthLayout({ children, mediaBelow = false, footer = false, brand, homeHref = '#/signup' }) {
+  const name = brand && <span className="lh-auth-product text-body-medium">{brand}</span>;
   return (
     <div className={cx('lh-auth', mediaBelow && 'has-media-below')}>
       <div className="lh-auth-form">
-        <header className="lh-auth-header"><a href="#/signup" className="lh-auth-logo" aria-label="Lighthouse"><Jewel size={32} /></a></header>
+        <header className="lh-auth-header"><a href={homeHref} className="lh-auth-logo" aria-label={brand || 'Lighthouse'}><Jewel size={32} /></a>{name}</header>
         <main id="main" className="lh-auth-main" tabIndex={-1}>
           <div className="lh-auth-content motion-navigate-fade">
-            <span className="lh-auth-logo-inline" aria-hidden="true"><Jewel size={32} /></span>
+            <span className="lh-auth-logo-inline" aria-hidden={brand ? undefined : 'true'}><Jewel size={32} />{name}</span>
             {children}
           </div>
         </main>
@@ -64,7 +66,7 @@ function AuthLayout({ children, mediaBelow = false, footer = false }) {
   );
 }
 
-const Title = ({ children, description }) => (
+export const Title = ({ children, description }) => (
   <div className="lh-auth-heading">
     <h1 className="text-subtitle-large">{children}</h1>
     {description && <p className="text-body-medium lh-secondary">{description}</p>}

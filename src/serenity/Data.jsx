@@ -276,7 +276,7 @@ export const DESIGN_BG = {
   graphite: 'radial-gradient(56% 36% at -6% 89%, rgba(255,255,255,.10), rgba(255,255,255,0)), linear-gradient(140deg, rgba(255,255,255,.14) 0%, rgba(255,255,255,0) 40%, rgba(0,0,0,.35) 72%), rgb(26,26,26)',
   sand: 'radial-gradient(56% 36% at -6% 89%, rgba(255,255,255,.45), rgba(255,255,255,0)), linear-gradient(140deg, rgba(255,255,255,.60) 0%, rgba(255,255,255,0) 40%, rgba(140,89,0,.14) 72%), rgb(254,243,199)',
   aurora: `${SHEEN}, radial-gradient(45% 55% at 20% 104%, rgba(37,99,235,.85), rgba(37,99,235,0)), radial-gradient(50% 60% at 85% 100%, rgba(249,115,22,.90), rgba(249,115,22,0)), radial-gradient(50% 65% at 95% 16%, rgba(236,72,153,.95), rgba(236,72,153,0)), radial-gradient(55% 70% at 10% 10%, rgb(124,58,237), rgba(124,58,237,0)), rgb(43,16,101)`,
-  photo: 'linear-gradient(90deg, rgba(0,0,0,.30) 0%, rgba(0,0,0,0) 60%), linear-gradient(180deg, rgba(0,0,0,.45) 0%, rgba(0,0,0,.25) 50%, rgba(0,0,0,.60) 100%), url(./card-photo.jpg) center / cover',
+  photo: 'linear-gradient(90deg, rgba(0,0,0,.30) 0%, rgba(0,0,0,0) 60%), linear-gradient(180deg, rgba(0,0,0,.45) 0%, rgba(0,0,0,.25) 50%, rgba(0,0,0,.60) 100%), url(/card-photo.jpg) center / cover',
   forest: `${SHEEN}, radial-gradient(60% 79% at 90% 19%, rgba(31,122,85,.90), rgba(31,122,85,0)), rgb(15,61,46)`,
   frozen: 'radial-gradient(56% 36% at -6% 89%, rgba(255,255,255,.45), rgba(255,255,255,0)), linear-gradient(140deg, rgba(255,255,255,.60) 0%, rgba(255,255,255,0) 40%, rgba(51,56,66,.08) 72%), rgb(229,229,229)',
 };
