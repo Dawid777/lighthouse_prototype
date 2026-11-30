@@ -7,6 +7,7 @@ import { GlobalSearch } from './serenity/GlobalSearch.jsx';
 import { Button, ButtonGroup } from './serenity/Button.jsx';
 import { Console, consoleShell } from './screens/Console.jsx';
 import { PrototypeMap } from './screens/Map.jsx';
+import { AuthLayout, Title } from './screens/SignUp.jsx';
 import { StoreContext, initialState } from './data.js';
 
 // One internal console as its own prototype (Figma 👷 Design: Compliance console and Support console): /compliance/ and
@@ -94,21 +95,21 @@ function applyTheme(theme) {
   } else set();
 }
 
-// Figma 2.0 Sign in (2.0.a waiting, 2.0.b no access, 2.0.c unavailable) and 2.1.a Signed out after inactivity.
+// Figma 2.0 Sign in (2.0.a waiting, 2.0.b no access, 2.0.c unavailable) and 2.1.a Signed out after inactivity, in the same
+// split layout as every way into Lighthouse, with the console's name beside the jewel.
 function StaffSignIn({ product, state, draftNote, onContinue, onReset }) {
   const p = (t) => <p className="text-body-medium">{t}</p>;
   const help = <div className="lh-signin-links"><Button size="l" variant="ghost" tone="secondary" onPress={() => toast('The IT service desk handles sign-in, passkeys and VPN access')}>Contact the IT service desk</Button></div>;
-  const h = (t) => <h1 className="text-subtitle-small lh-signin-title">{t}</h1>;
+  const h = (t) => <Title>{t}</Title>;
   let body;
   if (state === 'no-access') body = (<>{h(`No access to ${product}`)}{p(`You’re signed in as andrew.hale@lighthouse.co, but this account has no role in ${product}. Your manager can request one for you.`)}<Button size="l" onPress={onReset}>Use another account</Button>{help}</>);
   else if (state === 'unavailable') body = (<>{h('Sign-in is unavailable')}{p('Our sign-in service isn’t responding, so the console can’t check who you are. Try again in a few minutes. If a statutory deadline is at risk, call the security on-call for emergency access.')}<Button size="l" onPress={onContinue}>Try again</Button>{help}</>);
   else body = (<>{h('Sign in')}{p(state === 'signed-out' ? `You were signed out after 15 minutes without activity. ${draftNote}Sign in to continue where you left off.` : 'Use your Lighthouse work account. You’ll confirm it’s you with your passkey. The console opens only on the Lighthouse network.')}
     <Button size="l" isPending={state === 'waiting'} pendingLabel="Waiting for sign-in" onPress={onContinue}>Continue with SSO</Button>{help}</>);
   return (
-    <main id="main" tabIndex={-1} className="lh-signin-page lh-signin-page--staff">
-      <span className="lh-signin-brand text-subtitle-small">{product}</span>
-      <div key={state} className="lh-signin-panel lh-signin-panel--card motion-navigate-fade">{body}</div>
-    </main>
+    <AuthLayout mediaBelow brand={product} homeHref="#/">
+      <div key={state} className="lh-signin-body">{body}</div>
+    </AuthLayout>
   );
 }
 

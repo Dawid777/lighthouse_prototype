@@ -4,6 +4,7 @@ import { TextField, TextArea } from '../serenity/Fields.jsx';
 import { toast } from '../serenity/Overlays.jsx';
 import { Header, Tone, Card, Item, Alert, RadioGroup } from '../serenity/Data.jsx';
 import { Columns, CardActions, Thread } from './Console.jsx';
+import { AuthLayout, Title } from './SignUp.jsx';
 
 const go = (h) => { location.hash = h; };
 
@@ -154,7 +155,7 @@ const SIGNIN_STEP = { signin: 'signin', contact: 'contact', forgot: 'contact', a
 export function SignIn({ preset = {} }) {
   const [step, setStep] = useState(SIGNIN_STEP[preset.signin] || 'signin');
   const [what, setWhat] = useState(preset.signin === 'forgot' ? 'I forgot my password' : 'I lost my phone or second factor');
-  const h = (t) => <h1 className="text-subtitle-small lh-signin-title">{t}</h1>;
+  const h = (t) => <Title>{t}</Title>;
   const p = (t) => <p className="text-body-medium lh-secondary">{t}</p>;
   let body;
   if (step === 'signin') body = (<>{h('Sign in')}<TextField label="Email" size="l" defaultValue="m••••@proton.me" /><TextField label="Password" size="l" type="password" defaultValue="••••••••••" /><Button size="l" onPress={() => go('#/home')}>Sign in</Button>
@@ -170,9 +171,8 @@ export function SignIn({ preset = {} }) {
   else if (step === 'failed') body = (<>{h('We couldn’t confirm it’s you')}{p('Your account stays protected and nothing has changed. If you think this is a mistake, contact us again.')}<Button size="l" variant="outlined" tone="secondary" onPress={() => setStep('contact')}>Contact support again</Button></>);
   else body = (<>{h('This link has expired')}{p('Links work for 24 hours. Contact us again and we’ll send a new one.')}<Button size="l" onPress={() => setStep('contact')}>Contact support</Button></>);
   return (
-    <main id="main" tabIndex={-1} className="lh-signin-page">
-      <a href="#/signin" className="lh-signin-brand text-subtitle-small">Lighthouse</a>
-      <div key={step} className="lh-signin-panel motion-navigate-fade">{body}</div>
-    </main>
+    <AuthLayout mediaBelow footer homeHref="#/signin">
+      <div key={step} className="lh-signin-body">{body}</div>
+    </AuthLayout>
   );
 }
