@@ -251,12 +251,15 @@
 .lh-card-foot { display: flex; align-items: center; gap: var(--gap-12); flex-wrap: wrap; padding-top: var(--gap-8); }
 .lh-card-foot > p { flex: 1 1 calc(var(--size-160) + var(--size-80)); margin: var(--gap-0); }
 .lh-card-foot > :last-child { margin-inline-start: auto; }
-.lh-signin-page { min-height: 100dvh; padding: var(--gap-24); display: flex; flex-direction: column; background: var(--color-surface-default); outline: none; }
-.lh-signin-brand { align-self: flex-start; color: var(--color-text-primary); text-decoration: none; border-radius: var(--radius-control-s); }
-.lh-signin-brand:focus-visible { outline: none; box-shadow: 0 0 0 var(--size-2) var(--color-surface-default), 0 0 0 var(--size-4) var(--color-stroke-focus-neutral); }
-.lh-signin-panel { display: flex; flex-direction: column; gap: var(--gap-16); width: 100%; max-width: calc(var(--size-320) + var(--size-80) + var(--size-40)); margin: auto; padding-block: var(--gap-40); }
+/* Sign in (Figma Sign up 2.0 and the consoles' 2.0): the wordmark over a card centred on the sunken surface. */
+.lh-signin-page { min-height: 100dvh; padding: var(--gap-24) var(--gap-16); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--gap-16); background: var(--color-surface-sunken); outline: none; }
+.lh-signin-brand { color: var(--color-text-primary); text-decoration: none; border-radius: var(--radius-control-s); }
+.lh-signin-brand:focus-visible { outline: none; box-shadow: 0 0 0 var(--size-2) var(--color-surface-sunken), 0 0 0 var(--size-4) var(--color-stroke-focus-neutral); }
+.lh-signin-panel { display: flex; flex-direction: column; gap: var(--gap-16); width: 100%; max-width: calc(var(--size-320) + var(--size-80) + var(--size-40)); padding: var(--gap-32); border: var(--stroke-default) solid var(--color-stroke-subtle); border-radius: var(--radius-container-m); background: var(--color-surface-default); }
+.lh-signin-panel > p { margin: var(--gap-0); }
 .lh-signin-title { margin: var(--gap-0); }
 .lh-signin-links { display: flex; flex-direction: column; align-items: center; }
+.lh-danger-text { color: var(--color-text-danger); }
 @media (max-width: 1023px) {
   .lh-console-grid { grid-template-columns: minmax(0, 1fr); }
 }

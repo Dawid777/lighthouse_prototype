@@ -157,7 +157,7 @@ function AccountForm({ s, dispatch }) {
   };
   return (
     <Form className="lh-form" onSubmit={submit} validationBehavior="aria">
-      <div className="lh-avatar-edit"><Avatar src="./assets/avatar.jpg" size="xl" alt="" /><Button size="s" variant="outlined" tone="secondary" onPress={() => toast('Photo picker opens here')}>Change photo</Button></div>
+      <div className="lh-avatar-edit"><Avatar src="/assets/avatar.jpg" size="xl" alt="" /><Button size="s" variant="outlined" tone="secondary" onPress={() => toast('Photo picker opens here')}>Change photo</Button></div>
       <div className="lh-email-row">
         <TextField label="Email" size="l" value={s.email} isDisabled />
         <Button size="l" variant="outlined" tone="secondary" onPress={() => toast('Email change opens in a Dialog in the product')}>Change</Button>

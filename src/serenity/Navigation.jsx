@@ -104,11 +104,11 @@ export function Sidebar({ route, isExpanded = true, size = 'm', onToggle, onClos
 }
 
 // The Account: Avatar inside a MenuTrigger Button; its Menu opens in a Popover above it (Sidebar) or under it (TopBar).
-export function AccountTrigger({ children, placement = 'top start' }) {
+export function AccountTrigger({ children, placement = 'top start', label = 'Account: Dawid' }) {
   return (
     <MenuTrigger>
-      <AriaButton aria-label="Account: Dawid" className={({ isFocusVisible }) => cx('srn-account', 'motion-feedback-press', isFocusVisible && 'effect-focus-neutral')}>
-        <Avatar src="./assets/avatar.jpg" size="s" />
+      <AriaButton aria-label={label} className={({ isFocusVisible }) => cx('srn-account', 'motion-feedback-press', isFocusVisible && 'effect-focus-neutral')}>
+        <Avatar src="/assets/avatar.jpg" size="s" />
       </AriaButton>
       <Popover placement={placement} className="srn-popover--menu">{children}</Popover>
     </MenuTrigger>
@@ -132,12 +132,12 @@ export function NotificationsTrigger({ children }) {
 
 // Serenity TopBar, breakpoint mobile (below 1024, SR-276): the menu Button: Icon first, the logo, then search, notifications
 // and the account at the trailing edge. isSticky: Scroll/Lift shows the Separator once content scrolls under it.
-export function TopBar({ onMenu, onSearch, isMenuOpen, notifications, account, isScrolled }) {
+export function TopBar({ onMenu, onSearch, isMenuOpen, notifications, account, isScrolled, brand = 'Firefly LLC', homeHref = '#/home' }) {
   return (
     <header className={cx('srn-topbar', 'motion-scroll-lift')} data-scrolled={isScrolled || undefined}>
       <div className="srn-topbar-leading">
         <ButtonIcon size="m" isSquare={false} aria-label="Open menu" aria-expanded={isMenuOpen} onPress={onMenu}><Icon name="menu" size={20} /></ButtonIcon>
-        <AriaLink href="#/home" aria-label="Firefly LLC, Home" className={({ isFocusVisible }) => cx('srn-topbar-logo', isFocusVisible && 'effect-focus-neutral')}><Logo size={40} /></AriaLink>
+        <AriaLink href={homeHref} aria-label={`${brand}, Home`} className={({ isFocusVisible }) => cx('srn-topbar-logo', isFocusVisible && 'effect-focus-neutral')}><Logo size={40} /></AriaLink>
       </div>
       <div className="srn-topbar-trailing">
         <ButtonIcon size="m" isSquare={false} aria-label="Search" onPress={onSearch}><Icon name="search-s" size={20} /></ButtonIcon>

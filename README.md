@@ -1,5 +1,20 @@
 # Lighthouse prototype
 
+## Four prototypes
+
+| Prototype | Address | For | Figma |
+| --- | --- | --- | --- |
+| Lighthouse web app | `/` | Customers on desktop | Sign up … Settings, Help |
+| Lighthouse Compliance | `/compliance/` | Compliance analysts and officers | 👷 Design: Compliance console |
+| Lighthouse Support | `/support/` | Support agents | 👷 Design: Support console |
+| Lighthouse iOS app | `/ios/` (coming) | Customers on iPhone | 👷 Design: iOS app |
+
+Each is its own app with its own prototype map (`#/map`). The consoles open on staff sign-in: the company SSO with a passkey
+(ADR-0001), only on the Lighthouse network (ADR-0008), a warning a minute before the 15-minute idle sign-out (SES-4), and a
+passkey step-up that names the action (UX-103, UX-110, UX-134). The sign-in in the prototype confirms after a moment.
+`?screen=<id>` opens a screen of that prototype, e.g. `/compliance/?screen=idle-warning`. QA: `npm run qa` for the web app,
+`APP=compliance npm run qa` or `APP=support npm run qa` for a console.
+
 A clickable prototype of the Lighthouse web app, built on **Serenity 2.0**: React Aria Components styled with the Serenity tokens and motion patterns, in Light and Dark, at every width. It is built in stages and deployed on Vercel. It is for trying and testing flows, not production code: component and prop names follow Serenity, and the shipping code stays with the developers.
 
 ## Stage 1: Home
