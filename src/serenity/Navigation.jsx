@@ -23,7 +23,7 @@ export const NAV = [
 // In the rail the label is the accessible name and shows as a Tooltip on hover and focus.
 function NavItem({ item, isRail, size, onNavigate }) {
   return (
-    <AriaNavigationTreeItem id={item.id} href={`#/${item.id}`} textValue={item.label} className="srn-nav-row">
+    <AriaNavigationTreeItem id={item.id} href={item.href || `#/${item.id}`} textValue={item.label} className="srn-nav-row">
       <NavigationTreeItemContent>
         {({ isCurrent, isFocusVisible, isHovered }) => (
           <AriaLink
@@ -62,7 +62,9 @@ function SearchRow({ isRail, size, onSearch, isSearchOpen }) {
 // Serenity Sidebar, type basic: the logo symbol and Collapse sidebar on top, the Search row and the NavigationTree in the Slot,
 // the Account at the bottom. size m (40 px items) on desktop, l (48 px) in the phone drawer. isExpanded off is the rail:
 // the logo itself expands it (it shows the sidebar icon on hover and focus). Expand/Width between the rail and 240 px.
-export function Sidebar({ route, isExpanded = true, size = 'm', onToggle, onClose, onSearch, isSearchOpen, accountMenu, onNavigate, inDrawer = false }) {
+// nav, brand, homeHref and currentHref let the internal consoles use the same Sidebar with their own items (Figma
+// Compliance and Support consoles); currentHref names the current item when it isn't the route itself.
+export function Sidebar({ route, isExpanded = true, size = 'm', onToggle, onClose, onSearch, isSearchOpen, accountMenu, onNavigate, inDrawer = false, nav = NAV, brand = 'Firefly LLC', homeHref = '#/home', currentHref }) {
   const isRail = !isExpanded;
   return (
     <div className={cx('srn-sidebar', `srn-sidebar--${size}`, isRail && 'is-rail', inDrawer && 'srn-sidebar--drawer')} data-expanded={isExpanded || undefined}>
@@ -76,9 +78,9 @@ export function Sidebar({ route, isExpanded = true, size = 'm', onToggle, onClos
             </AriaButton>
           </Tooltip>
         ) : (
-          <AriaLink href="#/home" onPress={onNavigate} aria-label="Firefly LLC, Home" className={({ isFocusVisible }) => cx('srn-brand', isFocusVisible && 'effect-focus-neutral')}>
+          <AriaLink href={homeHref} onPress={onNavigate} aria-label={`${brand}, Home`} className={({ isFocusVisible }) => cx('srn-brand', isFocusVisible && 'effect-focus-neutral')}>
             <span className="srn-brand-logo"><Logo size={size === 'l' ? 40 : 32} /></span>
-            <span className="srn-brand-name text-body-strong-medium">Firefly LLC</span>
+            <span className="srn-brand-name text-body-strong-medium">{brand}</span>
           </AriaLink>
         )}
         {!isRail && !inDrawer && (
@@ -91,8 +93,8 @@ export function Sidebar({ route, isExpanded = true, size = 'm', onToggle, onClos
 
       <div className="srn-sidebar-slot">
         <SearchRow isRail={isRail} size={size} onSearch={onSearch} isSearchOpen={isSearchOpen} />
-        <NavigationTree aria-label="Primary" selectedRoute={`#/${route}`} className="srn-nav-tree">
-          {NAV.map((item) => <NavItem key={item.id} item={item} isRail={isRail} size={size} onNavigate={onNavigate} />)}
+        <NavigationTree aria-label="Primary" selectedRoute={currentHref || `#/${route}`} className="srn-nav-tree">
+          {nav.map((item) => <NavItem key={item.id} item={item} isRail={isRail} size={size} onNavigate={onNavigate} />)}
         </NavigationTree>
       </div>
 

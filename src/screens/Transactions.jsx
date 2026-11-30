@@ -1,14 +1,15 @@
 import React, { useEffect, useState } from 'react';
-import { Form } from 'react-aria-components';
+import { Form, MenuTrigger } from 'react-aria-components';
 import { Button, ButtonGroup, ButtonIcon, cx } from '../serenity/Button.jsx';
 import { TextField, NumberField, Select } from '../serenity/Fields.jsx';
-import { Dialog, Modal, toast } from '../serenity/Overlays.jsx';
+import { Dialog, Modal, toast, Popover, Menu, MenuItem, MenuSection } from '../serenity/Overlays.jsx';
 import { Stat, DescriptionList, EmptyState } from '../serenity/Content.jsx';
 import { Header, Table, Tone, Switch, DropZone, H2, Item } from '../serenity/Data.jsx';
 import { SearchField, Input, Group } from 'react-aria-components';
 import { Icon } from '../icons.jsx';
 import { useStore } from '../data.js';
-import { usePreset } from '../hooks.js';
+import { usePreset, useWide } from '../hooks.js';
+import { GridList, GridListItem } from '../serenity/GridList.jsx';
 import { fmt, signed } from '../format.js';
 
 // Transactions (Figma 47:9901): 1.0 the month's list with a type filter, 1.1 transaction details with the receipt, 1.2
@@ -17,6 +18,14 @@ import { fmt, signed } from '../format.js';
 const go = (h) => { location.hash = h; };
 const statusTone = { Completed: 'green', Pending: 'amber', Failed: 'red', Processing: 'azure' };
 const TYPES = ['All types', 'Card payment', 'Deposit', 'Withdrawal', 'Reward', 'Internal transfer'];
+// Below 1024 (Figma 1.0.a All, 1.0.b Filtered at 768 and 390) the list is grouped by day: the time and the type in the
+// description, the state first when it isn't Completed.
+const dayOf = (t) => t.date.split(' ').slice(1).join(' ');
+const describe = (t, card) => {
+  const time = t.date.split(' ')[0];
+  const what = card ? (t.status === 'Completed' ? `Card ${t.card}` : t.card) : (t.status === 'Completed' ? t.type : t.type.replace('Card payment', 'Card'));
+  return `${t.status === 'Completed' ? '' : `${t.status} · `}${what}, ${time}`;
+};
 
 export function Transactions({ parts = [], open, preset: initial }) {
   const preset = usePreset('transactions', initial);
@@ -29,18 +38,35 @@ export function Transactions({ parts = [], open, preset: initial }) {
 function TransactionList({ open, preset = {} }) {
   const { state } = useStore();
   const [load, setLoad] = useState(preset.state || 'ready');
-  const [type, setType] = useState('All types');
+  const [type, setType] = useState(preset.type || 'All types');
   const list = type === 'All types' ? state.transactions : state.transactions.filter((t) => t.type === type);
   const card = type === 'Card payment';
   const inSum = list.filter((t) => t.amount > 0).reduce((s, t) => s + t.amount, 0);
   const outSum = list.filter((t) => t.amount < 0).reduce((s, t) => s - t.amount, 0);
   const pending = list.filter((t) => t.amount < 0 && t.status === 'Pending').reduce((s, t) => s - t.amount, 0);
+  const wide = useWide();
+  const days = [...new Set(list.map(dayOf))];
   const rows = list.map((t) => ({ id: t.id, Merchant: t.name, Type: card ? (t.card || '—') : t.type, Date: t.date, Amount: `${signed(t.amount)} USDC`, Status: <Tone tone={statusTone[t.status] || 'neutral'}>{t.status}</Tone> }));
   return (
     <>
       <Header title="Transactions" actions={<>
-        <Button size="m" variant="outlined" tone="secondary" onPress={() => open({ kind: 'transfer' })}>Transfer</Button>
-        <Button size="m" onPress={() => go('#/transactions/send')}>Send money</Button>
+        <MenuTrigger>
+          <ButtonIcon size="s" isSquare={false} aria-label={type === 'All types' ? 'Filter' : `Filter: ${type}`}><Icon name="filter" size={16} /></ButtonIcon>
+          <Popover placement="bottom end" className="srn-popover--menu">
+            <Menu aria-label="Filter transactions" selectionMode="single" selectedKeys={[type]} onSelectionChange={(k) => { const [v] = [...k]; if (v) setType(v); }}>
+              <MenuSection title="Type">{TYPES.map((t) => <MenuItem key={t} id={t}>{t}</MenuItem>)}</MenuSection>
+            </Menu>
+          </Popover>
+        </MenuTrigger>
+        <MenuTrigger>
+          <ButtonIcon size="s" isSquare={false} aria-label="More"><Icon name="more" size={16} /></ButtonIcon>
+          <Popover placement="bottom end" className="srn-popover--menu">
+            <Menu aria-label="More" onAction={(k) => (k === 'transfer' ? open({ kind: 'transfer' }) : go('#/transactions/send'))}>
+              <MenuItem id="send" leading={<Icon name="send" size={16} />}>Send money</MenuItem>
+              <MenuItem id="transfer" leading={<Icon name="switch-horizontal" size={16} />}>Transfer funds</MenuItem>
+            </Menu>
+          </Popover>
+        </MenuTrigger>
       </>} />
       {load !== 'ready' ? (
         <div className="lh-section">
@@ -50,22 +76,28 @@ function TransactionList({ open, preset = {} }) {
         </div>
       ) : (
       <div className="lh-section lh-stack">
-        <div className="lh-filter-row">
-          <Select label="Type" items={TYPES} selectedKey={type} onSelectionChange={setType} className="lh-filter-select" />
-          {type !== 'All types' && (
+        {type !== 'All types' && (
+          <div className="lh-filter-row">
             <span className="srn-tag-filter text-label-medium">Type is {type === 'Card payment' ? 'Card payments' : type}
               <ButtonIcon size="xs" isSquare={false} aria-label="Remove the type filter" onPress={() => setType('All types')}><Icon name="close" size={16} /></ButtonIcon>
             </span>
-          )}
-          {type !== 'All types' && <span className="text-body-medium lh-secondary" aria-live="polite">{list.length} results</span>}
-        </div>
+            <Button size="s" variant="ghost" tone="secondary" className="lh-push-end" onPress={() => setType('All types')}>Clear all</Button>
+            <span className="text-body-small lh-secondary lh-filter-count" aria-live="polite">{list.length} results</span>
+          </div>
+        )}
         <h2 className="text-subtitle-small">{card ? 'Card spend · August 2026' : 'August 2026'}</h2>
         <div className="lh-stat-row">
           {card
             ? <><Stat value={`−${fmt(outSum - pending)}`}>Spent, USDC</Stat><Stat value={`−${fmt(pending)}`}>Pending, USDC</Stat></>
             : <><Stat value={`+${fmt(inSum)}`}>Money in, USDC</Stat><Stat value={`−${fmt(outSum)}`}>Money out, USDC</Stat></>}
         </div>
-        <Table label="Transactions" columns={[{ label: 'Merchant', strong: true }, { label: card ? 'Card' : 'Type', id: 'Type' }, { label: 'Date' }, { label: 'Amount', align: 'end' }, { label: 'Status' }]} rows={rows} onAction={(k) => go(`#/transactions/${k}`)} />
+        {wide
+          ? <Table label="Transactions" columns={[{ label: 'Merchant', strong: true }, { label: card ? 'Card' : 'Type', id: 'Type' }, { label: 'Date' }, { label: 'Amount', align: 'end' }, { label: 'Status' }]} rows={rows} onAction={(k) => go(`#/transactions/${k}`)} />
+          : days.map((day) => (
+            <GridList key={day} id={`day-${day.replace(/\W+/g, '-')}`} header={day} onAction={(k) => go(`#/transactions/${k}`)} className="lh-grouped">
+              {list.filter((t) => dayOf(t) === day).map((t) => <GridListItem key={t.id} id={t.id} description={describe(t, card)} value={`${signed(t.amount)} USDC`}>{t.name}</GridListItem>)}
+            </GridList>
+          ))}
       </div>
       )}
     </>

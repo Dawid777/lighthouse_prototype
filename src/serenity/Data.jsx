@@ -223,10 +223,10 @@ export function Card({ title, caption, actions, children, className }) {
   return (
     <section className={cx('srn-card', className)} aria-labelledby={id}>
       <div className="srn-card-head">
-        <div><h2 id={id} className="text-body-strong-medium srn-card-title">{title}</h2>{caption && <p className="text-caption-small lh-secondary srn-card-caption">{caption}</p>}</div>
+        <div className="srn-card-titles"><h2 id={id} className="text-subtitle-small srn-card-title">{title}</h2>{caption && <p className="text-body-small lh-secondary srn-card-caption">{caption}</p>}</div>
         {actions}
       </div>
-      <div className="srn-card-body">{children}</div>
+      {children && <div className="srn-card-body">{children}</div>}
     </section>
   );
 }
@@ -235,8 +235,8 @@ export function Card({ title, caption, actions, children, className }) {
 export function Item({ label, description, value, badge, onPress }) {
   const body = (
     <>
-      <span className="srn-item-text"><span className="text-body-strong-medium">{label}</span>{description && <span className="text-body-small lh-secondary">{description}</span>}</span>
-      {value && <span className="text-body-medium num srn-item-value">{value}</span>}
+      <span className="srn-item-text"><span className="text-body-large">{label}</span>{description && <span className="text-body-medium lh-secondary">{description}</span>}</span>
+      {value && <span className="text-body-large num srn-item-value">{value}</span>}
       {badge}
       {onPress && <span className="srn-item-chevron" aria-hidden="true"><Icon name="chevron-right" size={16} /></span>}
     </>

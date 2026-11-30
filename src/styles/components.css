@@ -664,6 +664,7 @@ a.srn-button { text-decoration: none; }
 .srn-card { display: flex; flex-direction: column; gap: var(--gap-12); padding: var(--gap-16); border: var(--stroke-default) solid var(--color-stroke-subtle); border-radius: var(--radius-container-m); background: var(--color-surface-default); min-width: var(--size-0); }
 .srn-card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--gap-12); }
 .srn-card-title, .srn-card-caption { margin: var(--gap-0); }
+.srn-card-titles { display: flex; flex-direction: column; gap: var(--gap-8); }
 .srn-card-body { display: flex; flex-direction: column; gap: var(--gap-4); }
 .srn-item { display: flex; align-items: center; gap: var(--gap-12); width: 100%; min-height: var(--size-48); padding: var(--gap-8) var(--gap-12); border: none; border-radius: var(--radius-container-xs); background: transparent; color: var(--color-text-primary); text-align: start; outline: none; }
 .srn-item.is-action { cursor: pointer; }

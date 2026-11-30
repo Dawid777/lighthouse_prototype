@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Form, MenuTrigger } from 'react-aria-components';
-import { Button, ButtonGroup } from '../serenity/Button.jsx';
+import { Button, ButtonGroup, ButtonIcon } from '../serenity/Button.jsx';
 import { TextField, NumberField, Select, TextArea } from '../serenity/Fields.jsx';
 import { Dialog, Modal, Menu, MenuItem, MenuSection, MenuSeparator, Popover, toast } from '../serenity/Overlays.jsx';
 import { Icon } from '../icons.jsx';
@@ -184,36 +184,47 @@ function InvoiceDetail({ id }) {
   const draft = inv.status === 'draft';
   const open = inv.status === 'unpaid' || inv.status === 'overdue';
   const sub = { unpaid: inv.dueNote || `due ${inv.due}`, overdue: inv.dueNote, paid: `paid ${inv.paidOn}`, draft: 'not sent', cancelled: `cancelled ${inv.cancelledOn || 'today'}` }[inv.status];
-  const more = open && (
-    <MenuTrigger>
-      <Button size="m" variant="outlined" tone="secondary">More</Button>
+  // Figma 1.2: the PageHeader toolbar is icon buttons: Share (the payment link), Remind, PDF and More; drafts keep More.
+  const duplicate = () => { dispatch({ type: 'invoice-save', invoice: { ...inv, id: `DRAFT-${inv.id}-copy`, status: 'draft', activity: [['Duplicated', 'Just now']] } }); toast('Duplicated as a draft'); go(`#/invoices/DRAFT-${inv.id}-copy`); };
+  const deleteDraft = () => { dispatch({ type: 'invoice-delete', id }); toast('Draft deleted'); go('#/invoices?view=drafts'); };
+  const tool = (label, icon, onPress) => <ButtonIcon key={label} size="s" isSquare={false} aria-label={label} onPress={onPress}><Icon name={icon} size={16} /></ButtonIcon>;
+  const more = (
+    <MenuTrigger key="more">
+      <ButtonIcon size="s" isSquare={false} aria-label="More"><Icon name="more" size={16} /></ButtonIcon>
       <Popover placement="bottom end" className="srn-popover--menu">
         <Menu aria-label="More actions" onAction={(k) => {
-          if (k === 'duplicate') { dispatch({ type: 'invoice-save', invoice: { ...inv, id: `DRAFT-${inv.id}-copy`, status: 'draft', activity: [['Duplicated', 'Just now']] } }); toast('Duplicated as a draft'); go(`#/invoices/DRAFT-${inv.id}-copy`); }
+          if (k === 'duplicate') duplicate();
+          else if (k === 'delete') deleteDraft();
           else if (k === 'reminders') update({ reminders: !inv.reminders }, null, inv.reminders ? 'Reminders off for this invoice' : 'Reminders on for this invoice');
           else setDialog(k);
         }}>
-          <MenuSection aria-label="Invoice">
-            <MenuItem id="paid" leading={<Icon name="check-circle" size={16} />}>Mark as paid</MenuItem>
-            <MenuItem id="duplicate" leading={<Icon name="copy" size={16} />}>Duplicate</MenuItem>
-            <MenuItem id="reminders" leading={<Icon name="notifications" size={16} />}>{inv.reminders ? 'Turn off reminders' : 'Turn on reminders'}</MenuItem>
-          </MenuSection>
-          <MenuSeparator />
-          <MenuSection aria-label="Cancel">
-            <MenuItem id="cancel" className="is-danger" leading={<Icon name="close-circle" size={16} />}>Cancel invoice</MenuItem>
-          </MenuSection>
+          {open ? (
+            <>
+              <MenuSection aria-label="Invoice">
+                <MenuItem id="paid" leading={<Icon name="check-circle" size={16} />}>Mark as paid</MenuItem>
+                <MenuItem id="duplicate" leading={<Icon name="copy" size={16} />}>Duplicate</MenuItem>
+                <MenuItem id="reminders" leading={<Icon name="notifications" size={16} />}>{inv.reminders ? 'Turn off reminders' : 'Turn on reminders'}</MenuItem>
+              </MenuSection>
+              <MenuSeparator />
+              <MenuSection aria-label="Cancel">
+                <MenuItem id="cancel" className="is-danger" leading={<Icon name="close-circle" size={16} />}>Cancel invoice</MenuItem>
+              </MenuSection>
+            </>
+          ) : draft
+            ? <MenuItem id="delete" className="is-danger" leading={<Icon name="close-circle" size={16} />}>Delete draft</MenuItem>
+            : <MenuItem id="duplicate" leading={<Icon name="copy" size={16} />}>Duplicate</MenuItem>}
         </Menu>
       </Popover>
     </MenuTrigger>
   );
-  const actions = draft
-    ? <><Button size="m" variant="ghost" tone="danger" onPress={() => { dispatch({ type: 'invoice-delete', id }); toast('Draft deleted'); go('#/invoices?view=drafts'); }}>Delete</Button><Button size="m" onPress={() => { const nid = `INV-${String(nextNo++).padStart(4, '0')}`; update({ status: 'unpaid', id: nid, dueNote: 'due in 30 days' }, ['Sent', 'Just now'], `Invoice sent to ${inv.customer}`); go(`#/invoices/${nid}`); }}>Send invoice</Button></>
-    : open
-      ? <>{more}{inv.status === 'overdue' && <Button size="m" variant="outlined" tone="secondary" onPress={() => setDialog('remind')}>Send reminder</Button>}<Button size="m" onPress={() => setDialog('link')}>Payment link</Button></>
-      : <Button size="m" variant="outlined" tone="secondary" onPress={() => { dispatch({ type: 'invoice-save', invoice: { ...inv, id: `DRAFT-${inv.id}-copy`, status: 'draft', activity: [['Duplicated', 'Just now']] } }); go(`#/invoices/DRAFT-${inv.id}-copy`); }}>Duplicate</Button>;
+  const pdf = () => toast(`${inv.id}.pdf downloaded`, 'success');
+  const actions = draft ? [more]
+    : inv.status === 'unpaid' ? [tool('Share', 'share', () => setDialog('link')), tool('Remind', 'notifications', () => setDialog('remind')), tool('PDF', 'download', pdf), more]
+      : inv.status === 'cancelled' ? [tool('PDF', 'download', pdf), more]
+        : [tool('Share', 'share', () => setDialog('link')), tool('PDF', 'download', pdf), more];
   return (
     <>
-      <Header title={draft ? 'Draft' : inv.id} crumbs={[{ label: 'Invoices', href: '#/invoices' }, { label: draft ? 'Draft' : inv.id }]} badges={<Tone tone={s.badge[1]}>{s.badge[0]}</Tone>} actions={actions} />
+      <Header title={draft ? 'Draft' : inv.id} crumbs={[{ label: 'Invoices', href: '#/invoices' }, { label: draft ? 'Draft' : inv.id }]} badges={<Tone tone={s.badge[1]}>{s.badge[0]}</Tone>} actions={<>{actions}</>} />
       <div className="lh-section lh-detail">
         <div className="lh-detail-main lh-stack">
           <Stat size="l" value={fmt(total)} description={`${inv.customer} · ${sub}`}>Amount, USDC</Stat>
@@ -223,6 +234,8 @@ function InvoiceDetail({ id }) {
             <DescriptionList items={[['Customer', inv.customer], ...inv.items.map(([d, q, p]) => [d, `${fmt(q * p)} USDC`]), ['Total', `${fmt(total)} USDC`],
               ...(inv.status === 'paid' ? [['Received to', 'Operating ••4417'], ['Paid with', inv.paidWith || 'Card ••1290'], ['Paid on', inv.paidOn]] : [['Due', inv.due]])]} />
           </section>
+          {inv.status === 'overdue' && <div><Button size="m" variant="outlined" tone="secondary" onPress={() => setDialog('remind')}>Send reminder</Button></div>}
+          {draft && <div className="lh-stack lh-stack--tight lh-draft-actions"><Button size="l" href="#/invoices/new">Continue editing</Button><Button size="l" variant="ghost" tone="danger" onPress={deleteDraft}>Delete</Button></div>}
         </div>
         <section className="lh-detail-side lh-stack" aria-labelledby="inv-a"><H2 id="inv-a">Activity</H2>
           <DescriptionList items={inv.activity.map(([a, b]) => [a, b])} />
