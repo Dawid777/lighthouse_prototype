@@ -52,6 +52,7 @@ export const SCREENS = {
   'verify-failed': { route: 'verify', step: 'failed' },
   // Home and its flows
   home: { route: 'home' },
+  'home-simple': { route: 'home', preset: { simple: true } },
   'home-after-actions': { route: 'home', seed: [{ type: 'send', from: 'operating', to: 'Maya Chen', value: 420, note: 'Design review' }, { type: 'expense', merchant: 'Uber', value: 32.4, category: 'Travel', note: '' }] },
   'home-rail': { route: 'home', rail: true },
   'send-form': { route: 'home', overlay: { kind: 'send' } },
@@ -265,21 +266,28 @@ export function App({ initial, initialTheme }) {
       { id: 'go-move', label: 'Move money', run: () => { location.hash = '#/move-money'; } },
       { id: 'go-customers', label: 'Customers', run: () => { location.hash = '#/invoices/customers'; } },
       { id: 'go-settings', label: 'Settings', run: () => { location.hash = '#/settings'; } },
+      { id: 'go-preferences', label: 'Preferences', run: () => { location.hash = '#/settings/preferences'; } },
+      { id: 'go-privacy', label: 'Privacy and data', run: () => { location.hash = '#/settings/privacy'; } },
     ] },
     { name: 'Transactions', items: state.transactions.map((t) => ({ id: `tx-${t.id}`, label: t.name, meta: signed(t.amount), run: () => open({ kind: 'detail', key: `tx:${t.id}` }) })) },
     { name: 'Cards', items: state.cards.map((c) => ({ id: `card-${c.id}`, label: `${c.name} ••${c.last4}`, meta: fmt(c.balance), run: () => open({ kind: 'detail', key: `card:${c.id}` }) })) },
     { name: 'Accounts', items: state.accounts.map((a) => ({ id: `acc-${a.id}`, label: a.name, meta: fmt(a.balance), run: () => open({ kind: 'detail', key: `acc:${a.id}` }) })) },
   ];
 
-  // The Account Menu: the person's name as the section title, Settings, Help, the theme (Light, Dark, System) and Log out.
+  // The Account Menu: the person's name as the section title, Settings, Preferences, Privacy and data (Figma Settings has no
+  // sub-navigation), Help, the theme (Light, Dark, System) and Log out.
   const accountMenu = (
     <Menu aria-label="Account" onAction={(k) => {
       if (k === 'settings') location.hash = '#/settings';
+      else if (k === 'preferences') location.hash = '#/settings/preferences';
+      else if (k === 'privacy') location.hash = '#/settings/privacy';
       else if (k === 'help') toast('Help center opens here in the product.');
       else if (k === 'logout') { toast('Logged out'); location.hash = '#/signup'; }
     }}>
       <MenuSection title={<><span className="text-body-strong-medium">Dawid</span><span className="text-caption-small srn-menu-caption">Firefly LLC · Admin</span></>}>
         <MenuItem id="settings">Settings</MenuItem>
+        <MenuItem id="preferences">Preferences</MenuItem>
+        <MenuItem id="privacy">Privacy and data</MenuItem>
         <MenuItem id="help">Help</MenuItem>
         <MenuItem id="map" href="#/map">Prototype map</MenuItem>
       </MenuSection>
@@ -336,7 +344,7 @@ export function App({ initial, initialTheme }) {
         <main id="main" ref={mainRef} tabIndex={-1} className="lh-main">
           <div className="lh-pane">
             <div key={`${route}/${rest.join('/')}`} className="lh-page motion-navigate-fade">
-              {route === 'home' ? <Home open={open} />
+              {route === 'home' ? <Home open={open} preset={preset && preset.route === 'home' ? preset.preset : undefined} />
                 : route === 'cards' ? <Cards parts={rest} preset={preset && preset.route === 'cards' ? preset.preset : undefined} open={open} />
                 : route === 'transactions' ? <Transactions parts={rest} open={open} preset={preset && preset.route === 'transactions' ? preset.preset : undefined} />
                 : route === 'payments' ? <Payments preset={preset && preset.route === 'payments' ? preset.preset : undefined} />

@@ -83,7 +83,7 @@ export const invoices = [
     activity: [['Sent', '10:02am Sep 20, 2026'], ['Created', '9:48am Sep 20, 2026']] },
   { id: 'INV-0011', customer: 'Northwind Ltd', due: 'Sep 30, 2026', dueNote: '8 days late', status: 'overdue', items: [['Strategy workshop', 1, 3200]], issued: 'Sep 1, 2026', reminders: true,
     activity: [['Due date passed', 'Sep 30, 2026'], ['Reminder sent', 'Sep 27, 2026'], ['Viewed', 'Sep 25, 2026']] },
-  { id: 'INV-0010', customer: 'Acme Corp', due: 'Oct 15, 2026', dueNote: 'due in 7 days', status: 'unpaid', viewed: true, items: [['Design sprint', 1, 1200]], issued: 'Sep 15, 2026', reminders: true,
+  { id: 'INV-0010', customer: 'Acme Corp', due: 'Oct 15, 2026', dueNote: 'due in 7 days', status: 'unpaid', viewed: true, listViewed: true, items: [['Design sprint', 1, 1200]], issued: 'Sep 15, 2026', reminders: true,
     activity: [['Viewed', 'Sep 18, 2026'], ['Sent', 'Sep 15, 2026']] },
   { id: 'DRAFT-0014', customer: 'Alex Smith', due: 'Nov 22, 2026', status: 'draft', items: [['Brand identity', 1, 2400], ['Website design', 1, 3200]], issued: '—', reminders: true,
     activity: [['Saved automatically', '2 hours ago']] },
@@ -91,6 +91,8 @@ export const invoices = [
     activity: [['Paid', 'Oct 2, 2026'], ['Sent', 'Sep 2, 2026']] },
   { id: 'INV-0008', customer: 'Northwind Ltd', due: 'Sep 28, 2026', status: 'paid', paidOn: 'Sep 28, 2026', items: [['Website maintenance', 1, 4150]], issued: 'Aug 28, 2026', reminders: true,
     activity: [['Paid', 'Sep 28, 2026'], ['Sent', 'Aug 28, 2026']] },
+  { id: 'INV-0004', customer: 'Northwind Ltd', due: 'Aug 2, 2026', status: 'paid', paidOn: 'Aug 2, 2026', archived: true, items: [['Brand workshop', 1, 3200]], issued: 'Jul 3, 2026', reminders: true,
+    activity: [['Paid', 'Aug 2, 2026'], ['Sent', 'Jul 3, 2026']] },
 ];
 
 export const tasks = [
@@ -105,7 +107,7 @@ export const tasks = [
   { id: 'k9', title: 'Foodpanda', type: 'Uncategorised, Sep 4, 2026', by: '—', amount: 300.03, status: 'Needs review', tone: 'amber' },
   { id: 'k10', title: 'Monarch Books', type: 'Receipt exemption', by: 'Landon Shepherd', amount: null, status: 'Needs review', tone: 'amber' },
   { id: 'k11', title: 'Forwarded emails', type: 'Pending auto-forward', by: '—', amount: null, status: 'Needs review', tone: 'amber' },
-  { id: 'k12', title: 'Payroll, September', type: 'Runs Sep 1, 14 people', by: '—', amount: 82400, status: 'Scheduled', tone: 'neutral' },
+  { id: 'k12', title: 'Payroll, September', type: 'Runs Sep 1, 2026, 14 people', by: '—', amount: 82400, status: 'Scheduled', tone: 'neutral' },
 ];
 
 export const completedTasks = [

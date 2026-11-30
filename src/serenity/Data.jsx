@@ -247,7 +247,7 @@ export function Item({ label, description, value, badge, onPress }) {
 }
 
 // Serenity ComboBox: the field with a list of matches under it.
-export function ComboBox({ label, items, placeholder, errorMessage, ...props }) {
+export function ComboBox({ label, items, placeholder, errorMessage, description, ...props }) {
   return (
     <AriaComboBox {...props} className="srn-field">
       <Label className="text-label-medium srn-field-label">{label}</Label>
@@ -255,12 +255,13 @@ export function ComboBox({ label, items, placeholder, errorMessage, ...props }) 
         <Input placeholder={placeholder} className="srn-input text-body-large" />
         <AriaButton className="srn-combobox-button" aria-label="Show suggestions"><Icon name="chevron-down" size={16} /></AriaButton>
       </Group>
+      {description && <Text slot="description" className="text-body-small srn-field-desc">{description}</Text>}
       <FieldError className="srn-field-error text-body-small">{errorMessage}</FieldError>
       <Popover offset={4} className="srn-popover srn-popover--list effect-elevation-overlay motion-enter-pop motion-exit-pop">
         <ListBox className="srn-listbox" renderEmptyState={() => <p className="srn-listbox-empty text-body-medium">No matches.</p>}>
           {items.map((it) => (
             <ListBoxItem key={it.id} id={it.id} textValue={it.label} className={({ isFocused, isSelected }) => cx('srn-listbox-item', 'text-body-medium', isFocused && 'is-focused', isSelected && 'is-selected')}>
-              {it.label}{it.description && <span className="lh-secondary text-body-small"> · {it.description}</span>}
+              {it.leading}<span className="srn-listbox-text"><span>{it.label}</span>{it.description && <span className="lh-secondary text-body-small">{it.description}</span>}</span>
             </ListBoxItem>
           ))}
         </ListBox>

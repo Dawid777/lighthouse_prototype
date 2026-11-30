@@ -215,7 +215,7 @@
 .srn-modal--l { max-width: calc(var(--size-320) * 2); }
 .srn-dialog { display: flex; flex-direction: column; outline: none; min-height: 100%; }
 .srn-dialog-head { display: flex; align-items: flex-start; gap: var(--gap-12); padding: var(--gap-20) var(--gap-12) var(--gap-8) var(--gap-20); }
-.srn-dialog-titles { flex: 1 1 0; min-width: var(--size-0); display: flex; flex-direction: column; gap: var(--gap-2); padding-block-start: var(--gap-6); }
+.srn-dialog-titles { flex: 1 1 0; min-width: var(--size-0); display: flex; flex-direction: column; gap: var(--gap-16); padding-block-start: var(--gap-6); }
 .srn-dialog-title { margin: var(--gap-0); }
 .srn-dialog-subtitle { color: var(--color-text-secondary); }
 .srn-dialog-body { display: flex; flex-direction: column; gap: var(--gap-16); padding: var(--gap-12) var(--gap-20); }
@@ -265,6 +265,8 @@
 }
 .srn-toast-icon { color: var(--color-icon-oncontrast-success); }
 .srn-toast-content { flex: 1 1 auto; }
+.srn-toast-action { padding: var(--gap-6) var(--gap-12); border: none; border-radius: var(--radius-control-full); background: transparent; color: var(--color-text-staticwhite-default); cursor: pointer; }
+.srn-toast-action[data-hovered] { background: var(--color-fill-secondary-default); }
 .srn-toast-close {
   display: inline-grid;
   place-items: center;
@@ -595,14 +597,14 @@ a.srn-button { text-decoration: none; }
 .srn-badge { white-space: nowrap; }
 
 /* ---------- Table: Column header row, Rows on Surface/Default, hover and focus inset; the first cell is the row header ---------- */
-.srn-table-wrap { overflow-x: auto; margin-inline: calc(var(--gap-12) * -1); }
+.srn-table-wrap { overflow-x: auto; margin-inline: calc(var(--gap-8) * -1); }
 .srn-table { width: 100%; border-collapse: collapse; }
-.srn-table-col { padding: var(--gap-8) var(--gap-12); text-align: start; color: var(--color-text-secondary); white-space: nowrap; }
+.srn-table-col { padding: var(--gap-6) var(--gap-8); text-align: start; color: var(--color-text-secondary); white-space: nowrap; border-bottom: var(--stroke-default) solid var(--color-stroke-subtle); }
 .srn-table-col.is-end, .srn-table-cell.is-end { text-align: end; }
 .srn-table-row { outline: none; }
 .srn-table-row.is-action { cursor: pointer; }
 .srn-table-row.is-hovered { background: var(--color-fill-tertiary-hover); }
-.srn-table-cell { padding: var(--gap-12); color: var(--color-text-primary); vertical-align: middle; }
+.srn-table-cell { padding: var(--gap-6) var(--gap-8); color: var(--color-text-primary); vertical-align: middle; border-bottom: var(--stroke-default) solid var(--color-stroke-subtle); }
 .srn-table-row > .srn-table-cell:first-child { border-start-start-radius: var(--radius-container-xs); border-end-start-radius: var(--radius-container-xs); }
 .srn-table-row > .srn-table-cell:last-child { border-start-end-radius: var(--radius-container-xs); border-end-end-radius: var(--radius-container-xs); }
 .srn-table-body:empty { display: none; }
@@ -740,3 +742,21 @@ a.srn-button { text-decoration: none; }
 input[type="search"]::-webkit-search-cancel-button { appearance: none; }
 
 @media (max-width: 599px) { .srn-toast-region { top: var(--gap-16); } }
+
+/* Dialog footer (Figma Dialog): the actions hug their labels at the trailing edge, at 390 too; a Dialog: Confirmation keeps
+   its equal buttons side by side (.srn-button-row). */
+.srn-dialog-foot .srn-button-group { justify-content: flex-end; flex-wrap: wrap; }
+.srn-dialog-foot .srn-button-group > * { flex: 0 0 auto; }
+.srn-disclosure-trigger { justify-content: space-between; text-align: start; }
+.srn-disclosure-title { flex: 1 1 auto; }
+.srn-listbox-text { display: flex; flex-direction: column; gap: var(--gap-2); }
+.srn-listbox-item:has(.srn-listbox-text) { display: flex; align-items: center; gap: var(--gap-8); }
+
+/* Button outlined danger (Figma Privacy and data: Deactivate account…): the danger stroke and label on the surface. */
+.srn-button--outlined-danger { background: var(--color-surface-default); border-color: var(--color-stroke-danger-default); color: var(--color-text-danger); }
+.srn-button--outlined-danger[data-hovered] { background: var(--color-fill-tertiary-danger-hover); border-color: var(--color-stroke-danger-hover); }
+.srn-button--outlined-danger[data-pressed] { background: var(--color-fill-tertiary-danger-pressed); border-color: var(--color-stroke-danger-pressed); }
+
+/* TextField disabled (Figma Settings Email): the sunken fill, the text stays readable. */
+.srn-field-group[data-disabled] { background: var(--color-surface-sunken); cursor: default; }
+.srn-field-group[data-disabled] .srn-input { color: var(--color-text-primary); cursor: default; }

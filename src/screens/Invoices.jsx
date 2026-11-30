@@ -8,6 +8,7 @@ import { Stat, DescriptionList, EmptyState } from '../serenity/Content.jsx';
 import { Meter, Banner } from '../serenity/Status.jsx';
 import { Header, Table, Tone, SegmentedControl, Switch, ComboBox, H2, Item } from '../serenity/Data.jsx';
 import { useStore } from '../data.js';
+import { GridList, GridListItem } from '../serenity/GridList.jsx';
 import { fmt } from '../format.js';
 
 // Invoices (Figma 55:12505): 1.0 the list (All · Unpaid · Paid · Drafts) and its empty states, 1.1 New invoice (customer,
@@ -17,18 +18,26 @@ import { fmt } from '../format.js';
 const go = (h) => { location.hash = h; };
 export const totalOf = (inv) => inv.items.reduce((s, [, q, p]) => s + q * p, 0);
 const STATUS = {
-  unpaid: (i) => ({ label: i.viewed ? 'Viewed' : `Due ${i.dueNote ? i.dueNote.replace('due ', '') : i.due}`, tone: i.viewed ? 'azure' : 'neutral', badge: ['Unpaid', 'azure'] }),
+  unpaid: (i) => ({ label: i.listViewed ? 'Viewed' : (i.dueNote ? i.dueNote.replace(/^due/, 'Due') : `Due ${i.due}`), tone: 'azure', badge: ['Unpaid', 'azure'] }),
   overdue: (i) => ({ label: i.dueNote || 'Overdue', tone: 'red', badge: ['Overdue', 'red'] }),
   paid: () => ({ label: 'Paid', tone: 'green', badge: ['Paid', 'green'] }),
   draft: () => ({ label: 'Draft', tone: 'neutral', badge: ['Draft', 'neutral'] }),
   cancelled: () => ({ label: 'Cancelled', tone: 'neutral', badge: ['Cancelled', 'neutral'] }),
 };
 const st = (i) => STATUS[i.status](i);
+// Figma 1.0: Customers and More (Reminders) as icon buttons in the PageHeader, New invoice under it.
 const subNav = (
   <>
-    <Button size="m" variant="outlined" tone="secondary" href="#/invoices/customers">Customers</Button>
-    <Button size="m" variant="outlined" tone="secondary" href="#/invoices/reminders">Reminders</Button>
-    <Button size="m" href="#/invoices/new">New invoice</Button>
+    <ButtonIcon size="s" isSquare={false} aria-label="Customers" onPress={() => go('#/invoices/customers')}><Icon name="users" size={16} /></ButtonIcon>
+    <MenuTrigger>
+      <ButtonIcon size="s" isSquare={false} aria-label="More"><Icon name="more" size={16} /></ButtonIcon>
+      <Popover placement="bottom end" className="srn-popover--menu">
+        <Menu aria-label="More" onAction={(k) => go(k === 'reminders' ? '#/invoices/reminders' : '#/invoices/customers')}>
+          <MenuItem id="reminders" leading={<Icon name="notifications" size={16} />}>Reminders</MenuItem>
+          <MenuItem id="customers" leading={<Icon name="users" size={16} />}>Customers</MenuItem>
+        </Menu>
+      </Popover>
+    </MenuTrigger>
   </>
 );
 
@@ -44,8 +53,9 @@ export function Invoices({ parts = [] }) {
 function InvoiceList() {
   const { state } = useStore();
   const [view, setView] = useState(() => (location.hash.includes('view=drafts') ? 'drafts' : 'all'));
-  const filter = { all: (i) => i.status !== 'cancelled', unpaid: (i) => i.status === 'unpaid' || i.status === 'overdue', paid: (i) => i.status === 'paid', drafts: (i) => i.status === 'draft' }[view];
-  const list = state.invoices.filter(filter);
+  const filter = { all: (i) => i.status !== 'cancelled' && i.status !== 'draft', unpaid: (i) => i.status === 'unpaid' || i.status === 'overdue', paid: (i) => i.status === 'paid', drafts: (i) => i.status === 'draft' }[view];
+  const rank = (i) => (i.status === 'overdue' ? 0 : i.status === 'paid' ? 2 : 1);
+  const list = state.invoices.filter((i) => !i.archived && filter(i)).map((i, n) => [i, n]).sort((x, y) => rank(x[0]) - rank(y[0]) || x[1] - y[1]).map(([i]) => i);
   const outstanding = state.invoices.filter((i) => i.status === 'unpaid' || i.status === 'overdue').reduce((s, i) => s + totalOf(i), 0);
   const overdue = state.invoices.filter((i) => i.status === 'overdue').reduce((s, i) => s + totalOf(i), 0);
   const rows = list.map((i) => ({ id: i.id, Customer: i.customer, Invoice: i.status === 'draft' ? 'Draft' : i.id, Due: i.due, Amount: `${fmt(totalOf(i))} USDC`, Status: <Tone tone={st(i).tone}>{st(i).label}</Tone> }));
@@ -54,12 +64,13 @@ function InvoiceList() {
     : <EmptyState title="No invoices yet" description="Create one in under a minute. Customers pay by card, bank transfer or USDC." action={<Button size="s" variant="outlined" tone="secondary" href="#/invoices/new">New invoice</Button>} />;
   return (
     <>
-      <Header title="Invoices" actions={subNav} toggles={<SegmentedControl label="View" items={[{ id: 'all', label: 'All' }, { id: 'unpaid', label: 'Unpaid' }, { id: 'paid', label: 'Paid' }, { id: 'drafts', label: 'Drafts' }]} value={view} onChange={setView} />} />
+      <Header inline togglesCentred title="Invoices" actions={subNav} toggles={<SegmentedControl label="View" items={[{ id: 'all', label: 'All' }, { id: 'unpaid', label: 'Unpaid' }, { id: 'paid', label: 'Paid' }, { id: 'drafts', label: 'Drafts' }]} value={view} onChange={setView} />} />
+      <div className="lh-actions"><Button size="l" href="#/invoices/new">New invoice</Button></div>
       <div className="lh-section lh-stack">
         {state.invoices.length > 0 && (
-          <div className="lh-stat-row">
-            <Stat value={fmt(outstanding)}>Outstanding, USDC</Stat>
-            <div className="srn-stat"><Meter label="Overdue" value={outstanding ? (overdue / outstanding) * 100 : 0} valueLabel={`${fmt(overdue)} of ${fmt(outstanding)} USDC`} tone="danger" /></div>
+          <div className="lh-pay-summary">
+            <Stat size="l" value={fmt(outstanding)}>Outstanding, USDC</Stat>
+            <Meter label="Overdue" value={outstanding ? (overdue / outstanding) * 100 : 0} valueLabel={`${fmt(overdue)} of ${fmt(outstanding)} USDC`} tone="neutral" />
           </div>
         )}
         <Table label="Invoices" columns={[{ label: 'Customer', strong: true }, { label: 'Invoice' }, { label: 'Due' }, { label: 'Amount', align: 'end' }, { label: 'Status' }]} rows={rows} onAction={(k) => go(`#/invoices/${k}`)} empty={empty} />
@@ -93,20 +104,20 @@ function NewInvoice() {
 
   if (step === 'sent') {
     return (
-      <>
+      <div className="lh-narrow">
         <Header title="Invoice sent" crumbs={[{ label: 'Invoices', href: '#/invoices' }, { label: no }]} />
         <div className="lh-section lh-form">
           <EmptyState size="m" headingLevel={2} icon="check-circle" title="Invoice sent" description={`${inv.customer} will get it by email. We’ll let you know when it’s paid.`} />
           <DescriptionList items={[['Invoice', no], ['Customer', inv.customer], ['Due', inv.due], ['Amount', `${fmt(total)} USDC`]]} />
           <ButtonGroup><Button size="l" variant="outlined" tone="secondary" onPress={() => { try { navigator.clipboard.writeText(`pay.lighthouse.co/${no.toLowerCase()}`); } catch { /* */ } toast('Payment link copied', 'success'); }}>Copy payment link</Button><Button size="l" href={`#/invoices/${no}`}>View invoice</Button></ButtonGroup>
         </div>
-      </>
+      </div>
     );
   }
   if (step === 'preview') {
     return (
-      <>
-        <Header title="Preview" crumbs={[{ label: 'Invoices', href: '#/invoices' }, { label: 'New invoice', href: '#/invoices/new' }, { label: 'Preview' }]} />
+      <div className="lh-narrow">
+        <Header title="Preview" crumbs={[{ label: 'Invoices', href: '#/invoices' }, { label: 'New invoice' }]} />
         <div className="lh-section lh-form">
           <article className="lh-invoice-paper" aria-labelledby="paper-title">
             <h2 id="paper-title" className="text-subtitle-small">Invoice {no}</h2>
@@ -114,61 +125,59 @@ function NewInvoice() {
               ...inv.items.map(([d, q, p]) => [d, `${q} × ${fmt(p)} = ${fmt(q * p)}`]), ['Subtotal', fmt(total)], ['Total', `${fmt(total)} USDC`], ['Pay online', `pay.lighthouse.co/${no.toLowerCase()}`], ['Pay with', 'Card, bank transfer or USDC']]} />
             <p className="text-body-medium lh-secondary">Thank you for your business.</p>
           </article>
-          <ButtonGroup><Button size="l" variant="outlined" tone="secondary" onPress={() => setStep('form')}>Edit</Button><Button size="l" onPress={() => { save('unpaid'); toast(`Invoice sent to ${inv.customer}`, 'success'); setStep('sent'); }}>Send invoice</Button></ButtonGroup>
+          <div className="lh-stack lh-stack--tight"><Button size="l" onPress={() => { save('unpaid'); toast(`Invoice sent to ${inv.customer}`, 'success'); setStep('sent'); }}>Send invoice</Button><Button size="l" variant="outlined" tone="secondary" onPress={() => setStep('form')}>Edit</Button></div>
         </div>
-      </>
+      </div>
     );
   }
-  const addItem = (e) => { e.preventDefault(); if (!item.d.trim() || !(item.p > 0)) return; setInv({ ...inv, items: [...inv.items, [item.d.trim(), item.q || 1, item.p]] }); setErrors({ ...errors, items: undefined }); setItem({ d: '', q: 1, p: NaN }); setItemOpen(false); };
-  const addCustomer = (e) => { e.preventDefault(); if (!cust.name.trim() || !/@/.test(cust.email)) return; dispatch({ type: 'customer-create', customer: { name: cust.name.trim(), email: cust.email.trim(), place: cust.country } }); setInv({ ...inv, customer: cust.name.trim() }); setErrors({ ...errors, customer: undefined }); setCustOpen(false); toast('Customer added', 'success'); };
+  const saveItem = (e) => {
+    e.preventDefault(); if (!item.d.trim() || !(item.p > 0)) return;
+    const row = [item.d.trim(), item.q || 1, item.p];
+    setInv({ ...inv, items: item.i == null ? [...inv.items, row] : inv.items.map((x, j) => (j === item.i ? row : x)) });
+    setErrors({ ...errors, items: undefined }); setItem({ d: '', q: 1, p: NaN }); setItemOpen(false);
+  };
+  const removeItem = () => { setInv({ ...inv, items: inv.items.filter((_, j) => j !== item.i) }); setItem({ d: '', q: 1, p: NaN }); setItemOpen(false); };
+  const typed = inv.customer.trim();
+  const custItems = [...state.customers.filter((x) => !typed || c || x.name.toLowerCase().includes(typed.toLowerCase())).map((x) => ({ id: x.name, label: x.name, description: x.email })),
+    ...(!c && typed ? [{ id: '__new', label: `New customer “${typed}”`, leading: <Icon name="plus" size={16} /> }] : [])];
   return (
-    <>
+    <div className="lh-narrow">
       <Header title="New invoice" crumbs={[{ label: 'Invoices', href: '#/invoices' }, { label: 'New invoice' }]} />
-      <Form onSubmit={(e) => { e.preventDefault(); if (check()) setStep('preview'); }} validationBehavior="aria" className="lh-section lh-form">
-        <Stat value={fmt(total)} description={`${inv.items.length} item${inv.items.length === 1 ? '' : 's'}`}>Total, USDC</Stat>
-        <ComboBox label="Bill to" placeholder="Search customers" items={state.customers.map((x) => ({ id: x.name, label: x.name, description: x.email }))} allowsCustomValue
-          selectedKey={c ? c.name : null} defaultInputValue={inv.customer} onSelectionChange={(k) => { if (k) { setInv({ ...inv, customer: k }); setErrors({ ...errors, customer: undefined }); } }}
+      <Form onSubmit={(e) => { e.preventDefault(); if (check()) setStep('preview'); }} validationBehavior="aria" className="lh-section lh-form lh-form--wide">
+        <Stat size="l" value={fmt(total)}>Total, USDC</Stat>
+        <ComboBox label="Bill to" placeholder="Search customers" items={custItems} allowsCustomValue
+          selectedKey={c ? c.name : null} defaultInputValue={inv.customer} description={c ? c.email : undefined}
+          onSelectionChange={(k) => { if (k === '__new') { setCust({ ...cust, name: typed }); setCustOpen(true); } else if (k) { setInv({ ...inv, customer: k }); setErrors({ ...errors, customer: undefined }); } }}
           onInputChange={(t) => { if (!state.customers.some((x) => x.name === t)) setInv((x) => ({ ...x, customer: t })); }} isInvalid={!!errors.customer} errorMessage={errors.customer} />
-        <div><Button size="s" variant="ghost" tone="secondary" onPress={() => setCustOpen(true)}>New customer</Button></div>
-        <Select label="Due date" items={['Oct 22, 2026', 'Nov 7, 2026', 'Nov 22, 2026', 'Dec 7, 2026']} selectedKey={inv.due} onSelectionChange={(x) => setInv({ ...inv, due: x })} size="l" />
-        <section className="lh-stack lh-stack--tight" aria-labelledby="items-h">
-          <h2 id="items-h" className="text-label-medium">Items</h2>
-          {inv.items.map(([d, q, p], i) => (
-            <Item key={`${d}-${i}`} label={d} description={`${q} × ${fmt(p)}`} value={`${fmt(q * p)} USDC`}
-              badge={<Button size="s" variant="ghost" tone="secondary" onPress={() => setInv({ ...inv, items: inv.items.filter((_, j) => j !== i) })} aria-label={`Remove ${d}`}>Remove</Button>} />
-          ))}
+        <Select label="Due date" items={['Oct 22, 2026', 'Nov 7, 2026', 'Nov 22, 2026', 'Dec 7, 2026']} selectedKey={inv.due} onSelectionChange={(x) => setInv({ ...inv, due: x })} size="l"
+          description={{ 'Oct 22, 2026': 'In 14 days', 'Nov 7, 2026': 'In 30 days', 'Nov 22, 2026': 'In 45 days', 'Dec 7, 2026': 'In 60 days' }[inv.due]} />
+        <div className="lh-stack lh-stack--tight">
+          {inv.items.length > 0 && (
+            <GridList id="inv-items" header="Items" onAction={(k) => { const i = Number(k); const [d, q, pr] = inv.items[i]; setItem({ d, q, p: pr, i }); setItemOpen(true); }}>
+              {inv.items.map(([d, q, pr], i) => <GridListItem key={`${d}-${i}`} id={String(i)} description={`${q} × ${fmt(pr)}`} value={`${fmt(q * pr)} USDC`}>{d}</GridListItem>)}
+            </GridList>
+          )}
           {errors.items && <p className="srn-field-error text-body-small" role="alert">{errors.items}</p>}
-          <div><Button size="m" variant="outlined" tone="secondary" onPress={() => setItemOpen(true)}>Add item</Button></div>
-        </section>
-        <Select label="Get paid into" items={['Operating ••4417', 'Reserve ••1794']} selectedKey={inv.account} onSelectionChange={(x) => setInv({ ...inv, account: x })} size="l" />
-        <ButtonGroup className="lh-form-actions">
-          <Button size="l" variant="outlined" tone="secondary" onPress={() => { save('draft'); toast('Draft saved'); go('#/invoices?view=drafts'); }}>Save draft</Button>
-          <Button type="submit" size="l">Preview</Button>
-        </ButtonGroup>
+          <Button size="m" variant="outlined" tone="secondary" onPress={() => { setItem({ d: '', q: 1, p: NaN }); setItemOpen(true); }}>Add item</Button>
+        </div>
+        <Select label="Paid to" items={['Operating ••4417', 'Reserve ••1794']} selectedKey={inv.account} onSelectionChange={(x) => setInv({ ...inv, account: x })} size="l" description="Customers pay by card, bank transfer or USDC" />
+        <div className="lh-stack lh-stack--tight">
+          <Button size="l" onPress={() => { if (!check()) return; save('unpaid'); toast(`Invoice sent to ${inv.customer}`, 'success'); setStep('sent'); }}>Send invoice</Button>
+          <Button type="submit" size="l" variant="outlined" tone="secondary">Preview</Button>
+        </div>
       </Form>
 
-      <Modal isOpen={itemOpen} onOpenChange={setItemOpen}>
-        <Form onSubmit={addItem}>
-          <Dialog title="Add item" footer={<ButtonGroup><Button slot="close" variant="outlined" tone="secondary" size="l">Cancel</Button><Button type="submit" size="l">Add item</Button></ButtonGroup>}>
+      <Modal isOpen={itemOpen} onOpenChange={setItemOpen} width="m">
+        <Form onSubmit={saveItem}>
+          <Dialog title={item.i == null ? 'Add item' : 'Edit item'} isDismissible footer={<ButtonGroup>{item.i != null && <Button variant="ghost" tone="danger" size="m" onPress={removeItem}>Remove</Button>}<Button type="submit" size="m">{item.i == null ? 'Add item' : 'Save'}</Button></ButtonGroup>}>
             <TextField label="Description" autoFocus value={item.d} onChange={(x) => setItem({ ...item, d: x })} isRequired placeholder="Website design" />
             <NumberField label="Quantity" value={item.q} onChange={(x) => setItem({ ...item, q: x })} minValue={1} />
             <NumberField label="Price" suffix="USDC" value={item.p} onChange={(x) => setItem({ ...item, p: x })} minValue={0} formatOptions={{ minimumFractionDigits: 2 }} isRequired />
           </Dialog>
         </Form>
       </Modal>
-      <Modal isOpen={custOpen} onOpenChange={setCustOpen}>
-        <Form onSubmit={addCustomer}>
-          <Dialog title="New customer" footer={<ButtonGroup><Button slot="close" variant="outlined" tone="secondary" size="l">Cancel</Button><Button type="submit" size="l">Add customer</Button></ButtonGroup>}>
-            <SegmentedControl label="Customer type" items={['Business', 'Individual']} value={cust.kind} onChange={(x) => setCust({ ...cust, kind: x })} />
-            <TextField label={cust.kind === 'Business' ? 'Business name' : 'Full name'} autoFocus value={cust.name} onChange={(x) => setCust({ ...cust, name: x })} isRequired />
-            <TextField label="Email" type="email" value={cust.email} onChange={(x) => setCust({ ...cust, email: x })} isRequired />
-            <Select label="Country" items={['United Kingdom', 'United States', 'Singapore', 'Germany', 'Portugal', 'Poland']} selectedKey={cust.country} onSelectionChange={(x) => setCust({ ...cust, country: x })} />
-            <TextField label="Address" optional placeholder="e.g. 10 King Street, London" value={cust.address} onChange={(x) => setCust({ ...cust, address: x })} />
-            {cust.kind === 'Business' && <TextField label="Tax ID" optional placeholder="e.g. GB123456789" value={cust.tax} onChange={(x) => setCust({ ...cust, tax: x })} />}
-          </Dialog>
-        </Form>
-      </Modal>
-    </>
+      <NewCustomerDialog isOpen={custOpen} onOpenChange={setCustOpen} initialName={cust.name} onAdded={(name) => { setInv({ ...inv, customer: name }); setErrors({ ...errors, customer: undefined }); }} />
+    </div>
   );
 }
 
@@ -225,7 +234,7 @@ function InvoiceDetail({ id }) {
   return (
     <>
       <Header title={draft ? 'Draft' : inv.id} crumbs={[{ label: 'Invoices', href: '#/invoices' }, { label: draft ? 'Draft' : inv.id }]} badges={<Tone tone={s.badge[1]}>{s.badge[0]}</Tone>} actions={<>{actions}</>} />
-      <div className="lh-section lh-detail">
+      <div className="lh-section lh-stack lh-inv-detail">
         <div className="lh-detail-main lh-stack">
           <Stat size="l" value={fmt(total)} description={`${inv.customer} · ${sub}`}>Amount, USDC</Stat>
           {draft && <Banner tone="neutral" title="Only you can see this">Saved automatically. Send it when it’s ready.</Banner>}
@@ -252,7 +261,7 @@ function InvoiceDetail({ id }) {
       <Modal isOpen={dialog === 'paid'} onOpenChange={(o) => !o && setDialog(null)}>
         <Form onSubmit={(e) => { e.preventDefault(); update({ status: 'paid', paidOn: paid.date, paidWith: paid.method }, ['Marked as paid', 'Just now'], 'Marked as paid'); }}>
           <Dialog title="Mark as paid" subtitle={`Use this when ${inv.customer} paid you outside Lighthouse. The payment link will stop working.`}
-            footer={<ButtonGroup><Button slot="close" variant="outlined" tone="secondary" size="l">Cancel</Button><Button type="submit" size="l">Mark as paid</Button></ButtonGroup>}>
+            footer={<ButtonGroup><Button slot="close" variant="outlined" tone="secondary" size="m">Cancel</Button><Button type="submit" size="m">Mark as paid</Button></ButtonGroup>}>
             <Select label="Paid on" items={['Today', 'Yesterday', 'Oct 12, 2026']} selectedKey={paid.date} onSelectionChange={(x) => setPaid({ ...paid, date: x })} />
             <Select label="Paid with" items={['Bank transfer', 'Card', 'Cash', 'Other']} selectedKey={paid.method} onSelectionChange={(x) => setPaid({ ...paid, method: x })} />
             <TextField label="Reference" optional placeholder="e.g. Wire ref. 88213" value={paid.ref} onChange={(x) => setPaid({ ...paid, ref: x })} />
@@ -261,76 +270,114 @@ function InvoiceDetail({ id }) {
       </Modal>
       <Modal isOpen={dialog === 'cancel'} onOpenChange={(o) => !o && setDialog(null)}>
         <Dialog title={`Cancel ${inv.id}?`} subtitle={`${inv.customer} won’t be able to pay it and the payment link will stop working. You can’t undo this.`}
-          footer={<ButtonGroup><Button slot="close" variant="outlined" tone="secondary" size="l">Keep invoice</Button><Button size="l" tone="danger" onPress={() => update({ status: 'cancelled', cancelledOn: 'today' }, ['Cancelled', 'Just now'], 'Invoice cancelled')}>Cancel invoice</Button></ButtonGroup>}>
+          footer={<ButtonGroup><Button slot="close" variant="outlined" tone="secondary" size="m">Keep invoice</Button><Button size="m" tone="danger" onPress={() => update({ status: 'cancelled', cancelledOn: 'today' }, ['Cancelled', 'Just now'], 'Invoice cancelled')}>Cancel invoice</Button></ButtonGroup>}>
           <TextArea label="Reason" optional value={reason} onChange={setReason} />
         </Dialog>
       </Modal>
       <Modal isOpen={dialog === 'remind'} onOpenChange={(o) => !o && setDialog(null)}>
         <Dialog title="Send a reminder?" subtitle={`${first} will get a polite email with the payment link.`}
-          footer={<ButtonGroup><Button slot="close" variant="outlined" tone="secondary" size="l">Cancel</Button><Button size="l" onPress={() => update({}, ['Reminder sent', 'Just now'], 'Reminder sent')}>Send reminder</Button></ButtonGroup>} />
+          footer={<ButtonGroup><Button slot="close" variant="outlined" tone="secondary" size="m">Cancel</Button><Button size="m" onPress={() => update({}, ['Reminder sent', 'Just now'], 'Reminder sent')}>Send reminder</Button></ButtonGroup>} />
       </Modal>
     </>
   );
 }
 
+// Figma 1.1.e New customer: Business or Individual, the name, email, country, and the optional address and tax ID.
+function NewCustomerDialog({ isOpen, onOpenChange, initialName = '', onAdded }) {
+  const { dispatch } = useStore();
+  const [cust, setCust] = useState({ kind: 'Business', name: initialName, email: '', country: 'United Kingdom', address: '', tax: '' });
+  React.useEffect(() => { if (isOpen) setCust((x) => ({ ...x, name: initialName })); }, [isOpen, initialName]);
+  const add = (e) => { e.preventDefault(); if (!cust.name.trim() || !/@/.test(cust.email)) return; dispatch({ type: 'customer-create', customer: { name: cust.name.trim(), email: cust.email.trim(), place: cust.country } }); onAdded && onAdded(cust.name.trim()); onOpenChange(false); toast('Customer added', 'success'); };
+  return (
+    <Modal isOpen={isOpen} onOpenChange={onOpenChange} width="m">
+      <Form onSubmit={add}>
+        <Dialog title="New customer" footer={<ButtonGroup><Button slot="close" variant="outlined" tone="secondary" size="m">Cancel</Button><Button type="submit" size="m">Add customer</Button></ButtonGroup>}>
+          <SegmentedControl label="Customer type" items={['Business', 'Individual']} value={cust.kind} onChange={(x) => setCust({ ...cust, kind: x })} />
+          <TextField label={cust.kind === 'Business' ? 'Business name' : 'Full name'} autoFocus value={cust.name} onChange={(x) => setCust({ ...cust, name: x })} isRequired />
+          <TextField label="Email" type="email" value={cust.email} onChange={(x) => setCust({ ...cust, email: x })} isRequired />
+          <Select label="Country" items={['United Kingdom', 'United States', 'Singapore', 'Germany', 'Portugal', 'Poland']} selectedKey={cust.country} onSelectionChange={(x) => setCust({ ...cust, country: x })} />
+          <TextField label="Address" optional placeholder="e.g. 10 King Street, London" value={cust.address} onChange={(x) => setCust({ ...cust, address: x })} />
+          {cust.kind === 'Business' && <TextField label="Tax ID" optional placeholder="e.g. GB123456789" value={cust.tax} onChange={(x) => setCust({ ...cust, tax: x })} />}
+        </Dialog>
+      </Form>
+    </Modal>
+  );
+}
+
+// 1.3.a Customers: New customer, the search, the count and the Table.
 function Customers() {
   const { state } = useStore();
   const [q, setQ] = useState('');
+  const [adding, setAdding] = useState(false);
   const owes = (name) => state.invoices.filter((i) => i.customer === name && (i.status === 'unpaid' || i.status === 'overdue')).reduce((s, i) => s + totalOf(i), 0);
   const last = (name) => state.invoices.find((i) => i.customer === name);
   const list = state.customers.filter((c) => `${c.name} ${c.email}`.toLowerCase().includes(q.toLowerCase()));
-  const rows = list.map((c) => { const l = last(c.name); return { id: c.id, Customer: c.name, Email: c.email, Last: l ? l.id : '—', Owes: `${fmt(owes(c.name))} USDC`, Status: l ? <Tone tone={owes(c.name) ? st(l).tone : 'green'}>{owes(c.name) ? st(l).label : 'All paid'}</Tone> : <Tone>New</Tone> }; });
+  const label = (l) => (l.status === 'overdue' ? 'Overdue' : st(l).label);
+  const rows = list.map((c) => { const l = last(c.name); return { id: c.id, Customer: c.name, Email: c.email, Last: l ? l.id : '—', Owes: `${fmt(owes(c.name))} USDC`, Status: l ? <Tone tone={owes(c.name) ? st(l).tone : 'green'}>{owes(c.name) ? label(l) : 'All paid'}</Tone> : <Tone>New</Tone> }; });
   return (
     <>
-      <Header title="Customers" crumbs={[{ label: 'Invoices', href: '#/invoices' }, { label: 'Customers' }]} actions={<Button size="m" href="#/invoices/new">New invoice</Button>} />
+      <Header title="Customers" crumbs={[{ label: 'Invoices', href: '#/invoices' }, { label: 'Customers' }]} />
+      <div className="lh-actions"><Button size="l" onPress={() => setAdding(true)}>New customer</Button></div>
       <div className="lh-section lh-stack">
-        <TextField label="Search" placeholder="Search by name or email" value={q} onChange={setQ} className="lh-filter-select" />
-        <p className="text-body-medium lh-secondary" aria-live="polite">{list.length} customers</p>
+        <TextField aria-label="Search customers" size="l" placeholder="Search by name or email" value={q} onChange={setQ} />
+        <p className="text-body-small lh-secondary" aria-live="polite">{list.length} customers</p>
         <Table label="Customers" columns={[{ label: 'Customer', strong: true }, { label: 'Email' }, { id: 'Last', label: 'Last invoice' }, { id: 'Owes', label: 'Owes you', align: 'end' }, { label: 'Status' }]} rows={rows} onAction={(k) => go(`#/invoices/customers/${k}`)}
           empty={<EmptyState title={q ? 'No customer matches' : 'No customers yet'} description="Add a customer once and pick them on every new invoice." />} />
       </div>
+      <NewCustomerDialog isOpen={adding} onOpenChange={setAdding} />
     </>
   );
 }
 
+// 1.3.b Customer: what they owe, New invoice and Email, the Summary and their invoices.
 function Customer({ id }) {
   const { state } = useStore();
   const c = state.customers.find((x) => x.id === id);
   if (!c) return null;
-  const list = state.invoices.filter((i) => i.customer === c.name);
-  const invoiced = list.filter((i) => i.status !== 'draft' && i.status !== 'cancelled').reduce((s, i) => s + totalOf(i), 0);
+  const list = state.invoices.filter((i) => i.customer === c.name && i.status !== 'draft');
+  const invoiced = list.filter((i) => i.status !== 'cancelled').reduce((s, i) => s + totalOf(i), 0);
   const paid = list.filter((i) => i.status === 'paid').reduce((s, i) => s + totalOf(i), 0);
+  const desc = (i) => (i.status === 'paid' ? `Paid ${i.paidOn}` : i.status === 'overdue' ? `${i.dueNote} · due ${i.due}` : i.status === 'cancelled' ? 'Cancelled' : `Due ${i.due}`);
+  const more = (
+    <MenuTrigger>
+      <ButtonIcon size="s" isSquare={false} aria-label="More"><Icon name="more" size={16} /></ButtonIcon>
+      <Popover placement="bottom end" className="srn-popover--menu">
+        <Menu aria-label="Customer actions" onAction={(k) => toast(k === 'edit' ? 'Customer details open here' : 'Customer archived')}>
+          <MenuItem id="edit" leading={<Icon name="edit" size={16} />}>Edit customer</MenuItem>
+          <MenuItem id="archive" leading={<Icon name="inbox" size={16} />}>Archive</MenuItem>
+        </Menu>
+      </Popover>
+    </MenuTrigger>
+  );
   return (
     <>
-      <Header title={c.name} crumbs={[{ label: 'Invoices', href: '#/invoices' }, { label: 'Customers', href: '#/invoices/customers' }, { label: c.name }]}
-        actions={<><Button size="m" variant="outlined" tone="secondary" href={`mailto:${c.email}`}>Email</Button><Button size="m" href="#/invoices/new">New invoice</Button></>} />
-      <div className="lh-section lh-detail">
-        <div className="lh-detail-main lh-stack">
-          <Stat size="l" value={fmt(invoiced - paid)} description={`${c.email} · ${c.place}`}>Owes you, USDC</Stat>
-          <section className="lh-stack" aria-labelledby="cs"><H2 id="cs">Summary</H2><DescriptionList items={[['Invoiced', `${fmt(invoiced)} USDC`], ['Paid', `${fmt(paid)} USDC`], ['Owes you', `${fmt(invoiced - paid)} USDC`]]} /></section>
-        </div>
-        <section className="lh-detail-side lh-stack" aria-labelledby="ci"><H2 id="ci">Invoices</H2>
-          {list.map((i) => <Item key={i.id} label={i.id.startsWith('DRAFT') ? 'Draft' : i.id} description={`${st(i).label} · due ${i.due}`} value={`${fmt(totalOf(i))} USDC`} onPress={() => go(`#/invoices/${i.id}`)} />)}
-        </section>
+      <Header title={c.name} crumbs={[{ label: 'Customers', href: '#/invoices/customers' }, { label: c.name }]} actions={more} />
+      <div className="lh-section lh-stack">
+        <Stat size="l" value={fmt(invoiced - paid)} description={`${c.email} · ${c.place}`}>Owes you, USDC</Stat>
       </div>
+      <div className="lh-actions"><Button size="l" href="#/invoices/new">New invoice</Button><Button size="l" variant="outlined" tone="secondary" href={`mailto:${c.email}`}>Email</Button></div>
+      <section className="lh-section lh-stack" aria-labelledby="cs"><H2 id="cs">Summary</H2><DescriptionList items={[['Invoiced', `${fmt(invoiced)} USDC`], ['Paid', `${fmt(paid)} USDC`], ['Owes you', `${fmt(invoiced - paid)} USDC`]]} /></section>
+      <GridList id="cust-invoices" header="Invoices" onAction={(k) => go(`#/invoices/${k}`)}>
+        {list.map((i) => <GridListItem key={i.id} id={i.id} description={desc(i)} value={`${fmt(totalOf(i))} USDC`}>{i.id}</GridListItem>)}
+      </GridList>
     </>
   );
 }
 
 function Reminders() {
-  const [on, setOn] = useState({ all: true, before: true, due: true, after: true, every: true });
+  const [on, setOn] = useState({ all: true, before: true, due: true, after: true, every: false });
   const [preview, setPreview] = useState(false);
   const set = (k) => (v) => { setOn({ ...on, [k]: v }); toast('Changes saved', 'success'); };
   return (
-    <>
+    <div className="lh-narrow">
       <Header title="Reminders" description="We’ll nudge customers by email so you don’t have to chase payments." crumbs={[{ label: 'Invoices', href: '#/invoices' }, { label: 'Reminders' }]} />
-      <div className="lh-section lh-form">
-        <Switch isSelected={on.all} onChange={set('all')} description="For all unpaid invoices">Automatic reminders</Switch>
+      <div className="lh-section lh-form lh-form--wide">
+        <Switch leading isSelected={on.all} onChange={set('all')} description="For all unpaid invoices">Automatic reminders</Switch>
         <section className="lh-stack" aria-labelledby="send-r"><H2 id="send-r">Send a reminder</H2>
-          <Switch isDisabled={!on.all} isSelected={on.before} onChange={set('before')} description="3 days before due date">Friendly heads-up</Switch>
-          <Switch isDisabled={!on.all} isSelected={on.due} onChange={set('due')} description="On the due date">“Your invoice is due today”</Switch>
-          <Switch isDisabled={!on.all} isSelected={on.after} onChange={set('after')} description="3 days after due date">Polite follow-up</Switch>
-          <Switch isDisabled={!on.all} isSelected={on.every} onChange={set('every')} description="Every 7 days until paid. Stops when the invoice is paid.">Keep reminding</Switch>
+          <Switch leading isDisabled={!on.all} isSelected={on.before} onChange={set('before')} description="Friendly heads-up">3 days before due date</Switch>
+          <Switch leading isDisabled={!on.all} isSelected={on.due} onChange={set('due')} description="“Your invoice is due today”">On the due date</Switch>
+          <Switch leading isDisabled={!on.all} isSelected={on.after} onChange={set('after')} description="Polite follow-up">3 days after due date</Switch>
+          <Switch leading isDisabled={!on.all} isSelected={on.every} onChange={set('every')} description="Stops when the invoice is paid">Every 7 days until paid</Switch>
         </section>
         <Item label="Preview email" description="Includes the payment link and PDF" onPress={() => setPreview(true)} />
         <p className="text-body-small lh-secondary">You can turn reminders off for a single invoice from its More menu.</p>
@@ -346,6 +393,6 @@ function Reminders() {
           <p className="text-body-small lh-secondary">Invoice PDF attached · Sent 3 days before the due date</p>
         </Dialog>
       </Modal>
-    </>
+    </div>
   );
 }

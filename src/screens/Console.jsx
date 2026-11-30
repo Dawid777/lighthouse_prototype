@@ -74,7 +74,7 @@ function Justify({ isOpen, onClose, title, onDone }) {
     <Modal isOpen={isOpen} onOpenChange={(o) => !o && onClose()} width="m">
       <Form onSubmit={(e) => { e.preventDefault(); if (!purpose) { setErr('Choose why you need it.'); return; } onDone(purpose); }}>
         <Dialog title={title} subtitle="Opening it records your name, the time and your reason in the case’s access trail."
-          footer={<ButtonGroup><Button slot="close" variant="outlined" tone="secondary" size="l">Cancel</Button><Button type="submit" size="l">Open</Button></ButtonGroup>}>
+          footer={<ButtonGroup><Button slot="close" variant="outlined" tone="secondary" size="m">Cancel</Button><Button type="submit" size="m">Open</Button></ButtonGroup>}>
           <Select label="Purpose" items={['Verify the match', 'Source of funds', 'Customer request', 'Regulator request']} selectedKey={purpose} onSelectionChange={(x) => { setPurpose(x); setErr(''); }} isInvalid={!!err} errorMessage={err} />
           <TextArea label="Note" optional />
         </Dialog>
@@ -291,7 +291,7 @@ function EddCase({ preset }) {
         } />
       <Modal isOpen={confirm} onOpenChange={setConfirm} width="m">
         <Dialog title="Apply the restriction?" subtitle={`${restriction} runs in two places. Each leg reports back on its own.`}
-          footer={<ButtonGroup><Button slot="close" variant="outlined" tone="secondary" size="l">Cancel</Button><Button size="l" onPress={() => { setConfirm(false); setApplied(true); toast('Restriction applied, 1 leg retrying'); }}>Apply</Button></ButtonGroup>}>
+          footer={<ButtonGroup><Button slot="close" variant="outlined" tone="secondary" size="m">Cancel</Button><Button size="m" onPress={() => { setConfirm(false); setApplied(true); toast('Restriction applied, 1 leg retrying'); }}>Apply</Button></ButtonGroup>}>
           <Item label="Ledger hold" description="Lighthouse · outgoing transfers blocked" /><Item label="Card authorisation block" description="Reap · partner leg" />
         </Dialog>
       </Modal>
@@ -325,7 +325,7 @@ function FourEyes() {
       <Modal isOpen={ret} onOpenChange={setRet}>
         <Form onSubmit={(e) => { e.preventDefault(); if (!reason.trim()) return; setRet(false); toast('Returned to Priya'); go('#/console/compliance'); }}>
           <Dialog title="Return to Priya?" subtitle="She gets your reason and the case goes back to her."
-            footer={<ButtonGroup><Button slot="close" variant="outlined" tone="secondary" size="l">Cancel</Button><Button type="submit" size="l">Return</Button></ButtonGroup>}>
+            footer={<ButtonGroup><Button slot="close" variant="outlined" tone="secondary" size="m">Cancel</Button><Button type="submit" size="m">Return</Button></ButtonGroup>}>
             <TextArea label="Reason" autoFocus value={reason} onChange={setReason} isRequired />
           </Dialog>
         </Form>
@@ -524,14 +524,14 @@ function ContactCase({ preset = {} }) {
         </>} />
       <Modal isOpen={dialog === 'escalate'} onOpenChange={close} width="m">
         <Dialog title="Escalate to compliance" subtitle="Compliance takes it from here. You’ll see that it was received, and nothing about what happens next."
-          footer={<ButtonGroup><Button slot="close" variant="outlined" tone="secondary" size="l">Cancel</Button><Button size="l" onPress={() => { setDialog(null); setStatus('With compliance'); toast('Escalated to compliance'); }}>Escalate</Button></ButtonGroup>}>
+          footer={<ButtonGroup><Button slot="close" variant="outlined" tone="secondary" size="m">Cancel</Button><Button size="m" onPress={() => { setDialog(null); setStatus('With compliance'); toast('Escalated to compliance'); }}>Escalate</Button></ButtonGroup>}>
           <TextArea label="Note for compliance" placeholder="What the customer said and why it needs compliance" />
           <Select label="Approved text to send Mei Lin" items={['We’re reviewing your request', 'We need a little more time']} defaultSelectedKey="We’re reviewing your request" />
         </Dialog>
       </Modal>
       <Modal isOpen={dialog === 'resolve'} onOpenChange={close} width="m">
         <Dialog title="Resolve CT-10482"
-          footer={<ButtonGroup><Button slot="close" variant="outlined" tone="secondary" size="l">Cancel</Button><Button size="l" onPress={() => { setDialog(null); setStatus(decision === 'Convert to a complaint' ? 'Complaint CMP-0412' : 'Resolved'); toast(decision === 'Convert to a complaint' ? 'Converted to complaint CMP-0412 and resolved' : 'Contact resolved · reopen window 7 days'); }}>{decision === 'Convert to a complaint' ? 'Convert and resolve' : 'Resolve'}</Button></ButtonGroup>}>
+          footer={<ButtonGroup><Button slot="close" variant="outlined" tone="secondary" size="m">Cancel</Button><Button size="m" onPress={() => { setDialog(null); setStatus(decision === 'Convert to a complaint' ? 'Complaint CMP-0412' : 'Resolved'); toast(decision === 'Convert to a complaint' ? 'Converted to complaint CMP-0412 and resolved' : 'Contact resolved · reopen window 7 days'); }}>{decision === 'Convert to a complaint' ? 'Convert and resolve' : 'Resolve'}</Button></ButtonGroup>}>
           <Select label="Outcome" items={['Customer unhappy with delay', 'Answered', 'Fixed for the customer']} defaultSelectedKey="Customer unhappy with delay" />
           <Alert tone="info" title="Is this a complaint?">This outcome suggests dissatisfaction. Mei Lin asked three times. If it’s a complaint, its clock starts at her first message on 6:04pm Nov 22, 2026.</Alert>
           <RadioGroup label="Decision" options={['Convert to a complaint', 'Not a complaint']} value={decision} onChange={setDecision} description={decision === 'Convert to a complaint' ? 'Mei Lin gets the complaint reference and when to expect a response.' : undefined} />
@@ -539,7 +539,7 @@ function ContactCase({ preset = {} }) {
       </Modal>
       <Modal isOpen={dialog === 'data'} onOpenChange={close} width="m">
         <Dialog title="Record a data request"
-          footer={<ButtonGroup><Button slot="close" variant="outlined" tone="secondary" size="l">Cancel</Button><Button size="l" onPress={() => { setDialog(null); toast('Data request recorded · DSR-0121'); }}>Record request</Button></ButtonGroup>}>
+          footer={<ButtonGroup><Button slot="close" variant="outlined" tone="secondary" size="m">Cancel</Button><Button size="m" onPress={() => { setDialog(null); toast('Data request recorded · DSR-0121'); }}>Record request</Button></ButtonGroup>}>
           <RadioGroup label="Mei Lin asked to" options={['Get a copy of her data', 'Correct her data', 'Delete her data']} defaultValue="Delete her data" />
           <Item label="Received" description="Mei Lin’s message · today, 9:12am · the clock starts here" />
           <Select label="Approved reply" items={['Data request received']} defaultSelectedKey="Data request received" />
@@ -626,7 +626,7 @@ function SupportCustomer({ preset = {} }) {
       <Modal isOpen={!!dispute} onOpenChange={(o) => !o && setDispute(null)} width="m">
         {dispute === 'start' ? (
           <Dialog title="Start a dispute"
-            footer={<ButtonGroup><Button slot="close" variant="outlined" tone="secondary" size="l">Cancel</Button><Button size="l" onPress={() => { setDispute(null); toast('Dispute started · Mei Lin signs it in the app'); }}>Start dispute</Button></ButtonGroup>}>
+            footer={<ButtonGroup><Button slot="close" variant="outlined" tone="secondary" size="m">Cancel</Button><Button size="m" onPress={() => { setDispute(null); toast('Dispute started · Mei Lin signs it in the app'); }}>Start dispute</Button></ButtonGroup>}>
             <Item label="Card · Grab Singapore" description="Nov 20, 2026 · cleared · card ••7712" value="−18.40" badge={<Tone>142 days left</Tone>} />
             <Select label="Reason" items={['Charged more than once', 'Didn’t receive the goods', 'Amount is wrong']} defaultSelectedKey="Charged more than once" />
             <TextArea label="What Mei Lin told you" placeholder="In her words" />
@@ -634,7 +634,7 @@ function SupportCustomer({ preset = {} }) {
           </Dialog>
         ) : (
           <Dialog title="Start a dispute"
-            footer={<ButtonGroup><Button slot="close" variant="outlined" tone="secondary" size="l">Cancel</Button><Button size="l" isDisabled>Start dispute</Button></ButtonGroup>}>
+            footer={<ButtonGroup><Button slot="close" variant="outlined" tone="secondary" size="m">Cancel</Button><Button size="m" isDisabled>Start dispute</Button></ButtonGroup>}>
             <Item label="Card · Apple.com" description="Today · pending · card ••7712" value="−9.99" />
             <Alert tone="warning" title="This payment can’t be disputed yet">It’s still pending. Mei Lin can dispute it once it clears, for up to 180 days.</Alert>
           </Dialog>
@@ -680,7 +680,7 @@ function MoneyCase({ preset = {} }) {
         </>} />
       <Modal isOpen={dialog === 'correction'} onOpenChange={(o) => !o && setDialog(null)} width="m">
         <Dialog title="Request a correction" subtitle="Corrections post as reversal entries. A second person approves before anything posts, and you can’t approve your own."
-          footer={<ButtonGroup><Button slot="close" variant="outlined" tone="secondary" size="l">Cancel</Button><Button size="l" onPress={() => { setDialog(null); setRequested(true); toast('Correction sent for approval · passkey confirmed'); }}>Verify and request</Button></ButtonGroup>}>
+          footer={<ButtonGroup><Button slot="close" variant="outlined" tone="secondary" size="m">Cancel</Button><Button size="m" onPress={() => { setDialog(null); setRequested(true); toast('Correction sent for approval · passkey confirmed'); }}>Verify and request</Button></ButtonGroup>}>
           <NumberField label="Amount, USDC" defaultValue={1250} formatOptions={{ minimumFractionDigits: 2 }} />
           <Select label="Direction" items={['Credit to the customer', 'Debit from the customer']} defaultSelectedKey="Credit to the customer" />
           <Select label="Reason code" items={['Deposit received without memo', 'Duplicate credit', 'Wrong network']} defaultSelectedKey="Deposit received without memo" />

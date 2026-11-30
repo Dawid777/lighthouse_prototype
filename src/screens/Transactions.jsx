@@ -164,10 +164,11 @@ function SendMoney({ open }) {
 export function TransferDialog({ isOpen, onClose, initialStep = 'form' }) {
   const { state, dispatch } = useStore();
   const [step, setStep] = useState(initialStep);
-  const [v, setV] = useState({ amount: 10000, from: 'operating', to: 'reserve', repeat: false, period: 'Monthly', note: '' });
+  const [v, setV] = useState({ amount: 10000, from: 'operating', to: initialStep === 'form' ? null : 'reserve', repeat: false, period: 'Monthly', note: '' });
+  const [toErr, setToErr] = useState('');
   const [err, setErr] = useState('');
   const [pending, setPending] = useState(false);
-  useEffect(() => { if (v.from === v.to) setV((x) => ({ ...x, to: x.from === 'operating' ? 'reserve' : 'operating' })); }, [v.from, v.to]);
+  useEffect(() => { if (v.to && v.from === v.to) setV((x) => ({ ...x, to: null })); }, [v.from, v.to]);
   const acc = (x) => state.accounts.find((a) => a.id === x);
   const label = (a) => `${a.name} ${a.id === 'operating' ? '••4417' : '••1794'}`;
   const available = (x) => (x === 'operating' ? acc(x).available : acc(x).balance);
@@ -175,6 +176,7 @@ export function TransferDialog({ isOpen, onClose, initialStep = 'form' }) {
     e.preventDefault();
     if (!(v.amount > 0)) { setErr('Enter an amount above 0.'); return; }
     if (v.amount > available(v.from)) { setErr(`That is more than the ${fmt(available(v.from))} USDC available.`); return; }
+    if (!v.to) { setToErr('Choose the account to move it to.'); return; }
     setStep('review');
   };
   const confirm = () => { setPending(true); setTimeout(() => { dispatch({ type: 'transfer', from: v.from, to: v.to, value: v.amount, note: v.note }); setPending(false); setStep('done'); toast(`Moved ${fmt(v.amount)} USDC to ${acc(v.to).name}`, 'success'); }, 600); };
@@ -182,14 +184,14 @@ export function TransferDialog({ isOpen, onClose, initialStep = 'form' }) {
   if (step === 'form') {
     body = (
       <Form onSubmit={submit} validationBehavior="aria">
-        <Dialog title="Transfer funds" subtitle="Between your own accounts, instant and free"
-          footer={<ButtonGroup><Button slot="close" variant="outlined" tone="secondary" size="l">Cancel</Button><Button type="submit" size="l">Review</Button></ButtonGroup>}>
+        <Dialog title="Transfer funds"
+          footer={<ButtonGroup><Button slot="close" variant="outlined" tone="secondary" size="m">Cancel</Button><Button type="submit" size="m">Continue</Button></ButtonGroup>}>
           <NumberField label="Amount" suffix="USDC" autoFocus value={v.amount} onChange={(x) => { setV({ ...v, amount: x }); setErr(''); }} isInvalid={!!err} errorMessage={err} formatOptions={{ minimumFractionDigits: 2 }} minValue={0}
-            description={`${fmt(available(v.from))} USDC available in ${acc(v.from).name}`} />
-          <Select label="From" items={state.accounts.map((a) => ({ id: a.id, label: label(a) }))} selectedKey={v.from} onSelectionChange={(x) => setV({ ...v, from: x })} />
-          <Select label="To" items={state.accounts.filter((a) => a.id !== v.from).map((a) => ({ id: a.id, label: label(a) }))} selectedKey={v.to} onSelectionChange={(x) => setV({ ...v, to: x })} />
-          <TextField label="Note" optional value={v.note} onChange={(x) => setV({ ...v, note: x })} description="Shows on both accounts" />
-          <Switch isSelected={v.repeat} onChange={(x) => setV({ ...v, repeat: x })} description="Repeat this transfer every week or month.">Set up auto transfer</Switch>
+            description={`${fmt(acc(v.from).balance)} USDC available`} />
+          <Select label="From" items={state.accounts.map((a) => ({ id: a.id, label: `${label(a)}` }))} selectedKey={v.from} onSelectionChange={(x) => setV({ ...v, from: x })} description={`${fmt(acc(v.from).balance)} USDC`} />
+          <Select label="To" placeholder="Select an account" items={state.accounts.filter((a) => a.id !== v.from).map((a) => ({ id: a.id, label: label(a) }))} selectedKey={v.to} onSelectionChange={(x) => { setV({ ...v, to: x }); setToErr(''); }} description="Instant, no fee" isInvalid={!!toErr} errorMessage={toErr} />
+          <TextField label="Reference" optional placeholder="Shows on both accounts" value={v.note} onChange={(x) => setV({ ...v, note: x })} />
+          <Switch leading isSelected={v.repeat} onChange={(x) => setV({ ...v, repeat: x })} description="Repeat this transfer every week or month.">Set up auto transfer</Switch>
           {v.repeat && <Select label="Repeat" items={['Weekly', 'Monthly']} selectedKey={v.period} onSelectionChange={(x) => setV({ ...v, period: x })} />}
         </Dialog>
       </Form>
@@ -197,7 +199,7 @@ export function TransferDialog({ isOpen, onClose, initialStep = 'form' }) {
   } else if (step === 'review') {
     body = (
       <Dialog title="Review transfer"
-        footer={<ButtonGroup><Button variant="outlined" tone="secondary" size="l" onPress={() => setStep('form')} isDisabled={pending}>Back</Button><Button size="l" autoFocus onPress={confirm} isPending={pending} pendingLabel="Transferring">Transfer</Button></ButtonGroup>}>
+        footer={<ButtonGroup><Button variant="outlined" tone="secondary" size="m" onPress={() => setStep('form')} isDisabled={pending}>Back</Button><Button size="m" autoFocus onPress={confirm} isPending={pending} pendingLabel="Transferring">Transfer</Button></ButtonGroup>}>
         <Stat value={fmt(v.amount)} description="Runs as soon as you confirm">Amount, USDC</Stat>
         <DescriptionList items={[['From', `${label(acc(v.from))}, Firefly LLC`], ['To', `${label(acc(v.to))}, Firefly LLC`], ['Arrives', 'Instant, as soon as you confirm'], ['Fee', 'No fee'], v.repeat && ['Repeats', v.period]]} />
         <p className="text-body-small lh-secondary">By selecting Transfer, you authorise Lighthouse to move the amount shown above from {acc(v.from).name} to {acc(v.to).name}.</p>
@@ -205,14 +207,14 @@ export function TransferDialog({ isOpen, onClose, initialStep = 'form' }) {
     );
   } else {
     body = (
-      <Dialog title="Your transfer is done" footer={<ButtonGroup><Button slot="close" size="l" autoFocus>Done</Button></ButtonGroup>}>
+      <Dialog title="Your transfer is done" footer={<ButtonGroup><Button slot="close" size="m" autoFocus>Done</Button></ButtonGroup>}>
         <p className="text-body-large">{fmt(v.amount)} USDC is in {acc(v.to).name} now.</p>
         <DescriptionList items={[['Amount', `${fmt(v.amount)} USDC`], ['From', label(acc(v.from))], ['To', label(acc(v.to))], ['Date', 'Just now']]} />
       </Dialog>
     );
   }
   return (
-    <Modal isOpen={isOpen} onOpenChange={(o) => !o && onClose()} isDismissable={!pending}>
+    <Modal width="m" isOpen={isOpen} onOpenChange={(o) => !o && onClose()} isDismissable={!pending}>
       <div key={step} className="motion-navigate-axis lh-step">{body}</div>
     </Modal>
   );

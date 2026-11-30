@@ -51,10 +51,11 @@ export function EmptyState({ icon = 'inbox', title, description, action, size = 
   );
 }
 
-// Serenity DescriptionList, isStriped (SR-271: no lines between rows, every other row on Surface/Sunken), labelPosition side.
+// Serenity DescriptionList, isStriped (SR-271: no lines between rows, every other row on Surface/Sunken), labelPosition side:
+// the terms in one column and the values left-aligned in the next, as in every Figma frame.
 export function DescriptionList({ items, columns }) {
   return (
-    <dl className={columns ? 'srn-dl srn-dl--columns' : 'srn-dl'}>
+    <dl className="srn-dl srn-dl--columns">
       {items.filter(Boolean).map(([term, value]) => (
         <div className="srn-dl-item" key={term}>
           <dt className="text-body-medium srn-dl-term">{term}</dt>
