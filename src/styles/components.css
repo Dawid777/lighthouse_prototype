@@ -30,6 +30,7 @@
 .srn-button--outlined-secondary[data-disabled] { color: var(--color-text-disabled); }
 .srn-button-group { display: flex; gap: var(--gap-12); width: 100%; }
 .srn-button-group > * { flex: 1 1 0; min-width: var(--size-0); }
+.srn-foot-end { display: flex; justify-content: flex-end; }
 
 /* ---------- Button: Icon (square xxs–l; isSquare: Control/L at xs, Control/XL from s up; off: the circle) ---------- */
 .srn-button-icon {
@@ -214,7 +215,7 @@
 .srn-modal--l { max-width: calc(var(--size-320) * 2); }
 .srn-dialog { display: flex; flex-direction: column; outline: none; min-height: 100%; }
 .srn-dialog-head { display: flex; align-items: flex-start; gap: var(--gap-12); padding: var(--gap-20) var(--gap-12) var(--gap-8) var(--gap-20); }
-.srn-dialog-titles { flex: 1 1 0; min-width: var(--size-0); display: flex; flex-direction: column; gap: var(--gap-2); padding-block-start: var(--gap-6); }
+.srn-dialog-titles { flex: 1 1 0; min-width: var(--size-0); display: flex; flex-direction: column; gap: var(--gap-16); padding-block-start: var(--gap-6); }
 .srn-dialog-title { margin: var(--gap-0); }
 .srn-dialog-subtitle { color: var(--color-text-secondary); }
 .srn-dialog-body { display: flex; flex-direction: column; gap: var(--gap-16); padding: var(--gap-12) var(--gap-20); }
@@ -240,6 +241,7 @@
 .srn-toast-region {
   position: fixed;
   top: var(--gap-40);
+  /* Gap/16 from the top on a phone (below 600) */
   left: 50%;
   transform: translateX(-50%);
   z-index: var(--prim-z-index-toast);
@@ -263,6 +265,8 @@
 }
 .srn-toast-icon { color: var(--color-icon-oncontrast-success); }
 .srn-toast-content { flex: 1 1 auto; }
+.srn-toast-action { padding: var(--gap-6) var(--gap-12); border: none; border-radius: var(--radius-control-full); background: transparent; color: var(--color-text-staticwhite-default); cursor: pointer; }
+.srn-toast-action[data-hovered] { background: var(--color-fill-secondary-default); }
 .srn-toast-close {
   display: inline-grid;
   place-items: center;
@@ -292,6 +296,7 @@
 /* ---------- EmptyState ---------- */
 .srn-empty { display: flex; flex-direction: column; align-items: center; gap: var(--gap-12); padding: var(--gap-32) var(--gap-24); text-align: center; }
 .srn-empty--m { padding-block: var(--gap-48); }
+.srn-empty--l { padding-block: var(--gap-64); }
 .srn-empty-icon { color: var(--color-icon-tertiary); }
 .srn-empty-text { display: flex; flex-direction: column; gap: var(--gap-4); }
 .srn-empty-title { margin: var(--gap-0); color: var(--color-text-primary); }
@@ -348,6 +353,8 @@
 .srn-line-grid { stroke: var(--color-stroke-subtle); stroke-width: var(--stroke-default); }
 .srn-line-base { stroke: var(--color-stroke-default); stroke-width: var(--stroke-default); }
 .srn-line-path { fill: none; stroke: var(--color-chart-brand-bold); stroke-width: var(--icon-stroke-regular-m); stroke-linejoin: round; stroke-linecap: round; }
+.srn-bar { fill: var(--color-chart-brand-bold); transition: fill var(--motion-duration-feedback) var(--motion-easing-default); }
+.srn-bar.is-active { fill: var(--color-chart-brand-bolder, var(--color-chart-brand-bold)); }
 .srn-line-cursor { stroke: var(--color-stroke-default); stroke-dasharray: var(--size-4) var(--size-4); }
 .srn-line-dot { fill: var(--color-surface-default); stroke: var(--color-chart-brand-bold); stroke-width: var(--stroke-strong); }
 .srn-line-y { position: absolute; right: calc(100% - var(--size-24)); transform: translateY(-50%); white-space: nowrap; color: var(--color-text-tertiary); }
@@ -590,28 +597,35 @@ a.srn-button { text-decoration: none; }
 .srn-badge { white-space: nowrap; }
 
 /* ---------- Table: Column header row, Rows on Surface/Default, hover and focus inset; the first cell is the row header ---------- */
-.srn-table-wrap { overflow-x: auto; margin-inline: calc(var(--gap-12) * -1); }
+.srn-table-wrap { overflow-x: auto; margin-inline: calc(var(--gap-8) * -1); }
 .srn-table { width: 100%; border-collapse: collapse; }
-.srn-table-col { padding: var(--gap-8) var(--gap-12); text-align: start; color: var(--color-text-secondary); white-space: nowrap; }
+.srn-table-col { padding: var(--gap-6) var(--gap-8); text-align: start; color: var(--color-text-secondary); white-space: nowrap; border-bottom: var(--stroke-default) solid var(--color-stroke-subtle); }
 .srn-table-col.is-end, .srn-table-cell.is-end { text-align: end; }
 .srn-table-row { outline: none; }
 .srn-table-row.is-action { cursor: pointer; }
 .srn-table-row.is-hovered { background: var(--color-fill-tertiary-hover); }
-.srn-table-cell { padding: var(--gap-12); color: var(--color-text-primary); vertical-align: middle; }
+.srn-table-cell { padding: var(--gap-6) var(--gap-8); color: var(--color-text-primary); vertical-align: middle; border-bottom: var(--stroke-default) solid var(--color-stroke-subtle); }
 .srn-table-row > .srn-table-cell:first-child { border-start-start-radius: var(--radius-container-xs); border-end-start-radius: var(--radius-container-xs); }
 .srn-table-row > .srn-table-cell:last-child { border-start-end-radius: var(--radius-container-xs); border-end-end-radius: var(--radius-container-xs); }
 .srn-table-body:empty { display: none; }
 
-/* ---------- ToggleButtonGroup (xs): pills, the selected one on Fill/Inverse ---------- */
-.srn-toggle-group { display: inline-flex; flex-wrap: wrap; gap: var(--gap-4); padding: var(--gap-2); border-radius: var(--radius-control-full); background: var(--color-fill-tertiary-hover); width: fit-content; }
-.srn-toggle { min-height: var(--size-32); padding-inline: var(--gap-12); border: none; border-radius: var(--radius-control-full); background: transparent; color: var(--color-text-secondary); cursor: pointer; white-space: nowrap; }
-.srn-toggle[data-hovered] { color: var(--color-text-primary); }
-.srn-toggle.is-selected { background: var(--color-surface-default); color: var(--color-text-primary); box-shadow: 0 0 0 var(--stroke-default) var(--color-stroke-subtle); }
+/* ---------- SegmentedControl (xs, rounded) ---------- */
+/* SegmentedControl: Surface/Sunken track, Gap/2 padding, pill radius; equal segments (never narrower than Size/48);
+   the raised plate (SelectionIndicator) behind the selected segment. */
+.srn-segmented { display: inline-grid; grid-auto-flow: column; grid-auto-columns: minmax(var(--size-48), auto); padding: var(--gap-2); border-radius: var(--radius-control-full); background: var(--color-surface-sunken); width: fit-content; max-width: 100%; }
+.srn-segment { position: relative; display: inline-flex; align-items: center; justify-content: center; min-height: var(--size-32); padding-inline: var(--gap-8); border: none; border-radius: var(--radius-control-full); background: transparent; color: var(--color-text-secondary); cursor: pointer; white-space: nowrap; outline: none; }
+.srn-segment[data-hovered] { color: var(--color-text-primary); }
+.srn-segment.is-selected { color: var(--color-text-primary); }
+.srn-segment-plate { position: absolute; inset: 0; border-radius: inherit; background: var(--color-surface-default); z-index: 0; }
+.srn-segment-label { position: relative; z-index: 1; }
 
 /* ---------- Tabs ---------- */
 .srn-tablist { display: flex; gap: var(--gap-16); border-bottom: var(--stroke-default) solid var(--color-stroke-subtle); }
-.srn-tab { padding: var(--gap-8) var(--gap-2); color: var(--color-text-secondary); cursor: pointer; border-bottom: var(--stroke-strong) solid transparent; outline: none; }
-.srn-tab.is-selected { color: var(--color-text-primary); border-bottom-color: var(--color-fill-inverse-default); }
+.srn-tab { position: relative; padding: var(--gap-8) var(--gap-2); color: var(--color-text-secondary); cursor: pointer; outline: none; }
+.srn-tab[data-hovered], .srn-tab.is-selected { color: var(--color-text-primary); }
+.srn-tab-indicator { position: absolute; inset-inline: 0; bottom: calc(-1 * var(--stroke-default)); height: var(--stroke-strong); background: var(--color-fill-inverse-default); }
+.srn-tabpanel--proxy { display: none; }
+.srn-tabpanel--bare { outline: none; display: flex; flex-direction: column; gap: var(--gap-40); }
 .srn-tabpanel { padding-top: var(--gap-16); outline: none; }
 
 /* ---------- Switch (size l) ---------- */
@@ -652,6 +666,7 @@ a.srn-button { text-decoration: none; }
 .srn-card { display: flex; flex-direction: column; gap: var(--gap-12); padding: var(--gap-16); border: var(--stroke-default) solid var(--color-stroke-subtle); border-radius: var(--radius-container-m); background: var(--color-surface-default); min-width: var(--size-0); }
 .srn-card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--gap-12); }
 .srn-card-title, .srn-card-caption { margin: var(--gap-0); }
+.srn-card-titles { display: flex; flex-direction: column; gap: var(--gap-8); }
 .srn-card-body { display: flex; flex-direction: column; gap: var(--gap-4); }
 .srn-item { display: flex; align-items: center; gap: var(--gap-12); width: 100%; min-height: var(--size-48); padding: var(--gap-8) var(--gap-12); border: none; border-radius: var(--radius-container-xs); background: transparent; color: var(--color-text-primary); text-align: start; outline: none; }
 .srn-item.is-action { cursor: pointer; }
@@ -715,6 +730,8 @@ a.srn-button { text-decoration: none; }
 .srn-dialog--confirm .srn-dialog-body:empty { display: none; }
 .srn-dialog--confirm .srn-dialog-foot { padding: var(--gap-16) var(--gap-20) var(--gap-20); }
 .srn-button-stack { display: flex; flex-direction: column; gap: var(--gap-8); }
+/* Dialog: Confirmation on the web: the two buttons side by side, the safe one first, at 390 too (SR-060). */
+.srn-button-row { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: var(--gap-8); }
 .srn-menu-item.is-danger { color: var(--color-text-danger); }
 .srn-dl--columns .srn-dl-item { display: grid; grid-template-columns: calc(var(--size-128) + var(--size-16)) minmax(0, 1fr); justify-content: stretch; }
 .srn-dl--columns .srn-dl-value { text-align: start; }
@@ -723,3 +740,23 @@ a.srn-button { text-decoration: none; }
 .srn-toast:has(.srn-toast-desc) { border-radius: var(--radius-container-m); padding: var(--gap-10) var(--gap-16); }
 @media (max-width: 767px) { .srn-dl--columns .srn-dl-item { grid-template-columns: var(--size-80) minmax(0, 1fr); } }
 input[type="search"]::-webkit-search-cancel-button { appearance: none; }
+
+@media (max-width: 599px) { .srn-toast-region { top: var(--gap-16); } }
+
+/* Dialog footer (Figma Dialog): the actions hug their labels at the trailing edge, at 390 too; a Dialog: Confirmation keeps
+   its equal buttons side by side (.srn-button-row). */
+.srn-dialog-foot .srn-button-group { justify-content: flex-end; flex-wrap: wrap; }
+.srn-dialog-foot .srn-button-group > * { flex: 0 0 auto; }
+.srn-disclosure-trigger { justify-content: space-between; text-align: start; }
+.srn-disclosure-title { flex: 1 1 auto; }
+.srn-listbox-text { display: flex; flex-direction: column; gap: var(--gap-2); }
+.srn-listbox-item:has(.srn-listbox-text) { display: flex; align-items: center; gap: var(--gap-8); }
+
+/* Button outlined danger (Figma Privacy and data: Deactivate account…): the danger stroke and label on the surface. */
+.srn-button--outlined-danger { background: var(--color-surface-default); border-color: var(--color-stroke-danger-default); color: var(--color-text-danger); }
+.srn-button--outlined-danger[data-hovered] { background: var(--color-fill-tertiary-danger-hover); border-color: var(--color-stroke-danger-hover); }
+.srn-button--outlined-danger[data-pressed] { background: var(--color-fill-tertiary-danger-pressed); border-color: var(--color-stroke-danger-pressed); }
+
+/* TextField disabled (Figma Settings Email): the sunken fill, the text stays readable. */
+.srn-field-group[data-disabled] { background: var(--color-surface-sunken); cursor: default; }
+.srn-field-group[data-disabled] .srn-input { color: var(--color-text-primary); cursor: default; }

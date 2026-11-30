@@ -74,10 +74,10 @@ export function TextArea({ label, optional, description, errorMessage, placehold
 
 // Serenity Select over the React Aria Select: the trigger is the field box with the chevron (Feedback/Rotate); the list is
 // a ListBox in a Popover with Enter/Pop.
-export function Select({ label, items, size = 's', className, placeholder = 'Select one', errorMessage, description, ...props }) {
+export function Select({ label, optional, items, size = 's', className, placeholder = 'Select one', errorMessage, description, ...props }) {
   return (
     <AriaSelect {...props} placeholder={placeholder} className={cx('srn-field', className)}>
-      <FieldLabel>{label}</FieldLabel>
+      <FieldLabel optional={optional}>{label}</FieldLabel>
       <AriaButton className={({ isFocusVisible }) => cx('srn-field-group', 'srn-select-trigger', `srn-size-${size}`, 'motion-feedback-hover', isFocusVisible ? (props.isInvalid ? 'effect-focus-danger' : 'effect-focus-neutral') : (props.isInvalid ? 'effect-field-invalid' : 'effect-field-default'))}>
         <SelectValue className="srn-input text-body-large" />
         <span className="srn-select-chevron motion-feedback-rotate" aria-hidden="true"><Icon name="chevron-right" size={16} /></span>

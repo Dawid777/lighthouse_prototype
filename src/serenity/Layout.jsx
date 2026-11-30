@@ -45,8 +45,8 @@ export function Disclosure({ title, children }) {
     <AriaDisclosure className="srn-disclosure">
       <Heading level={3} className="srn-disclosure-heading">
         <AriaButton slot="trigger" className={({ isFocusVisible }) => cx('srn-disclosure-trigger', 'text-body-strong-medium', 'motion-feedback-hover', isFocusVisible && 'effect-focus-neutral')}>
+          <span className="srn-disclosure-title">{title}</span>
           <span className="srn-disclosure-chevron motion-feedback-rotate" aria-hidden="true"><Icon name="chevron-down" size={16} /></span>
-          {title}
         </AriaButton>
       </Heading>
       <DisclosurePanel className="srn-disclosure-panel motion-expand-height">

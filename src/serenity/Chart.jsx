@@ -37,6 +37,63 @@ const useWidth = (ref) => {
   return w;
 };
 
+// Bar plot (Chart type=bar, vertical, one series): Stroke/Subtle grid lines at max and half, the Stroke/Default baseline,
+// Caption/Small axis labels; Chart/Brand/Bold bars with the top corners rounded, Chart/Brand/Bolder on hover and focus.
+// slots: the number of bar positions the Figma Chart draws (6); the series fills them from the start and the rest stay
+// empty, as in the Figma file. Each bar is a button with its ChartTooltip; Left, Right, Home and End move between them.
+export function BarPlot({ series, max, slots = series.length, format, ariaLabel }) {
+  const ref = useRef(null);
+  const W = useWidth(ref);
+  const [active, setActive] = useState(null);
+  const [focusIdx, setFocusIdx] = useState(series.length - 1);
+  const btns = useRef([]);
+  const H = 176, top = 8, bottom = 168, left = 32, barW = 24;
+  const cw = W ? (W - left) / slots : 0;
+  const cx0 = (i) => left + cw * (i + 0.5);
+  const h = (v) => (v / max) * (bottom - top);
+  const grid = [{ v: max, y: top, base: false }, { v: max / 2, y: (top + bottom) / 2, base: false }, { v: 0, y: bottom, base: true }];
+  const onKey = (e, i) => {
+    const n = e.key === 'ArrowRight' ? i + 1 : e.key === 'ArrowLeft' ? i - 1 : e.key === 'Home' ? 0 : e.key === 'End' ? series.length - 1 : null;
+    if (n !== null && n >= 0 && n < series.length) { e.preventDefault(); setFocusIdx(n); btns.current[n]?.focus(); }
+  };
+  const r = 4;
+  const barPath = (x, y, w, hh) => (hh <= 0 ? '' : `M${x} ${y + hh}V${y + Math.min(r, hh)}Q${x} ${y} ${x + r} ${y}H${x + w - r}Q${x + w} ${y} ${x + w} ${y + Math.min(r, hh)}V${y + hh}Z`);
+  return (
+    <div className="srn-line motion-enter-fade">
+      <div className="srn-line-plot" ref={ref} onPointerLeave={() => setActive(null)}>
+        {W > 0 && (
+          <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={ariaLabel}>
+            {grid.map((g) => <line key={g.v} x1={left} x2={W} y1={g.y} y2={g.y} className={g.base ? 'srn-line-base' : 'srn-line-grid'} />)}
+            {series.map((p, i) => <path key={p.label} d={barPath(cx0(i) - barW / 2, bottom - h(p.value), barW, h(p.value))} className={cx('srn-bar', active === i && 'is-active')} />)}
+          </svg>
+        )}
+        {grid.map((g) => <span key={g.v} className="srn-line-y text-caption-small" style={{ top: g.y }} aria-hidden="true">{format(g.v)}</span>)}
+        {W > 0 && series.map((p, i) => (
+          <AriaButton
+            key={p.label}
+            ref={(el) => { btns.current[i] = el; }}
+            aria-label={`${p.label}: ${p.value ? format(p.value, true) : 'no data'}`}
+            excludeFromTabOrder={i !== focusIdx}
+            className={({ isFocusVisible }) => cx('srn-line-hit', isFocusVisible && 'effect-focus-inset-neutral')}
+            style={{ left: left + cw * i, width: cw }}
+            onHoverStart={() => setActive(i)}
+            onFocus={() => { setActive(i); setFocusIdx(i); }}
+            onBlur={() => setActive(null)}
+            onPress={() => setActive(i)}
+            onKeyDown={(e) => onKey(e, i)}
+          />
+        ))}
+        {active !== null && W > 0 && (
+          <ChartTooltip x={Math.min(Math.max(cx0(active), 70), W - 70)} y={bottom - h(series[active].value)}>
+            <strong className="text-caption-strong-small">{series[active].value ? format(series[active].value, true) : 'No data'}</strong> · {series[active].label}
+          </ChartTooltip>
+        )}
+      </div>
+      <div className="srn-line-x text-caption-small" aria-hidden="true">{Array.from({ length: slots }, (_, i) => <span key={i}>{series[i] ? series[i].label : ''}</span>)}</div>
+    </div>
+  );
+}
+
 // Line plot: Stroke/Subtle grid lines, Stroke/Default baseline, Caption/Small axis labels. The plot enters with Enter/Fade
 // (no Serenity pattern draws a line in). Left, Right, Home and End move between points, as a roving tab stop.
 export function LinePlot({ series, min, max, format, ariaLabel }) {

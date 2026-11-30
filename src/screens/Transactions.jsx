@@ -1,13 +1,15 @@
 import React, { useEffect, useState } from 'react';
-import { Form } from 'react-aria-components';
+import { Form, MenuTrigger } from 'react-aria-components';
 import { Button, ButtonGroup, ButtonIcon, cx } from '../serenity/Button.jsx';
 import { TextField, NumberField, Select } from '../serenity/Fields.jsx';
-import { Dialog, Modal, toast } from '../serenity/Overlays.jsx';
-import { Stat, DescriptionList } from '../serenity/Content.jsx';
+import { Dialog, Modal, toast, Popover, Menu, MenuItem, MenuSection } from '../serenity/Overlays.jsx';
+import { Stat, DescriptionList, EmptyState } from '../serenity/Content.jsx';
 import { Header, Table, Tone, Switch, DropZone, H2, Item } from '../serenity/Data.jsx';
 import { SearchField, Input, Group } from 'react-aria-components';
 import { Icon } from '../icons.jsx';
 import { useStore } from '../data.js';
+import { usePreset, useWide } from '../hooks.js';
+import { GridList, GridListItem } from '../serenity/GridList.jsx';
 import { fmt, signed } from '../format.js';
 
 // Transactions (Figma 47:9901): 1.0 the month's list with a type filter, 1.1 transaction details with the receipt, 1.2
@@ -16,47 +18,88 @@ import { fmt, signed } from '../format.js';
 const go = (h) => { location.hash = h; };
 const statusTone = { Completed: 'green', Pending: 'amber', Failed: 'red', Processing: 'azure' };
 const TYPES = ['All types', 'Card payment', 'Deposit', 'Withdrawal', 'Reward', 'Internal transfer'];
+// Below 1024 (Figma 1.0.a All, 1.0.b Filtered at 768 and 390) the list is grouped by day: the time and the type in the
+// description, the state first when it isn't Completed.
+const dayOf = (t) => t.date.split(' ').slice(1).join(' ');
+const describe = (t, card) => {
+  const time = t.date.split(' ')[0];
+  const what = card ? (t.status === 'Completed' ? `Card ${t.card}` : t.card) : (t.status === 'Completed' ? t.type : t.type.replace('Card payment', 'Card'));
+  return `${t.status === 'Completed' ? '' : `${t.status} · `}${what}, ${time}`;
+};
 
-export function Transactions({ parts = [], open }) {
+export function Transactions({ parts = [], open, preset: initial }) {
+  const preset = usePreset('transactions', initial);
   const [id] = parts;
   if (id === 'send') return <SendMoney open={open} />;
   if (id) return <TransactionDetail id={id} />;
-  return <TransactionList open={open} />;
+  return <TransactionList open={open} preset={preset} />;
 }
 
-function TransactionList({ open }) {
+function TransactionList({ open, preset = {} }) {
   const { state } = useStore();
-  const [type, setType] = useState('All types');
+  const [load, setLoad] = useState(preset.state || 'ready');
+  const [type, setType] = useState(preset.type || 'All types');
   const list = type === 'All types' ? state.transactions : state.transactions.filter((t) => t.type === type);
   const card = type === 'Card payment';
   const inSum = list.filter((t) => t.amount > 0).reduce((s, t) => s + t.amount, 0);
   const outSum = list.filter((t) => t.amount < 0).reduce((s, t) => s - t.amount, 0);
   const pending = list.filter((t) => t.amount < 0 && t.status === 'Pending').reduce((s, t) => s - t.amount, 0);
+  const wide = useWide();
+  const days = [...new Set(list.map(dayOf))];
   const rows = list.map((t) => ({ id: t.id, Merchant: t.name, Type: card ? (t.card || '—') : t.type, Date: t.date, Amount: `${signed(t.amount)} USDC`, Status: <Tone tone={statusTone[t.status] || 'neutral'}>{t.status}</Tone> }));
   return (
     <>
       <Header title="Transactions" actions={<>
-        <Button size="m" variant="outlined" tone="secondary" onPress={() => open({ kind: 'transfer' })}>Transfer</Button>
-        <Button size="m" onPress={() => go('#/transactions/send')}>Send money</Button>
+        <MenuTrigger>
+          <ButtonIcon size="s" isSquare={false} aria-label={type === 'All types' ? 'Filter' : `Filter: ${type}`}><Icon name="filter" size={16} /></ButtonIcon>
+          <Popover placement="bottom end" className="srn-popover--menu">
+            <Menu aria-label="Filter transactions" selectionMode="single" selectedKeys={[type]} onSelectionChange={(k) => { const [v] = [...k]; if (v) setType(v); }}>
+              <MenuSection title="Type">{TYPES.map((t) => <MenuItem key={t} id={t}>{t}</MenuItem>)}</MenuSection>
+            </Menu>
+          </Popover>
+        </MenuTrigger>
+        <MenuTrigger>
+          <ButtonIcon size="s" isSquare={false} aria-label="More"><Icon name="more" size={16} /></ButtonIcon>
+          <Popover placement="bottom end" className="srn-popover--menu">
+            <Menu aria-label="More" onAction={(k) => (k === 'transfer' ? open({ kind: 'transfer' }) : go('#/transactions/send'))}>
+              <MenuItem id="send" leading={<Icon name="send" size={16} />}>Send money</MenuItem>
+              <MenuItem id="transfer" leading={<Icon name="switch-horizontal" size={16} />}>Transfer funds</MenuItem>
+            </Menu>
+          </Popover>
+        </MenuTrigger>
       </>} />
+      {load !== 'ready' ? (
+        <div className="lh-section">
+          {load === 'error'
+            ? <EmptyState size="m" headingLevel={2} icon="cloud-off" title="We couldn’t load transactions" description="Check your connection and try again." action={<Button size="s" variant="outlined" tone="secondary" onPress={() => setLoad('ready')}>Try again</Button>} />
+            : <EmptyState size="l" headingLevel={2} icon="switch-horizontal" title="No transactions yet" description="Add money to see your first transaction here." action={<Button size="s" variant="outlined" tone="secondary" onPress={() => open({ kind: 'add-money' })}>Add money</Button>} />}
+        </div>
+      ) : (
       <div className="lh-section lh-stack">
-        <div className="lh-filter-row">
-          <Select label="Type" items={TYPES} selectedKey={type} onSelectionChange={setType} className="lh-filter-select" />
-          {type !== 'All types' && (
+        {type !== 'All types' && (
+          <div className="lh-filter-row">
             <span className="srn-tag-filter text-label-medium">Type is {type === 'Card payment' ? 'Card payments' : type}
               <ButtonIcon size="xs" isSquare={false} aria-label="Remove the type filter" onPress={() => setType('All types')}><Icon name="close" size={16} /></ButtonIcon>
             </span>
-          )}
-          {type !== 'All types' && <span className="text-body-medium lh-secondary" aria-live="polite">{list.length} results</span>}
-        </div>
+            <Button size="s" variant="ghost" tone="secondary" className="lh-push-end" onPress={() => setType('All types')}>Clear all</Button>
+            <span className="text-body-small lh-secondary lh-filter-count" aria-live="polite">{list.length} results</span>
+          </div>
+        )}
         <h2 className="text-subtitle-small">{card ? 'Card spend · August 2026' : 'August 2026'}</h2>
         <div className="lh-stat-row">
           {card
             ? <><Stat value={`−${fmt(outSum - pending)}`}>Spent, USDC</Stat><Stat value={`−${fmt(pending)}`}>Pending, USDC</Stat></>
             : <><Stat value={`+${fmt(inSum)}`}>Money in, USDC</Stat><Stat value={`−${fmt(outSum)}`}>Money out, USDC</Stat></>}
         </div>
-        <Table label="Transactions" columns={[{ label: 'Merchant', strong: true }, { label: card ? 'Card' : 'Type', id: 'Type' }, { label: 'Date' }, { label: 'Amount', align: 'end' }, { label: 'Status' }]} rows={rows} onAction={(k) => go(`#/transactions/${k}`)} />
+        {wide
+          ? <Table label="Transactions" columns={[{ label: 'Merchant', strong: true }, { label: card ? 'Card' : 'Type', id: 'Type' }, { label: 'Date' }, { label: 'Amount', align: 'end' }, { label: 'Status' }]} rows={rows} onAction={(k) => go(`#/transactions/${k}`)} />
+          : days.map((day) => (
+            <GridList key={day} id={`day-${day.replace(/\W+/g, '-')}`} header={day} onAction={(k) => go(`#/transactions/${k}`)} className="lh-grouped">
+              {list.filter((t) => dayOf(t) === day).map((t) => <GridListItem key={t.id} id={t.id} description={describe(t, card)} value={`${signed(t.amount)} USDC`}>{t.name}</GridListItem>)}
+            </GridList>
+          ))}
       </div>
+      )}
     </>
   );
 }
@@ -121,10 +164,11 @@ function SendMoney({ open }) {
 export function TransferDialog({ isOpen, onClose, initialStep = 'form' }) {
   const { state, dispatch } = useStore();
   const [step, setStep] = useState(initialStep);
-  const [v, setV] = useState({ amount: 10000, from: 'operating', to: 'reserve', repeat: false, period: 'Monthly', note: '' });
+  const [v, setV] = useState({ amount: 10000, from: 'operating', to: initialStep === 'form' ? null : 'reserve', repeat: false, period: 'Monthly', note: '' });
+  const [toErr, setToErr] = useState('');
   const [err, setErr] = useState('');
   const [pending, setPending] = useState(false);
-  useEffect(() => { if (v.from === v.to) setV((x) => ({ ...x, to: x.from === 'operating' ? 'reserve' : 'operating' })); }, [v.from, v.to]);
+  useEffect(() => { if (v.to && v.from === v.to) setV((x) => ({ ...x, to: null })); }, [v.from, v.to]);
   const acc = (x) => state.accounts.find((a) => a.id === x);
   const label = (a) => `${a.name} ${a.id === 'operating' ? '••4417' : '••1794'}`;
   const available = (x) => (x === 'operating' ? acc(x).available : acc(x).balance);
@@ -132,6 +176,7 @@ export function TransferDialog({ isOpen, onClose, initialStep = 'form' }) {
     e.preventDefault();
     if (!(v.amount > 0)) { setErr('Enter an amount above 0.'); return; }
     if (v.amount > available(v.from)) { setErr(`That is more than the ${fmt(available(v.from))} USDC available.`); return; }
+    if (!v.to) { setToErr('Choose the account to move it to.'); return; }
     setStep('review');
   };
   const confirm = () => { setPending(true); setTimeout(() => { dispatch({ type: 'transfer', from: v.from, to: v.to, value: v.amount, note: v.note }); setPending(false); setStep('done'); toast(`Moved ${fmt(v.amount)} USDC to ${acc(v.to).name}`, 'success'); }, 600); };
@@ -139,14 +184,14 @@ export function TransferDialog({ isOpen, onClose, initialStep = 'form' }) {
   if (step === 'form') {
     body = (
       <Form onSubmit={submit} validationBehavior="aria">
-        <Dialog title="Transfer funds" subtitle="Between your own accounts, instant and free"
-          footer={<ButtonGroup><Button slot="close" variant="outlined" tone="secondary" size="l">Cancel</Button><Button type="submit" size="l">Review</Button></ButtonGroup>}>
+        <Dialog title="Transfer funds"
+          footer={<ButtonGroup><Button slot="close" variant="outlined" tone="secondary" size="m">Cancel</Button><Button type="submit" size="m">Continue</Button></ButtonGroup>}>
           <NumberField label="Amount" suffix="USDC" autoFocus value={v.amount} onChange={(x) => { setV({ ...v, amount: x }); setErr(''); }} isInvalid={!!err} errorMessage={err} formatOptions={{ minimumFractionDigits: 2 }} minValue={0}
-            description={`${fmt(available(v.from))} USDC available in ${acc(v.from).name}`} />
-          <Select label="From" items={state.accounts.map((a) => ({ id: a.id, label: label(a) }))} selectedKey={v.from} onSelectionChange={(x) => setV({ ...v, from: x })} />
-          <Select label="To" items={state.accounts.filter((a) => a.id !== v.from).map((a) => ({ id: a.id, label: label(a) }))} selectedKey={v.to} onSelectionChange={(x) => setV({ ...v, to: x })} />
-          <TextField label="Note" optional value={v.note} onChange={(x) => setV({ ...v, note: x })} description="Shows on both accounts" />
-          <Switch isSelected={v.repeat} onChange={(x) => setV({ ...v, repeat: x })} description="Repeat this transfer every week or month.">Set up auto transfer</Switch>
+            description={`${fmt(acc(v.from).balance)} USDC available`} />
+          <Select label="From" items={state.accounts.map((a) => ({ id: a.id, label: `${label(a)}` }))} selectedKey={v.from} onSelectionChange={(x) => setV({ ...v, from: x })} description={`${fmt(acc(v.from).balance)} USDC`} />
+          <Select label="To" placeholder="Select an account" items={state.accounts.filter((a) => a.id !== v.from).map((a) => ({ id: a.id, label: label(a) }))} selectedKey={v.to} onSelectionChange={(x) => { setV({ ...v, to: x }); setToErr(''); }} description="Instant, no fee" isInvalid={!!toErr} errorMessage={toErr} />
+          <TextField label="Reference" optional placeholder="Shows on both accounts" value={v.note} onChange={(x) => setV({ ...v, note: x })} />
+          <Switch leading isSelected={v.repeat} onChange={(x) => setV({ ...v, repeat: x })} description="Repeat this transfer every week or month.">Set up auto transfer</Switch>
           {v.repeat && <Select label="Repeat" items={['Weekly', 'Monthly']} selectedKey={v.period} onSelectionChange={(x) => setV({ ...v, period: x })} />}
         </Dialog>
       </Form>
@@ -154,7 +199,7 @@ export function TransferDialog({ isOpen, onClose, initialStep = 'form' }) {
   } else if (step === 'review') {
     body = (
       <Dialog title="Review transfer"
-        footer={<ButtonGroup><Button variant="outlined" tone="secondary" size="l" onPress={() => setStep('form')} isDisabled={pending}>Back</Button><Button size="l" autoFocus onPress={confirm} isPending={pending} pendingLabel="Transferring">Transfer</Button></ButtonGroup>}>
+        footer={<ButtonGroup><Button variant="outlined" tone="secondary" size="m" onPress={() => setStep('form')} isDisabled={pending}>Back</Button><Button size="m" autoFocus onPress={confirm} isPending={pending} pendingLabel="Transferring">Transfer</Button></ButtonGroup>}>
         <Stat value={fmt(v.amount)} description="Runs as soon as you confirm">Amount, USDC</Stat>
         <DescriptionList items={[['From', `${label(acc(v.from))}, Firefly LLC`], ['To', `${label(acc(v.to))}, Firefly LLC`], ['Arrives', 'Instant, as soon as you confirm'], ['Fee', 'No fee'], v.repeat && ['Repeats', v.period]]} />
         <p className="text-body-small lh-secondary">By selecting Transfer, you authorise Lighthouse to move the amount shown above from {acc(v.from).name} to {acc(v.to).name}.</p>
@@ -162,14 +207,14 @@ export function TransferDialog({ isOpen, onClose, initialStep = 'form' }) {
     );
   } else {
     body = (
-      <Dialog title="Your transfer is done" footer={<ButtonGroup><Button slot="close" size="l" autoFocus>Done</Button></ButtonGroup>}>
+      <Dialog title="Your transfer is done" footer={<ButtonGroup><Button slot="close" size="m" autoFocus>Done</Button></ButtonGroup>}>
         <p className="text-body-large">{fmt(v.amount)} USDC is in {acc(v.to).name} now.</p>
         <DescriptionList items={[['Amount', `${fmt(v.amount)} USDC`], ['From', label(acc(v.from))], ['To', label(acc(v.to))], ['Date', 'Just now']]} />
       </Dialog>
     );
   }
   return (
-    <Modal isOpen={isOpen} onOpenChange={(o) => !o && onClose()} isDismissable={!pending}>
+    <Modal width="m" isOpen={isOpen} onOpenChange={(o) => !o && onClose()} isDismissable={!pending}>
       <div key={step} className="motion-navigate-axis lh-step">{body}</div>
     </Modal>
   );

@@ -15,7 +15,7 @@ const ids = [...block.matchAll(/^\s+'?([a-z0-9-]+)'?: \{/gm)].map((m) => m[1]);
 const SCREENS = process.env.SCREENS ? process.env.SCREENS.split(',') : ids;
 const WIDTHS = (process.env.WIDTHS || '1440,768,390').split(',').map(Number);
 const THEMES = (process.env.THEMES || 'light,dark').split(',');
-const OUT = 'qa/report';
+const OUT = process.env.OUT || 'qa/report';
 const ORIGIN = 'http://lighthouse.local';
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.jpg': 'image/jpeg', '.png': 'image/png', '.woff2': 'font/woff2' };
 mkdirSync(OUT, { recursive: true });

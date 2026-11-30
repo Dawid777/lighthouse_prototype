@@ -4,16 +4,19 @@ import { Stat, EmptyState, PageHeader } from '../serenity/Content.jsx';
 import { Chart, LinePlot, DonutPlot } from '../serenity/Chart.jsx';
 import { GridList, GridListItem } from '../serenity/GridList.jsx';
 import { useStore, total } from '../data.js';
+import { usePreset } from '../hooks.js';
 import { fmt, signed, compactK, pct } from '../format.js';
 
 // Home (Figma 1.0.a Home): the Operating balance (Stat size l), Send and Add money, the Balance chart, the month's Stats,
 // Spending by category; on the right the GridLists of Transactions, Cards and Accounts, then Expenses and Recent recipients.
-export function Home({ open }) {
+export function Home({ open, preset: initial }) {
+  const preset = usePreset('home', initial);
   const { state } = useStore();
   const op = state.accounts.find((a) => a.id === 'operating');
   const t = total(state);
   const { month } = state;
   const openRow = (key) => open({ kind: 'detail', key: String(key) });
+  if (preset.simple) return <HomeSimple open={open} op={op} month={month} />;
 
   return (
     <>
@@ -111,6 +114,37 @@ export function Placeholder({ title }) {
       <div className="lh-section">
         <EmptyState size="m" headingLevel={2} icon="inbox" title={`${title} isn’t designed yet`} description={`There are no ${title} screens in the Figma file yet, so the prototype stops here.`}
           action={<Button size="s" variant="outlined" tone="secondary" href="#/home">Back to Home</Button>} />
+      </div>
+    </>
+  );
+}
+
+// Home: simple (Figma 1.0.b): the greeting, the Operating balance with the runway, Send, this week in and out, and on the
+// right what needs the person.
+function HomeSimple({ open, op, month }) {
+  return (
+    <>
+      <PageHeader>Morning, Dawid</PageHeader>
+      <div className="lh-columns">
+        <div className="lh-column">
+          <div className="lh-section">
+            <Stat size="l" id="op-balance" value={fmt(op.balance)} description={`${fmt(op.available)} available · 4 months of runway`}>Operating account, USDC</Stat>
+          </div>
+          <div className="lh-actions"><Button size="l" onPress={() => open({ kind: 'send' })}>Send</Button></div>
+          <section className="lh-section lh-stack" aria-labelledby="week-title">
+            <h2 className="text-subtitle-small" id="week-title">This week</h2>
+            <div className="lh-stat-row">
+              <Stat value={`+${fmt(month.moneyIn)}`}>In this week, USDC</Stat>
+              <Stat value={`−${fmt(month.moneyOut)}`}>Out this week, USDC</Stat>
+            </div>
+          </section>
+        </div>
+        <div className="lh-column">
+          <GridList id="needs" header="Needs you" onAction={(k) => { location.hash = k === 'tasks' ? '#/tasks' : '#/invoices'; }}>
+            <GridListItem id="tasks" description="12,500.00 USDC to Meridian Health">3 tasks waiting</GridListItem>
+            <GridListItem id="invoices" description="39,000.00 USDC across 12 invoices">3 invoices overdue</GridListItem>
+          </GridList>
+        </div>
       </div>
     </>
   );

@@ -59,7 +59,7 @@ export function SendDialog({ isOpen, onClose, from: fromId = 'operating', initia
     body = (
       <Form onSubmit={submit} validationBehavior="aria" validationErrors={errors}>
         <Dialog title="Send money" subtitle="USDC, arrives in about a minute"
-          footer={<ButtonGroup><Button slot="close" variant="outlined" tone="secondary" size="l">Cancel</Button><Button type="submit" size="l">Review</Button></ButtonGroup>}>
+          footer={<ButtonGroup><Button slot="close" variant="outlined" tone="secondary" size="m">Cancel</Button><Button type="submit" size="m">Review</Button></ButtonGroup>}>
           <TextField key={`to-${play}`} name="to" label="To" placeholder="Name, email or wallet address" autoFocus inputRef={toRef}
             value={draft.to} onChange={(v) => setDraft({ ...draft, to: v })} isInvalid={!!errors.to} errorMessage={errors.to} playError={!!errors.to && play > 0} autoComplete="off" />
           <NumberField key={`amount-${play}`} name="amount" label="Amount" placeholder="0.00" suffix="USDC" inputRef={amountRef}
@@ -74,14 +74,14 @@ export function SendDialog({ isOpen, onClose, from: fromId = 'operating', initia
   } else if (step === 'review') {
     body = (
       <Dialog title="Review payment"
-        footer={<ButtonGroup><Button variant="outlined" tone="secondary" size="l" onPress={() => go('form', 'back')} isDisabled={pending}>Back</Button><Button size="l" autoFocus onPress={confirm} isPending={pending} pendingLabel="Sending">{`Send ${fmt(draft.amount)}`}</Button></ButtonGroup>}>
+        footer={<ButtonGroup><Button variant="outlined" tone="secondary" size="m" onPress={() => go('form', 'back')} isDisabled={pending}>Back</Button><Button size="m" autoFocus onPress={confirm} isPending={pending} pendingLabel="Sending">{`Send ${fmt(draft.amount)}`}</Button></ButtonGroup>}>
         <div><p className="text-body-small lh-muted">You send</p><BigAmount value={fmt(draft.amount)} /></div>
         <DescriptionList items={[['To', draft.to], ['From', `${from.name} account`], ['Fee', '0.00 USDC'], ['Arrives', 'In about a minute'], draft.note && ['Note', draft.note]]} />
       </Dialog>
     );
   } else {
     body = (
-      <Dialog title="Payment sent" footer={<ButtonGroup><Button slot="close" size="l" autoFocus>Done</Button></ButtonGroup>}>
+      <Dialog title="Payment sent" footer={<ButtonGroup><Button slot="close" size="m" autoFocus>Done</Button></ButtonGroup>}>
         <div className="lh-result motion-feedback-result">
           <span className="lh-result-mark motion-enter-pop" aria-hidden="true"><Icon name="check-circle" size={24} /></span>
           <p className="text-body-large" data-motion-part="copy">{fmt(draft.amount)} USDC is on its way to <strong className="text-body-strong-large">{draft.to}</strong>.</p>
@@ -90,7 +90,7 @@ export function SendDialog({ isOpen, onClose, from: fromId = 'operating', initia
     );
   }
   return (
-    <Modal isOpen={isOpen} onOpenChange={(o) => !o && onClose()} isDismissable={step !== 'review' || !pending}>
+    <Modal width="m" isOpen={isOpen} onOpenChange={(o) => !o && onClose()} isDismissable={step !== 'review' || !pending}>
       <div key={step} className="motion-navigate-axis lh-step" data-motion-direction={dir === 'back' ? 'back' : undefined}>{body}</div>
     </Modal>
   );
@@ -127,7 +127,7 @@ export function AddMoneyDialog({ isOpen, onClose, initialStep = 'method', preset
   const net = NETWORKS[network];
   const available = state.accounts.find((a) => a.id === 'operating').available;
   const copy = () => { const done = () => toast(`${net.label} address copied`, 'success'); try { navigator.clipboard.writeText(net.address).then(done, done); } catch { done(); } };
-  const secondary = (label, onPress, extra = {}) => <Button variant="outlined" tone="secondary" size="l" onPress={onPress} {...extra}>{label}</Button>;
+  const secondary = (label, onPress, extra = {}) => <Button variant="outlined" tone="secondary" size="m" onPress={onPress} {...extra}>{label}</Button>;
 
   let body;
   if (step === 'method') {
@@ -135,7 +135,7 @@ export function AddMoneyDialog({ isOpen, onClose, initialStep = 'method', preset
     body = (
       <Form onSubmit={submit} validationBehavior="aria">
         <Dialog title="Add money" subtitle={`Available now: ${fmt(available)} USDC`}
-          footer={<ButtonGroup><Button slot="close" variant="outlined" tone="secondary" size="l">Cancel</Button><Button type="submit" size="l">Continue</Button></ButtonGroup>}>
+          footer={<ButtonGroup><Button slot="close" variant="outlined" tone="secondary" size="m">Cancel</Button><Button type="submit" size="m">Continue</Button></ButtonGroup>}>
           <SelectBoxGroup aria-label="How to add money" orientation="vertical" value={method} onChange={(v) => { setMethod(v); setErrors({}); }}
             isInvalid={!!errors.method} errorMessage={errors.method}
             options={[
@@ -161,8 +161,8 @@ export function AddMoneyDialog({ isOpen, onClose, initialStep = 'method', preset
       <Form onSubmit={submit} validationBehavior="aria">
         <Dialog title="Your sending wallet" isDismissible subtitle={blocked ? undefined : 'Tell us where the USDC will come from. We check the wallet before we show your address.'}
           footer={blocked
-            ? <ButtonGroup>{secondary('Use another wallet', () => { setBlocked(false); setWallet({ address: '', name: wallet.name }); setPlay((n) => n + 1); })}<Button size="l" onPress={bank}>Use a bank transfer</Button></ButtonGroup>
-            : <ButtonGroup>{secondary('Back', () => go('method', 'back'), { isDisabled: pending })}<Button type="submit" size="l" isPending={pending} pendingLabel="Checking the wallet">Continue</Button></ButtonGroup>}>
+            ? <ButtonGroup>{secondary('Use another wallet', () => { setBlocked(false); setWallet({ address: '', name: wallet.name }); setPlay((n) => n + 1); })}<Button size="m" onPress={bank}>Use a bank transfer</Button></ButtonGroup>
+            : <ButtonGroup>{secondary('Back', () => go('method', 'back'), { isDisabled: pending })}<Button type="submit" size="m" isPending={pending} pendingLabel="Checking the wallet">Continue</Button></ButtonGroup>}>
           <TextField key={`a-${play}`} label="Wallet address" placeholder="0x… or a Solana address" autoFocus inputRef={addrRef} autoComplete="off" inputClassName="text-code-medium"
             value={wallet.address} onChange={(v) => { setWallet({ ...wallet, address: v }); setBlocked(false); setErrors({}); }} isReadOnly={pending}
             isInvalid={!!errors.address} errorMessage={errors.address} playError={!!errors.address && play > 0} />
@@ -178,7 +178,7 @@ export function AddMoneyDialog({ isOpen, onClose, initialStep = 'method', preset
     body = (
       <Form onSubmit={submit} validationBehavior="aria">
         <Dialog title="Which network will your wallet send on?" isDismissible subtitle="Pick the network your wallet or exchange shows when you send USDC."
-          footer={<ButtonGroup>{secondary('Back', () => go('wallet', 'back'))}<Button type="submit" size="l">{other ? 'Use a bank transfer' : 'Show address'}</Button></ButtonGroup>}>
+          footer={<ButtonGroup>{secondary('Back', () => go('wallet', 'back'))}<Button type="submit" size="m">{other ? 'Use a bank transfer' : 'Show address'}</Button></ButtonGroup>}>
           <SelectBoxGroup aria-label="Network" orientation="vertical" value={network} onChange={(v) => { setNetwork(v); setConfirmed(false); setErrors({}); }}
             options={Object.entries(NETWORKS).map(([id, n]) => ({ id, label: n.label, description: n.description }))} />
           {other
@@ -200,21 +200,21 @@ export function AddMoneyDialog({ isOpen, onClose, initialStep = 'method', preset
   } else {
     body = unavailable ? (
       <Dialog title={`Your ${net.label} address`}
-        footer={<ButtonGroup><Button slot="close" variant="outlined" tone="secondary" size="l">Close</Button><Button size="l" onPress={() => setUnavailable(false)}>Try again</Button></ButtonGroup>}>
+        footer={<ButtonGroup><Button slot="close" variant="outlined" tone="secondary" size="m">Close</Button><Button size="m" onPress={() => setUnavailable(false)}>Try again</Button></ButtonGroup>}>
         <Banner tone="danger" title="We can’t show your address right now">Try again in a few minutes, or add money by bank transfer.</Banner>
       </Dialog>
     ) : (
       <Dialog title={`Your ${net.label} address`} subtitle="Copy the whole address and paste it into your wallet."
-        footer={<ButtonGroup>{secondary('Change network', () => go('network', 'back'))}<Button slot="close" size="l">Done</Button></ButtonGroup>}>
+        footer={<ButtonGroup>{secondary('Change network', () => go('network', 'back'))}<Button slot="close" size="m">Done</Button></ButtonGroup>}>
         <TextArea label={`${net.label} deposit address`} value={net.address} isReadOnly rows={2} inputClassName="text-code-medium lh-break" />
-        <Button variant="outlined" tone="secondary" size="m" onPress={copy} leading={<Icon name="copy" size={20} />}>Copy address</Button>
+        <div><Button variant="outlined" tone="secondary" size="m" onPress={copy} leading={<Icon name="copy" size={20} />}>Copy address</Button></div>
         <DescriptionList items={[['Network', net.label], ['Token', 'USDC only'], ['Minimum', '5.00 USDC'], ['Arrives', 'Within an hour of sending']]} />
         <Banner tone="warning" title={`Send only USDC on ${net.label}`}>USDC sent on another network, or any other token, usually can’t be recovered.</Banner>
       </Dialog>
     );
   }
   return (
-    <Modal isOpen={isOpen} onOpenChange={(o) => !o && onClose()} isDismissable={!pending}>
+    <Modal width="m" isOpen={isOpen} onOpenChange={(o) => !o && onClose()} isDismissable={!pending}>
       <div key={step} className="motion-navigate-axis lh-step" data-motion-direction={dir === 'back' ? 'back' : undefined}>{body}</div>
     </Modal>
   );
@@ -240,10 +240,10 @@ export function ExpenseDialog({ isOpen, onClose }) {
     toast('Expense submitted for review', 'success');
   };
   return (
-    <Modal isOpen={isOpen} onOpenChange={(o) => !o && onClose()}>
+    <Modal width="m" isOpen={isOpen} onOpenChange={(o) => !o && onClose()}>
       <Form onSubmit={submit} validationBehavior="aria">
         <Dialog title="Submit an expense" subtitle="Get paid back for something you bought for Firefly"
-          footer={<ButtonGroup><Button slot="close" variant="outlined" tone="secondary" size="l">Cancel</Button><Button type="submit" size="l">Submit</Button></ButtonGroup>}>
+          footer={<ButtonGroup><Button slot="close" variant="outlined" tone="secondary" size="m">Cancel</Button><Button type="submit" size="m">Submit</Button></ButtonGroup>}>
           <TextField key={`m-${play}`} label="Merchant" placeholder="For example, Uber" autoFocus inputRef={mRef} value={v.merchant} onChange={(x) => setV({ ...v, merchant: x })}
             isInvalid={!!errors.merchant} errorMessage={errors.merchant} playError={!!errors.merchant && play > 0} />
           <NumberField key={`a-${play}`} label="Amount" placeholder="0.00" suffix="USDC" inputRef={aRef} value={v.amount} onChange={(x) => setV({ ...v, amount: x })}

@@ -5,10 +5,11 @@ import { TextField, NumberField, Select } from '../serenity/Fields.jsx';
 import { Dialog, Modal, Popover, Menu, MenuItem, MenuSection, toast } from '../serenity/Overlays.jsx';
 import { DescriptionList, EmptyState } from '../serenity/Content.jsx';
 import { Meter, Banner } from '../serenity/Status.jsx';
-import { Header, Table, Tone, ToggleButtonGroup, Switch, PaymentCard, SwatchPicker, Pagination, H2 } from '../serenity/Data.jsx';
+import { Header, Table, Tone, SegmentedControl, TabNav, TabPanelOf, Switch, PaymentCard, SwatchPicker, Pagination, H2 } from '../serenity/Data.jsx';
 import { GridList, GridListItem } from '../serenity/GridList.jsx';
 import { Icon } from '../icons.jsx';
 import { useStore } from '../data.js';
+import { useWide } from '../hooks.js';
 import { CARD_DESIGNS } from '../seed.js';
 import { fmt, signed } from '../format.js';
 
@@ -30,12 +31,6 @@ const ACCOUNTS = [{ id: 'Card float ••6034', label: 'Card float ••6034' 
 const HOLDERS = [{ id: 'Alan Rutledge', label: 'Alan Rutledge' }, { id: 'Dawid', label: 'Dawid' }, { id: 'Kristin Watson', label: 'Kristin Watson' }, { id: 'Sofia Lindström', label: 'Sofia Lindström' }];
 const limitText = (c) => `${fmt(c.limit)} USDC ${(LIMIT_TYPES.find((l) => l.id === (c.period || 'Monthly')) || LIMIT_TYPES[1]).phrase}`;
 
-function useWide() {
-  const q = '(min-width: 1024px)';
-  const [m, setM] = useState(() => window.matchMedia(q).matches);
-  useEffect(() => { const mq = window.matchMedia(q); const on = () => setM(mq.matches); mq.addEventListener('change', on); return () => mq.removeEventListener('change', on); }, []);
-  return m;
-}
 
 // A preset may open a state of the page once: the Cancel card Dialog, or a Toast that a previous step left (1.0.b, 1.1.c).
 // It is used up on first read, so moving around the page afterwards starts clean.
@@ -54,7 +49,7 @@ export function Cards({ parts = [], preset, open }) {
   if (id && sub === 'edit') return <EditCard id={id} />;
   if (id && sub === 'ready') return <CardReady id={id} />;
   if (id) return <CardDetail id={id} tab={sub === 'transactions' ? 'transactions' : 'overview'} preset={p} open={open} />;
-  return <CardList />;
+  return <CardList preset={p} />;
 }
 
 const iconButton = (label, icon, props = {}) => <ButtonIcon size="s" isSquare={false} aria-label={label} {...props}><Icon name={icon} size={16} /></ButtonIcon>;
@@ -71,15 +66,16 @@ function exportCsv(cards) {
 }
 
 // 1.0 Default · 1.0.b Card cancelled
-function CardList() {
+function CardList({ preset = {} }) {
   const { state } = useStore();
+  const [load, setLoad] = useState(preset.list || 'ready');
   const wide = useWide();
   const [view, setView] = useState('manage');
   const [searching, setSearching] = useState(false);
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState('all');
   const [selected, setSelected] = useState(new Set());
-  const listed = state.cards.filter((c) => c.listed !== false);
+  const listed = load === 'empty' ? [] : state.cards.filter((c) => c.listed !== false);
   const cards = listed.filter((c) => (status === 'all' || c.status === status) && (!query.trim() || `${c.name} ${c.holder} ${c.last4}`.toLowerCase().includes(query.trim().toLowerCase())));
   const chosen = selected === 'all' ? cards : cards.filter((c) => selected.has(c.id));
   const toExport = chosen.length ? chosen : cards;
@@ -123,7 +119,7 @@ function CardList() {
   return (
     <>
       <Header inline title="Cards" actions={actions}
-        toggles={<ToggleButtonGroup label="View" items={[{ id: 'manage', label: 'Manage' }, { id: 'subs', label: 'Subscriptions' }]} value={view} onChange={setView} />} />
+        toggles={<SegmentedControl label="View" items={[{ id: 'manage', label: 'Manage' }, { id: 'subs', label: 'Subscriptions' }]} value={view} onChange={setView} />} />
       {searching && (
         <div className="lh-section lh-search-row">
           <SearchField aria-label="Search cards" value={query} onChange={setQuery} onEscape={() => setSearching(false)} autoFocus className="srn-field">
@@ -135,7 +131,11 @@ function CardList() {
         </div>
       )}
       <div className="lh-section">
-        {view === 'subs'
+        {load === 'error'
+          ? <EmptyState size="m" headingLevel={2} icon="cloud-off" title="We couldn’t load cards" description="Check your connection and try again." action={<Button size="s" variant="outlined" tone="secondary" onPress={() => setLoad('ready')}>Try again</Button>} />
+          : load === 'empty' && view === 'manage'
+          ? <EmptyState size="l" headingLevel={2} icon="credit-card" title="No cards yet" description="Add your first card to see it here." action={<Button size="s" variant="outlined" tone="secondary" onPress={() => go('#/cards/new')}>Add card</Button>} />
+          : view === 'subs'
           ? <EmptyState size="m" headingLevel={2} icon="credit-card" title="No subscriptions yet" description="Recurring payments on your cards (AWS, Figma, Slack) will show up here, grouped by merchant." />
           : wide
             ? (
@@ -170,7 +170,7 @@ function CardDetail({ id, tab, preset, open }) {
   const status = c.frozen ? 'Frozen' : c.status;
   const freeze = () => dispatch({ type: 'toggle-freeze', id });
   const copyAddress = () => { try { navigator.clipboard.writeText('21 Duxton Hill, #04-02, Singapore 089600'); } catch { /* */ } toast('Address copied', 'success'); };
-  const toggles = <ToggleButtonGroup label="Card view" items={[{ id: 'overview', label: 'Overview' }, { id: 'transactions', label: 'Transactions' }]} value={tab} onChange={(v) => go(`#/cards/${id}${v === 'transactions' ? '/transactions' : ''}`)} />;
+  const toggles = <TabNav name="card" label="Card sections" items={[{ id: 'overview', label: 'Overview' }, { id: 'transactions', label: 'Transactions' }]} value={tab} onChange={(v) => v !== tab && go(`#/cards/${id}${v === 'transactions' ? '/transactions' : ''}`)} />;
   const more = (
     <MenuTrigger>
       {iconButton('More', 'more')}
@@ -200,9 +200,9 @@ function CardDetail({ id, tab, preset, open }) {
     <Modal isOpen={cancel} onOpenChange={setCancel}>
       <Dialog className="srn-dialog--confirm" title="Cancel this card?" subtitle={`${c.name} (••${c.last4}) stops working right away and its subscriptions will fail. You can’t undo this.`}
         footer={(
-          <div className="srn-button-stack">
+          <div className="srn-button-row">
+            <Button slot="close" size="l" variant="outlined" tone="secondary">Keep card</Button>
             <Button size="l" tone="danger" onPress={() => { setCancel(false); dispatch({ type: 'card-cancel', id }); toast('Card cancelled', 'neutral', { icon: 'notifications', description: `${c.name} ••${c.last4}`, quiet: true }); go('#/cards'); }}>Cancel card</Button>
-            <Button slot="close" size="l" variant="solid" tone="secondary">Keep card</Button>
           </div>
         )} />
     </Modal>
@@ -216,7 +216,7 @@ function CardDetail({ id, tab, preset, open }) {
     return (
       <>
         {header}
-        <div className="lh-section lh-stack lh-card-tx">
+        <TabPanelOf name="card"><div className="lh-section lh-stack lh-card-tx">
           {meter}
           {wide
             ? <Table label={`${c.name} transactions`} columns={[{ label: 'Merchant' }, { label: 'Type' }, { label: 'Date' }, { label: 'Amount' }, { label: 'Status' }]}
@@ -226,7 +226,7 @@ function CardDetail({ id, tab, preset, open }) {
                 {txs.filter((t) => t.group === g).map((t) => <GridListItem key={t.id} id={t.id} description={desc(t)} value={`${signed(t.amount)} USDC`}>{t.merchant}</GridListItem>)}
               </GridList>
             ))}
-        </div>
+        </div></TabPanelOf>
         {cancelDialog}
       </>
     );
@@ -234,7 +234,7 @@ function CardDetail({ id, tab, preset, open }) {
   return (
     <>
       {header}
-      <div className="lh-section lh-card-detail">
+      <TabPanelOf name="card"><div className="lh-section lh-card-detail">
         <div className="lh-card-detail-main">
           <PaymentCard name={c.name} last4={c.last4} design={c.design} format={c.type} frozen={c.frozen} shown={shown} />
           {c.frozen && <Banner tone="info" title={`Frozen ${c.frozenAt || 'today'} by Dawid`}>New payments are declined and subscriptions on this card will fail. Unfreeze to use it again.</Banner>}
@@ -256,7 +256,7 @@ function CardDetail({ id, tab, preset, open }) {
           </section>
           <div className="lh-card-cancel"><Button size="l" variant="ghost" tone="danger" onPress={() => setCancel(true)}>Cancel this card</Button></div>
         </div>
-      </div>
+      </div></TabPanelOf>
       {cancelDialog}
     </>
   );
@@ -316,8 +316,8 @@ function NewCard() {
         <div className="lh-card-visual"><PaymentCard name={v.name || 'New card'} last4="4417" design={v.design} format={v.format} /></div>
         <Select label="Cardholder" size="l" items={HOLDERS} selectedKey={v.holder} onSelectionChange={(x) => setV({ ...v, holder: x })} />
         <TextField label="Card nickname" size="l" value={v.name} onChange={(x) => { setV({ ...v, name: x }); setErr(''); }} isInvalid={!!err} errorMessage={err} />
-        <div className="srn-field"><span className="text-label-medium" id="type-label">Type</span><ToggleButtonGroup label="Type" items={[{ id: 'credit', label: 'Credit' }, { id: 'debit', label: 'Debit' }]} value={v.kind} onChange={(x) => setV({ ...v, kind: x })} /></div>
-        <div className="srn-field"><span className="text-label-medium">Format</span><ToggleButtonGroup label="Format" items={['Virtual', 'Physical']} value={v.format} onChange={(x) => setV({ ...v, format: x })} /></div>
+        <div className="srn-field"><span className="text-label-medium" id="type-label">Type</span><SegmentedControl label="Type" items={[{ id: 'credit', label: 'Credit' }, { id: 'debit', label: 'Debit' }]} value={v.kind} onChange={(x) => setV({ ...v, kind: x })} /></div>
+        <div className="srn-field"><span className="text-label-medium">Format</span><SegmentedControl label="Format" items={['Virtual', 'Physical']} value={v.format} onChange={(x) => setV({ ...v, format: x })} /></div>
         <SwatchPicker label="Design" designs={CARD_DESIGNS} value={v.design} onChange={(x) => setV({ ...v, design: x })} />
         <Select label="Limit type" size="l" items={LIMIT_TYPES} selectedKey={v.period} onSelectionChange={(x) => setV({ ...v, period: x })} description="Per transaction, monthly, total or single use" />
         <NumberField label="Amount (USDC)" size="l" value={v.limit} onChange={(x) => setV({ ...v, limit: x })} formatOptions={{ minimumFractionDigits: 2 }} minValue={0}

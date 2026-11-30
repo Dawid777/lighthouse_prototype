@@ -91,7 +91,14 @@ export function reducer(state, action) {
       return { ...state, customers: [...state.customers, { ...action.customer, id: id('cu') }] };
     case 'task-resolve': {
       const t = state.tasks.find((x) => x.id === action.id);
-      return { ...state, tasks: state.tasks.filter((x) => x.id !== action.id), completedTasks: [{ id: id('d'), title: t.title, result: action.result, date: 'Today', amount: t.amount, status: action.status, tone: action.tone }, ...state.completedTasks] };
+      return { ...state, tasks: state.tasks.filter((x) => x.id !== action.id), completedTasks: [{ id: id('d'), task: t, at: state.tasks.indexOf(t), title: t.title, result: action.result, date: 'Today', amount: t.amount, status: action.status, tone: action.tone }, ...state.completedTasks] };
+    }
+    case 'task-undo': {
+      // Undo in the Toast (Figma Tasks 1.0.b Approved, 1.0.e Declined): the task goes back to its place in the open list.
+      const d = state.completedTasks.find((x) => x.task && x.task.id === action.id);
+      if (!d) return state;
+      const tasks = [...state.tasks]; tasks.splice(Math.min(d.at, tasks.length), 0, d.task);
+      return { ...state, tasks, completedTasks: state.completedTasks.filter((x) => x !== d) };
     }
     case 'tasks-clear':
       return { ...state, tasks: [] };

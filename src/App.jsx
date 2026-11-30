@@ -16,7 +16,7 @@ import { Transactions, TransferDialog } from './screens/Transactions.jsx';
 import { Payments, MoneyMovement, MoveMoney } from './screens/Payments.jsx';
 import { Invoices } from './screens/Invoices.jsx';
 import { Tasks, Settings } from './screens/Tasks.jsx';
-import { Console } from './screens/Console.jsx';
+import { Console, consoleShell } from './screens/Console.jsx';
 import { StoreContext, initialState, reducer } from './data.js';
 import { fmt, signed } from './format.js';
 
@@ -52,6 +52,7 @@ export const SCREENS = {
   'verify-failed': { route: 'verify', step: 'failed' },
   // Home and its flows
   home: { route: 'home' },
+  'home-simple': { route: 'home', preset: { simple: true } },
   'home-after-actions': { route: 'home', seed: [{ type: 'send', from: 'operating', to: 'Maya Chen', value: 420, note: 'Design review' }, { type: 'expense', merchant: 'Uber', value: 32.4, category: 'Travel', note: '' }] },
   'home-rail': { route: 'home', rail: true },
   'send-form': { route: 'home', overlay: { kind: 'send' } },
@@ -75,6 +76,8 @@ export const SCREENS = {
   // Tasks 63:5057, Settings 66:5057)
   // Cards (Figma 25:7122): every frame has its preset.
   cards: { route: 'cards' },
+  'cards-empty': { route: 'cards', preset: { list: 'empty' } },
+  'cards-error': { route: 'cards', preset: { list: 'error' } },
   'cards-cancelled': { route: 'cards', seed: [{ type: 'card-cancel', id: 'c4' }], preset: { toast: ['Card cancelled', 'neutral', { icon: 'notifications', description: 'AWS billing ••0330', quiet: true }] } },
   'card-detail': { route: 'cards', step: 'c4' },
   'card-frozen': { route: 'cards', step: 'c4', seed: [{ type: 'toggle-freeze', id: 'c4' }] },
@@ -85,11 +88,19 @@ export const SCREENS = {
   'card-ready': { route: 'cards', step: 'cnew/ready', seed: [{ type: 'card-create', card: { id: 'cnew', name: 'Alan’s virtual card', last4: '4417', type: 'Virtual', kind: 'credit', holder: 'Alan Rutledge', balance: 2000, spent: 0, limit: 2000, period: 'Monthly', status: 'Active', account: 'Card float ••6034', created: 'Today', design: 'aurora' } }] },
   'card-transactions': { route: 'cards', step: 'c4/transactions' },
   transactions: { route: 'transactions' },
+  'transactions-card-payments': { route: 'transactions', preset: { type: 'Card payment' } },
+  'transactions-empty': { route: 'transactions', preset: { state: 'empty' } },
+  'transactions-error': { route: 'transactions', preset: { state: 'error' } },
   'transaction-detail': { route: 'transactions', step: 't3' },
   'send-money': { route: 'transactions', step: 'send' },
   transfer: { route: 'transactions', overlay: { kind: 'transfer' } },
   'transfer-review': { route: 'transactions', overlay: { kind: 'transfer', step: 'review' } },
   payments: { route: 'payments' },
+  'payments-approval': { route: 'payments', preset: { view: 'approval' } },
+  'payments-scheduled': { route: 'payments', preset: { view: 'scheduled' } },
+  'payments-paid': { route: 'payments', preset: { view: 'paid' } },
+  'payments-caught-up': { route: 'payments', preset: { state: 'empty' } },
+  'payments-error': { route: 'payments', preset: { state: 'error' } },
   'money-movement': { route: 'money-movement' },
   'money-spent': { route: 'money-movement', step: 'spent' },
   'move-money': { route: 'move-money' },
@@ -111,6 +122,7 @@ export const SCREENS = {
   map: { route: 'map' },
   // Internal consoles (Figma: Compliance 471:7471, Support 474:7471)
   'console-compliance': { route: 'console', step: 'compliance' },
+  'console-my-cases': { route: 'console', step: 'compliance/mine' },
   'console-screening': { route: 'console', step: 'compliance/SCR-2291' },
   'console-screening-false-positive': { route: 'console', step: 'compliance/SCR-2291', preset: { outcome: 'False positive' } },
   'console-screening-justify': { route: 'console', step: 'compliance/SCR-2291', preset: { justify: true } },
@@ -125,24 +137,38 @@ export const SCREENS = {
   'console-support-empty': { route: 'console', step: 'support', preset: { queue: 'empty' } },
   'console-support-error': { route: 'console', step: 'support', preset: { queue: 'error' } },
   'console-contact': { route: 'console', step: 'support/CT-10482' },
+  'console-escalate': { route: 'console', step: 'support/CT-10482', preset: { dialog: 'escalate' } },
+  'console-resolve': { route: 'console', step: 'support/CT-10482', preset: { dialog: 'resolve' } },
+  'console-data-request': { route: 'console', step: 'support/CT-10482', preset: { dialog: 'data' } },
   'console-contact-unconfirmed': { route: 'console', step: 'support/CT-10490' },
   'console-support-customer': { route: 'console', step: 'support/customer' },
+  'console-dispute': { route: 'console', step: 'support/customer', preset: { dispute: 'start' } },
+  'console-dispute-not-available': { route: 'console', step: 'support/customer', preset: { dispute: 'na' } },
   'console-money-case': { route: 'console', step: 'support/MC-0213' },
+  'console-correction-request': { route: 'console', step: 'support/MC-0213', preset: { correction: true } },
   'console-correction': { route: 'console', step: 'support/correction' },
   'console-app-help': { route: 'console', step: 'support/app/help' },
+  'console-app-help-not-sent': { route: 'console', step: 'support/app/help', preset: { failed: true } },
   'console-app-contact': { route: 'console', step: 'support/app/contact' },
   'console-app-contact-waiting': { route: 'console', step: 'support/app/contact', preset: { contact: 'waiting' } },
+  'console-app-contact-late': { route: 'console', step: 'support/app/contact', preset: { contact: 'late' } },
+  'console-app-contact-resolved': { route: 'console', step: 'support/app/contact', preset: { contact: 'resolved' } },
   'console-app-contact-complaint': { route: 'console', step: 'support/app/contact', preset: { contact: 'complaint' } },
   'console-app-signin': { route: 'console', step: 'support/app/signin' },
   'console-app-signin-contact': { route: 'console', step: 'support/app/signin', preset: { signin: 'contact' } },
+  'console-app-signin-forgot': { route: 'console', step: 'support/app/signin', preset: { signin: 'forgot' } },
+  'console-app-signin-sent': { route: 'console', step: 'support/app/signin', preset: { signin: 'ack' } },
   'console-app-signin-confirm': { route: 'console', step: 'support/app/signin', preset: { signin: 'confirm' } },
+  'console-app-recovery-complete': { route: 'console', step: 'support/app/signin', preset: { signin: 'done' } },
+  'console-app-recovery-not-confirmed': { route: 'console', step: 'support/app/signin', preset: { signin: 'failed' } },
+  'console-app-recovery-expired': { route: 'console', step: 'support/app/signin', preset: { signin: 'expired' } },
   'console-app-dispute': { route: 'console', step: 'support/app/dispute' },
   'console-app-data': { route: 'console', step: 'support/app/data' },
   'console-app-deposit': { route: 'console', step: 'support/app/deposit' },
 };
-const FOCUS_ROUTES = { signup: 'Create account', verify: 'Verify your identity', map: 'Prototype map', console: 'Lighthouse consoles' };
+const FOCUS_ROUTES = { signup: 'Create account', verify: 'Verify your identity', map: 'Prototype map' };
 
-const ROUTES = { ...Object.fromEntries(NAV.map((n) => [n.id, n.label])), settings: 'Settings', 'money-movement': 'Money movement', 'move-money': 'Move money' };
+const ROUTES = { ...Object.fromEntries(NAV.map((n) => [n.id, n.label])), settings: 'Settings', 'money-movement': 'Money movement', 'move-money': 'Move money', console: 'Lighthouse consoles' };
 const hashParts = () => (location.hash.replace(/^#\/?/, '').split('?')[0] || 'signup').split('/');
 const routeFromHash = () => hashParts()[0];
 const stepFromHash = () => hashParts()[1];
@@ -240,21 +266,28 @@ export function App({ initial, initialTheme }) {
       { id: 'go-move', label: 'Move money', run: () => { location.hash = '#/move-money'; } },
       { id: 'go-customers', label: 'Customers', run: () => { location.hash = '#/invoices/customers'; } },
       { id: 'go-settings', label: 'Settings', run: () => { location.hash = '#/settings'; } },
+      { id: 'go-preferences', label: 'Preferences', run: () => { location.hash = '#/settings/preferences'; } },
+      { id: 'go-privacy', label: 'Privacy and data', run: () => { location.hash = '#/settings/privacy'; } },
     ] },
     { name: 'Transactions', items: state.transactions.map((t) => ({ id: `tx-${t.id}`, label: t.name, meta: signed(t.amount), run: () => open({ kind: 'detail', key: `tx:${t.id}` }) })) },
     { name: 'Cards', items: state.cards.map((c) => ({ id: `card-${c.id}`, label: `${c.name} ••${c.last4}`, meta: fmt(c.balance), run: () => open({ kind: 'detail', key: `card:${c.id}` }) })) },
     { name: 'Accounts', items: state.accounts.map((a) => ({ id: `acc-${a.id}`, label: a.name, meta: fmt(a.balance), run: () => open({ kind: 'detail', key: `acc:${a.id}` }) })) },
   ];
 
-  // The Account Menu: the person's name as the section title, Settings, Help, the theme (Light, Dark, System) and Log out.
+  // The Account Menu (Figma Settings 1.0.e Account menu): the company and role as the section title, Settings, Preferences,
+  // Privacy and data, Help and Log out. The prototype adds the Prototype map and the theme (Light, Dark, System).
   const accountMenu = (
     <Menu aria-label="Account" onAction={(k) => {
       if (k === 'settings') location.hash = '#/settings';
+      else if (k === 'preferences') location.hash = '#/settings/preferences';
+      else if (k === 'privacy') location.hash = '#/settings/privacy';
       else if (k === 'help') toast('Help center opens here in the product.');
       else if (k === 'logout') { toast('Logged out'); location.hash = '#/signup'; }
     }}>
-      <MenuSection title={<><span className="text-body-strong-medium">Dawid</span><span className="text-caption-small srn-menu-caption">Firefly LLC · Admin</span></>}>
+      <MenuSection title={<span className="text-caption-strong-small">Firefly LLC · Admin</span>}>
         <MenuItem id="settings">Settings</MenuItem>
+        <MenuItem id="preferences">Preferences</MenuItem>
+        <MenuItem id="privacy">Privacy and data</MenuItem>
         <MenuItem id="help">Help</MenuItem>
         <MenuItem id="map" href="#/map">Prototype map</MenuItem>
       </MenuSection>
@@ -270,10 +303,16 @@ export function App({ initial, initialTheme }) {
   );
   const notifications = <EmptyState size="s" icon="inbox" title="You're all caught up" description="New activity will show up here." />;
 
-  const sidebarProps = { route, onSearch: () => open({ kind: 'search' }), isSearchOpen: overlay?.kind === 'search' };
+  // The internal consoles draw the same shell with their own Sidebar; the customer-app screens they hand off to keep
+  // the app's Sidebar with no item current.
+  const shell = route === 'console' ? consoleShell(rest) : null;
+  const consoleProps = route !== 'console' ? {} : shell ? { nav: shell.nav, brand: shell.brand, homeHref: shell.homeHref, currentHref: shell.currentHref } : { currentHref: '#/none' };
+  const sidebarProps = { route, onSearch: () => open({ kind: 'search' }), isSearchOpen: overlay?.kind === 'search', ...consoleProps };
 
   // Full-focus routes (SR-150): Sign up, Identity verification and the prototype map draw no Sidebar and no TopBar.
-  if (FOCUS_ROUTES[route]) {
+  // The customer's sign-in and recovery screens (Support console 3.0–3.2) are full-focus pages too.
+  const isSignIn = route === 'console' && rest[1] === 'app' && rest[2] === 'signin';
+  if (FOCUS_ROUTES[route] || isSignIn) {
     const flowPreset = preset && preset.route === route ? preset.preset || {} : {};
     return (
       <StoreContext.Provider value={{ state, dispatch }}>
@@ -281,8 +320,8 @@ export function App({ initial, initialTheme }) {
         {route === 'signup' && <SignUp step={step || 'start'} preset={flowPreset} go={goSignup} />}
         {route === 'verify' && <Verify step={step || 'start'} preset={flowPreset} go={goVerify} account={<AccountTrigger placement="bottom end">{accountMenu}</AccountTrigger>} />}
         {route === 'map' && <PrototypeMap screens={SCREENS} />}
-        {route === 'console' && <Console parts={rest} preset={flowPreset} />}
-        {route !== 'console' && <Toasts />}
+        {isSignIn && <Console parts={rest} preset={flowPreset} />}
+        <Toasts />
       </StoreContext.Provider>
     );
   }
@@ -305,15 +344,16 @@ export function App({ initial, initialTheme }) {
         <main id="main" ref={mainRef} tabIndex={-1} className="lh-main">
           <div className="lh-pane">
             <div key={`${route}/${rest.join('/')}`} className="lh-page motion-navigate-fade">
-              {route === 'home' ? <Home open={open} />
+              {route === 'home' ? <Home open={open} preset={preset && preset.route === 'home' ? preset.preset : undefined} />
                 : route === 'cards' ? <Cards parts={rest} preset={preset && preset.route === 'cards' ? preset.preset : undefined} open={open} />
-                : route === 'transactions' ? <Transactions parts={rest} open={open} />
-                : route === 'payments' ? <Payments />
+                : route === 'transactions' ? <Transactions parts={rest} open={open} preset={preset && preset.route === 'transactions' ? preset.preset : undefined} />
+                : route === 'payments' ? <Payments preset={preset && preset.route === 'payments' ? preset.preset : undefined} />
                 : route === 'money-movement' ? <MoneyMovement parts={rest} />
                 : route === 'move-money' ? <MoveMoney open={open} />
                 : route === 'invoices' ? <Invoices parts={rest} />
                 : route === 'tasks' ? <Tasks parts={rest} />
                 : route === 'settings' ? <Settings parts={rest} theme={theme} onTheme={chooseTheme} />
+                : route === 'console' ? <Console parts={rest} preset={preset && preset.route === 'console' ? preset.preset || {} : {}} />
                 : <Placeholder title={ROUTES[route] || 'Not found'} />}
             </div>
           </div>
