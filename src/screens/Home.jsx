@@ -31,7 +31,7 @@ export function Home({ open, preset: initial }) {
             <Button size="l" variant="outlined" tone="secondary" onPress={() => open({ kind: 'add-money' })}>Add money</Button>
           </div>
           <div className="lh-section">
-            <Chart id="balance" label="Balance" value={`${compactK(op.balance)} USDC`} description="Last 30 days, +10.8%">
+            <Chart id="balance" label="Balance" value={`${compactK(op.balance)} USDC`} description="Last 30 days, +4.5%">
               <LinePlot series={state.balanceSeries} min={320000} max={360000} format={(v, full) => (full ? `${compactK(v)} USDC` : `${v / 1000}K`)}
                 ariaLabel={`Balance over the last 30 days, from ${compactK(state.balanceSeries[0].value)} to ${compactK(state.balanceSeries.at(-1).value)} USDC`} />
             </Chart>
