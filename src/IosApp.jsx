@@ -84,6 +84,7 @@ export function IosApp({ initial, initialTheme }) {
       setOverlay((o) => (FOCUS_ROUTES[p[0]] ? null : o));
       requestAnimationFrame(() => document.getElementById('main')?.focus({ preventScroll: true }));
       window.scrollTo(0, 0);
+      document.getElementById('root')?.scrollTo?.(0, 0);
     };
     window.addEventListener('hashchange', onHash);
     return () => window.removeEventListener('hashchange', onHash);

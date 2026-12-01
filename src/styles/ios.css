@@ -15,6 +15,9 @@ html[data-platform="ios"] body { background: var(--color-surface-default); overf
    screen at 390 inside the device frame; scrolling still works by touch, trackpad and wheel. */
 html[data-platform="ios"], html[data-platform="ios"] .srn-modal, html[data-platform="ios"] .srn-popover { scrollbar-width: none; }
 html[data-platform="ios"]::-webkit-scrollbar, html[data-platform="ios"] .srn-modal::-webkit-scrollbar { display: none; }
+html.is-framed, html.is-framed body { height: 100%; overflow: hidden; }
+html.is-framed #root { height: 100%; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+html.is-framed #root::-webkit-scrollbar { display: none; width: 0; height: 0; }
 
 .ios-app { min-height: 100dvh; background: var(--color-surface-default); color: var(--color-text-primary); }
 
@@ -173,6 +176,7 @@ html[data-platform="ios"] .srn-toast-region { top: calc(var(--ios-status) + var(
 .ios-device-note { max-width: 320px; display: flex; flex-direction: column; gap: var(--gap-16); }
 .ios-device-note h1, .ios-device-note p { margin: 0; }
 .ios-device-links { display: flex; flex-direction: column; gap: var(--gap-8); margin: 0; padding: 0; list-style: none; }
-.ios-device { flex: none; padding: 12px; border-radius: 67px; background: #0b0b0c; box-shadow: 0 0 0 2px #2a2a2d, 0 30px 60px -20px rgb(0 0 0 / 0.45); }
+.ios-device-holder { flex: none; position: relative; }
+.ios-device { position: absolute; top: 0; left: 0; width: 414px; height: 868px; box-sizing: border-box; transform-origin: top left; padding: 12px; border-radius: 67px; background: #0b0b0c; box-shadow: 0 0 0 2px #2a2a2d, 0 30px 60px -20px rgb(0 0 0 / 0.45); }
 .ios-device iframe { display: block; width: 390px; height: 844px; border: 0; border-radius: 55px; background: var(--color-surface-default); }
 @media (max-width: 900px) { .ios-device-note { display: none; } }

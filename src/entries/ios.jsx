@@ -18,6 +18,9 @@ const theme = params.get('theme');
 if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme;
 const framed = window.self !== window.top;
 const bare = framed || params.has('bare') || window.matchMedia('(max-width: 599px)').matches;
+// Inside the device frame the app scrolls in #root rather than the document, so every browser (Safari included) can hide
+// the scrollbar and the screen keeps its 390 width; on a real iPhone the document scrolls as usual.
+if (framed) document.documentElement.classList.add('is-framed');
 
 function DevicePage() {
   const inner = new URLSearchParams(location.search); inner.set('bare', '1');
@@ -35,8 +38,12 @@ function DevicePage() {
           <li><Link href="/">Lighthouse web app</Link></li>
         </ul>
       </div>
-      <div className="ios-device" style={{ zoom }}>
-        <iframe name="ios-app" title="Lighthouse iOS app" src={src} />
+      {/* Scaled with a transform, not CSS zoom: Safari zooms the frame but not the page inside the iframe, which left the
+          app smaller than the screen opening. The holder takes the scaled size so the layout around it stays right. */}
+      <div className="ios-device-holder" style={{ width: 414 * zoom, height: 868 * zoom }}>
+        <div className="ios-device" style={{ transform: `scale(${zoom})` }}>
+          <iframe name="ios-app" title="Lighthouse iOS app" src={src} />
+        </div>
       </div>
     </main>
   );
