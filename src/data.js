@@ -18,8 +18,9 @@ export const initialState = {
   settings: { first: 'Andrew', last: 'Hale', email: 'andrew.hale@firefly.co', title: 'CEO', phone: '+56 4524 6553 45', country: null, city: null, language: 'English', timeZone: null, newsletter: true, analytics: true, marketing: false },
   month: { label: 'October 2026', moneyIn: 14067.2, moneyOut: 89003.37 },
   balanceSeries: [
-    { label: 'Oct 6', value: 344000 }, { label: 'Oct 11', value: 351000 }, { label: 'Oct 16', value: 348000 },
-    { label: 'Oct 21', value: 356000 }, { label: 'Oct 26', value: 353000 }, { label: 'Oct 31', value: 359000 },
+    // ends at the Operating balance (345,730.65), as the Figma line since Dec 1, 2026; +4.5% over the 30 days
+    { label: 'Oct 6', value: 330730.65 }, { label: 'Oct 11', value: 337730.65 }, { label: 'Oct 16', value: 334730.65 },
+    { label: 'Oct 21', value: 342730.65 }, { label: 'Oct 26', value: 339730.65 }, { label: 'Oct 31', value: 345730.65 },
   ],
   spending: [
     { name: 'Payroll', pct: 46, color: 'var(--color-chart-categorical-1-default)' },
