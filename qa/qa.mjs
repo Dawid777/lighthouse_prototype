@@ -5,6 +5,8 @@
 //   SCREENS=home,send-form picks the screens (default: every id of SCREENS in src/App.jsx)
 //   APP=compliance or APP=support checks that console's prototype (/compliance/, /support/) and its screens in
 //   src/ConsoleApp.jsx; screenshot names start with the app
+//   APP=ios checks the iOS app prototype (/ios/) at 390 only: the web app's screens (less those the iPhone has not) and the
+//   iOS screens of IOS_EXTRA in src/IosApp.jsx
 //   CHROME=/path/to/chrome uses an installed Chrome when Playwright's own Chromium is not installed
 import { chromium } from 'playwright';
 import { AxeBuilder } from '@axe-core/playwright';
@@ -13,7 +15,16 @@ import { join, extname } from 'node:path';
 
 const APP = process.env.APP || '';
 let ids; let block;
-if (APP) {
+const between = (src, start, end) => { const from = src.indexOf(start); return src.slice(from, src.indexOf(end, from)); };
+const keys = (b) => [...b.matchAll(/^\s+'?([a-z0-9-]+)'?: \{/gm)].map((m) => m[1]);
+if (APP === 'ios') {
+  const web = between(readFileSync('src/App.jsx', 'utf8'), 'export const SCREENS = {', '\n};');
+  const ios = readFileSync('src/IosApp.jsx', 'utf8');
+  const extra = between(ios, 'const IOS_EXTRA = {', '\n};');
+  const not = [...between(ios, 'const NOT_ON_IOS = [', ']').matchAll(/'([a-z0-9-]+)'/g)].map((m) => m[1]);
+  block = `${web}\n${extra}`;
+  ids = [...keys(web).filter((id) => !not.includes(id)), ...keys(extra)];
+} else if (APP) {
   const src = readFileSync('src/ConsoleApp.jsx', 'utf8');
   const from = src.indexOf('screens: {', src.indexOf(`  ${APP}: {`));
   block = src.slice(from, src.indexOf('\n    },', from));
@@ -24,7 +35,7 @@ if (APP) {
   ids = [...block.matchAll(/^\s+'?([a-z0-9-]+)'?: \{/gm)].map((m) => m[1]);
 }
 const SCREENS = process.env.SCREENS ? process.env.SCREENS.split(',') : ids;
-const WIDTHS = (process.env.WIDTHS || '1440,768,390').split(',').map(Number);
+const WIDTHS = (process.env.WIDTHS || (APP === 'ios' ? '390' : '1440,768,390')).split(',').map(Number);
 const THEMES = (process.env.THEMES || 'light,dark').split(',');
 const OUT = process.env.OUT || 'qa/report';
 const ORIGIN = 'http://lighthouse.local';
@@ -63,7 +74,7 @@ try {
     }
     await ctx.close();
   }
-  const kctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const kctx = await browser.newContext({ viewport: APP === 'ios' ? { width: 390, height: 844 } : { width: 1440, height: 900 } });
   await serve(kctx);
   const kb = await kctx.newPage();
   for (const s of SCREENS) {

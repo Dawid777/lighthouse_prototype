@@ -22,6 +22,11 @@
       "permanent": false
     },
     {
+      "source": "/ios",
+      "destination": "/ios/",
+      "permanent": false
+    },
+    {
       "source": "/support",
       "destination": "/support/",
       "permanent": false

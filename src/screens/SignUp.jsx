@@ -8,7 +8,11 @@ import { TextField, OTPField } from '../serenity/Fields.jsx';
 import { Dialog, Modal, Tooltip, toast } from '../serenity/Overlays.jsx';
 import { Meter } from '../serenity/Status.jsx';
 import { MediaFrame } from '../serenity/Layout.jsx';
-import { Icon, Jewel, GoogleMark } from '../icons.jsx';
+import { Icon, Jewel, GoogleMark, AppleMark } from '../icons.jsx';
+import { IOS } from '../platform.js';
+
+// After sign-up the iOS app offers Face ID first (Figma iOS 3.0.d), then identity verification; the web goes straight on.
+const AFTER_SIGNUP = IOS ? '#/face-id' : '#/verify';
 
 // Sign up: email or phone (Figma page "1. Sign up: email or phone", node 8:2971, the split layout of the Serenity Sign up
 // template). Steps live in the hash (#/signup/<step>), so the browser's Back goes to the previous step.
@@ -164,9 +168,10 @@ export function SignUp({ step = 'start', preset = {}, go }) {
           <Button type="submit" size="l">Continue</Button>
         </Form>
         <div className="lh-or text-body-medium" role="separator">or</div>
-        <SocialSignInButton mark={<GoogleMark />} onPress={() => { toast('Signed up with Google', 'success'); location.hash = '#/verify'; }}>Continue with Google</SocialSignInButton>
+        {IOS && <SocialSignInButton mark={<AppleMark />} onPress={() => { toast('Signed up with Apple', 'success'); location.hash = AFTER_SIGNUP; }}>Continue with Apple</SocialSignInButton>}
+        <SocialSignInButton mark={<GoogleMark />} onPress={() => { toast('Signed up with Google', 'success'); location.hash = AFTER_SIGNUP; }}>Continue with Google</SocialSignInButton>
         <Legal />
-        <Switch question="Already a member?" href="#/signin">Sign in</Switch>
+        <Switch question="Already a member?" href={IOS ? '#/welcome' : '#/signin'}>Sign in</Switch>
         <ProtoNote>Prototype: an address at firefly.com already has an account.</ProtoNote>
       </AuthLayout>
     );
@@ -215,7 +220,7 @@ export function SignUp({ step = 'start', preset = {}, go }) {
         <Title description="Check your email inbox and click on the link we sent to confirm registration.">Check your email</Title>
         <Button variant="outlined" tone="secondary" size="l" onPress={() => toast(`New link sent to ${email}`)}>Send a new link</Button>
         <Switch question="Wrong email?" onPress={() => go('start')}>Change it</Switch>
-        <ProtoNote>Prototype: <Link size="s" className="lh-inline-link" href="#/verify">open the link from the email</Link> or <Link size="s" className="lh-inline-link" onPress={() => go('expired')}>open it after 24 hours</Link>.</ProtoNote>
+        <ProtoNote>Prototype: <Link size="s" className="lh-inline-link" href={AFTER_SIGNUP}>open the link from the email</Link> or <Link size="s" className="lh-inline-link" onPress={() => go('expired')}>open it after 24 hours</Link>.</ProtoNote>
       </AuthLayout>
     );
   }
@@ -226,7 +231,7 @@ export function SignUp({ step = 'start', preset = {}, go }) {
       if (code.length < 4) return fail({ code: 'Enter all 4 digits.' });
       if (code !== CODE) return fail({ code: 'This code is wrong. Check the SMS or send a new code.' });
       setPending(true);
-      setTimeout(() => { toast('Account created', 'success'); location.hash = '#/verify'; }, wait(1000));
+      setTimeout(() => { toast('Account created', 'success'); location.hash = AFTER_SIGNUP; }, wait(1000));
       return undefined;
     };
     return (
@@ -253,7 +258,7 @@ export function SignUp({ step = 'start', preset = {}, go }) {
     <AuthLayout mediaBelow footer>
       <Title description={`Links work for 24 hours. We can send a new one to ${email}.`}>This link has expired</Title>
       <Button size="l" onPress={() => { toast(`New link sent to ${email}`); go('check-email'); }}>Send a new link</Button>
-      <Switch question="Already confirmed?" href="#/signin">Sign in</Switch>
+      <Switch question="Already confirmed?" href={IOS ? '#/welcome' : '#/signin'}>Sign in</Switch>
     </AuthLayout>
   );
 }
