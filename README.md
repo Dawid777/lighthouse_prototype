@@ -7,13 +7,19 @@
 | Lighthouse web app | `/` | Customers on desktop | Sign up … Settings, Help |
 | Lighthouse Compliance | `/compliance/` | Compliance analysts and officers | 👷 Design: Compliance console |
 | Lighthouse Support | `/support/` | Support agents | 👷 Design: Support console |
-| Lighthouse iOS app | `/ios/` (coming) | Customers on iPhone | 👷 Design: iOS app |
+| Lighthouse iOS app | `/ios/` | Customers on iPhone | 👷 Design: iOS app |
 
 Each is its own app with its own prototype map (`#/map`). The consoles open on staff sign-in: the company SSO with a passkey
 (ADR-0001), only on the Lighthouse network (ADR-0008), a warning a minute before the 15-minute idle sign-out (SES-4), and a
 passkey step-up that names the action (UX-103, UX-110, UX-134). The sign-in in the prototype confirms after a moment.
 `?screen=<id>` opens a screen of that prototype, e.g. `/compliance/?screen=idle-warning`. QA: `npm run qa` for the web app,
-`APP=compliance npm run qa` or `APP=support npm run qa` for a console.
+`APP=compliance npm run qa` or `APP=support npm run qa` for a console, `APP=ios npm run qa` for the iOS app (390 only).
+
+The iOS app (`src/IosApp.jsx`, `src/screens/Ios.jsx`, `src/styles/ios.css`) runs the web app's screens at iPhone width inside
+the iPhone chrome of the Figma iOS page: status bar, toolbar with Back and the screen's actions, the tab bar (Home, Cards,
+Payments, Activity, More) and the home indicator. Dialogs open as bottom sheets. On a wide screen `/ios/` draws an iPhone
+and runs the app inside it; on a phone (or with `?bare`) the app fills the screen. iOS only: Continue with Apple, Face ID
+after sign-up, Welcome back with Face ID (a passkey on the iPhone, ADR-0002) and Face ID before a transfer or a payment.
 
 A clickable prototype of the Lighthouse web app, built on **Serenity 2.0**: React Aria Components styled with the Serenity tokens and motion patterns, in Light and Dark, at every width. It is built in stages and deployed on Vercel. It is for trying and testing flows, not production code: component and prop names follow Serenity, and the shipping code stays with the developers.
 

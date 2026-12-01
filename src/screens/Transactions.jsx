@@ -8,6 +8,7 @@ import { Header, Table, Tone, Switch, DropZone, H2, Item } from '../serenity/Dat
 import { SearchField, Input, Group } from 'react-aria-components';
 import { Icon } from '../icons.jsx';
 import { useStore } from '../data.js';
+import { IOS, stepUp } from '../platform.js';
 import { usePreset, useWide } from '../hooks.js';
 import { GridList, GridListItem } from '../serenity/GridList.jsx';
 import { fmt, signed } from '../format.js';
@@ -49,7 +50,7 @@ function TransactionList({ open, preset = {} }) {
   const rows = list.map((t) => ({ id: t.id, Merchant: t.name, Type: card ? (t.card || '—') : t.type, Date: t.date, Amount: `${signed(t.amount)} USDC`, Status: <Tone tone={statusTone[t.status] || 'neutral'}>{t.status}</Tone> }));
   return (
     <>
-      <Header title="Transactions" actions={<>
+      <Header title={IOS ? 'Activity' : 'Transactions'} actions={<>
         <MenuTrigger>
           <ButtonIcon size="s" isSquare={false} aria-label={type === 'All types' ? 'Filter' : `Filter: ${type}`}><Icon name="filter" size={16} /></ButtonIcon>
           <Popover placement="bottom end" className="srn-popover--menu">
@@ -179,7 +180,7 @@ export function TransferDialog({ isOpen, onClose, initialStep = 'form' }) {
     if (!v.to) { setToErr('Choose the account to move it to.'); return; }
     setStep('review');
   };
-  const confirm = () => { setPending(true); setTimeout(() => { dispatch({ type: 'transfer', from: v.from, to: v.to, value: v.amount, note: v.note }); setPending(false); setStep('done'); toast(`Moved ${fmt(v.amount)} USDC to ${acc(v.to).name}`, 'success'); }, 600); };
+  const confirm = async () => { if (!(await stepUp())) return; setPending(true); setTimeout(() => { dispatch({ type: 'transfer', from: v.from, to: v.to, value: v.amount, note: v.note }); setPending(false); setStep('done'); toast(`Moved ${fmt(v.amount)} USDC to ${acc(v.to).name}`, 'success'); }, 600); };
   let body;
   if (step === 'form') {
     body = (
@@ -199,7 +200,7 @@ export function TransferDialog({ isOpen, onClose, initialStep = 'form' }) {
   } else if (step === 'review') {
     body = (
       <Dialog title="Review transfer"
-        footer={<ButtonGroup><Button variant="outlined" tone="secondary" size="m" onPress={() => setStep('form')} isDisabled={pending}>Back</Button><Button size="m" autoFocus onPress={confirm} isPending={pending} pendingLabel="Transferring">Transfer</Button></ButtonGroup>}>
+        footer={<ButtonGroup><Button variant="outlined" tone="secondary" size="m" onPress={() => setStep('form')} isDisabled={pending}>Back</Button><Button size="m" autoFocus onPress={confirm} isPending={pending} pendingLabel="Transferring" leading={IOS ? <Icon name="face-id" size={16} /> : null}>{IOS ? `Transfer ${fmt(v.amount)} USDC` : 'Transfer'}</Button></ButtonGroup>}>
         <Stat value={fmt(v.amount)} description="Runs as soon as you confirm">Amount, USDC</Stat>
         <DescriptionList items={[['From', `${label(acc(v.from))}, Firefly LLC`], ['To', `${label(acc(v.to))}, Firefly LLC`], ['Arrives', 'Instant, as soon as you confirm'], ['Fee', 'No fee'], v.repeat && ['Repeats', v.period]]} />
         <p className="text-body-small lh-secondary">By selecting Transfer, you authorise Lighthouse to move the amount shown above from {acc(v.from).name} to {acc(v.to).name}.</p>

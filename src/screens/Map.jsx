@@ -8,7 +8,7 @@ export const PROTOTYPES = [
   { id: 'app', name: 'Lighthouse web app', href: '/', note: 'The customer’s desktop app' },
   { id: 'compliance', name: 'Lighthouse Compliance', href: '/compliance/', note: 'Console for compliance analysts and officers' },
   { id: 'support', name: 'Lighthouse Support', href: '/support/', note: 'Console for support agents' },
-  { id: 'ios', name: 'Lighthouse iOS app', href: null, note: 'Coming this week' },
+  { id: 'ios', name: 'Lighthouse iOS app', href: '/ios/', note: 'The customer’s iPhone app' },
 ];
 
 const APP_GROUPS = [

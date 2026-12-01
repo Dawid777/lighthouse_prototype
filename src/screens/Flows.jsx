@@ -8,6 +8,7 @@ import { Dialog, Modal, toast } from '../serenity/Overlays.jsx';
 import { DescriptionList } from '../serenity/Content.jsx';
 import { Icon } from '../icons.jsx';
 import { useStore, availableOf } from '../data.js';
+import { IOS, stepUp } from '../platform.js';
 import { fmt } from '../format.js';
 
 const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -43,7 +44,8 @@ export function SendDialog({ isOpen, onClose, from: fromId = 'operating', initia
     if (errs.to || errs.amount) { focusRef.current = errs.to ? toRef : amountRef; setPlay((n) => n + 1); return; }
     go('review');
   };
-  const confirm = () => {
+  const confirm = async () => {
+    if (!(await stepUp())) return;
     setPending(true);
     setTimeout(() => {
       const value = Math.round(draft.amount * 100) / 100;
@@ -74,7 +76,7 @@ export function SendDialog({ isOpen, onClose, from: fromId = 'operating', initia
   } else if (step === 'review') {
     body = (
       <Dialog title="Review payment"
-        footer={<ButtonGroup><Button variant="outlined" tone="secondary" size="m" onPress={() => go('form', 'back')} isDisabled={pending}>Back</Button><Button size="m" autoFocus onPress={confirm} isPending={pending} pendingLabel="Sending">{`Send ${fmt(draft.amount)}`}</Button></ButtonGroup>}>
+        footer={<ButtonGroup><Button variant="outlined" tone="secondary" size="m" onPress={() => go('form', 'back')} isDisabled={pending}>Back</Button><Button size="m" autoFocus onPress={confirm} isPending={pending} pendingLabel="Sending" leading={IOS ? <Icon name="face-id" size={16} /> : null}>{`Send ${fmt(draft.amount)}`}</Button></ButtonGroup>}>
         <div><p className="text-body-small lh-muted">You send</p><BigAmount value={fmt(draft.amount)} /></div>
         <DescriptionList items={[['To', draft.to], ['From', `${from.name} account`], ['Fee', '0.00 USDC'], ['Arrives', 'In about a minute'], draft.note && ['Note', draft.note]]} />
       </Dialog>
