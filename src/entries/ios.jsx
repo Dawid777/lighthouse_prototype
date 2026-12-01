@@ -29,7 +29,7 @@ function DevicePage() {
       <div className="ios-device-note">
         <span aria-hidden="true"><Jewel size={36} /></span>
         <h1 className="text-subtitle-large">Lighthouse iOS app</h1>
-        <p className="text-body-medium lh-secondary">Clickable prototype of the customer app on iPhone, from the Figma page 👷 Design: iOS app. Open this address on an iPhone to use it full screen.</p>
+        <p className="text-body-medium lh-secondary">Clickable prototype of the customer app on iPhone, from the Figma page Design: iOS app. Open this address on an iPhone to use it full screen.</p>
         <ul className="ios-device-links text-body-medium">
           <li><Link href={`${location.pathname}?bare=1#/map`} target="ios-app">Prototype map</Link></li>
           <li><Link href="/">Lighthouse web app</Link></li>

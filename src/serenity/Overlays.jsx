@@ -9,10 +9,22 @@ import {
 import { flushSync } from 'react-dom';
 import { cx, ButtonIcon } from './Button.jsx';
 import { Icon } from '../icons.jsx';
+import { IOS } from '../platform.js';
 
 // Serenity Dialog: the title (Subtitle/Small), an optional subtitle, the body Slot and the ButtonGroup footer. isDismissible
 // shows the close Button: Icon (slot="close"); a Dialog shows Cancel or the X, never both (SR-059).
-export function Dialog({ title, subtitle, isDismissible = false, footer, children, className, ...props }) {
+// On iOS a Dialog is a bottom Sheet (Figma iOS 2.x): the close X sits at the leading edge on every sheet, so the footer's
+// Cancel and the "keep it" answers (Keep card, Keep invoice, Keep account) go, as the X closes it; Back, Done and the main
+// action stay.
+const DISMISS = ['Cancel', 'Keep card', 'Keep invoice', 'Keep account'];
+const withoutCancel = (node) => React.Children.map(node, (c) => {
+  if (!React.isValidElement(c)) return c;
+  if (c.props.slot === 'close' && DISMISS.includes(c.props.children)) return null;
+  return c.props.children && typeof c.props.children !== 'string' ? React.cloneElement(c, {}, withoutCancel(c.props.children)) : c;
+});
+export function Dialog({ title, subtitle, isDismissible: dismissible = false, footer: foot, children, className, ...props }) {
+  const isDismissible = IOS || dismissible;
+  const footer = IOS && foot ? withoutCancel(foot) : foot;
   return (
     <AriaDialog {...props} className={cx('srn-dialog', className)}>
       <div className="srn-dialog-head">
