@@ -34,6 +34,7 @@ const IOS_EXTRA = {
   'welcome-face-id': { route: 'welcome', bio: 'checking' },
   'welcome-face-id-done': { route: 'welcome', bio: 'done' },
   'welcome-face-id-failed': { route: 'welcome', bio: 'failed' },
+  'verify-camera-access': { route: 'verify', step: 'id-ready', preset: { askCamera: true } },
   'face-id': { route: 'face-id' },
   'face-id-check': { route: 'face-id', bio: 'checking' },
   'face-id-on': { route: 'face-id', bio: 'done' },

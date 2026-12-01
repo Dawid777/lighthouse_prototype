@@ -10,7 +10,11 @@ html[data-platform="ios"] {
   --ios-tabbar: 62px;
   -webkit-tap-highlight-color: transparent;
 }
-html[data-platform="ios"] body { background: var(--color-surface-default); }
+html[data-platform="ios"] body { background: var(--color-surface-default); overflow-x: hidden; }
+/* iOS draws no scrollbar track: hide it so a desktop browser that always shows scrollbars (macOS "Always") keeps the
+   screen at 390 inside the device frame; scrolling still works by touch, trackpad and wheel. */
+html[data-platform="ios"], html[data-platform="ios"] .srn-modal, html[data-platform="ios"] .srn-popover { scrollbar-width: none; }
+html[data-platform="ios"]::-webkit-scrollbar, html[data-platform="ios"] .srn-modal::-webkit-scrollbar { display: none; }
 
 .ios-app { min-height: 100dvh; background: var(--color-surface-default); color: var(--color-text-primary); }
 
@@ -41,6 +45,11 @@ html[data-platform="ios"] body { background: var(--color-surface-default); }
   background: linear-gradient(to bottom, var(--color-surface-default) 60%, transparent);
 }
 .ios-app--focus:not(:has(.ios-toolbar))::before { height: var(--ios-status); }
+/* The same fade under the Tabs: Bar, so text that scrolls under it does not clash with the tabs and the home indicator. */
+.ios-app:not(.ios-app--focus)::after {
+  content: ''; position: fixed; inset: auto 0 0; height: calc(var(--ios-tabbar) + var(--ios-bottom) + var(--gap-16)); z-index: var(--prim-z-index-sticky); pointer-events: none;
+  background: linear-gradient(to top, var(--color-surface-default) 45%, transparent);
+}
 
 /* ---------- Toolbar: Bar ---------- */
 .ios-toolbar {
@@ -70,7 +79,7 @@ html[data-platform="ios"] body { background: var(--color-surface-default); }
 .ios-page .srn-page-header { padding-top: var(--gap-0); }
 
 /* ---------- Tabs: Bar and HomeIndicator ---------- */
-.ios-tabbar { position: fixed; left: 0; right: 0; bottom: calc(var(--ios-bottom) - 13px); z-index: var(--prim-z-index-sticky); display: flex; justify-content: center; pointer-events: none; }
+.ios-tabbar { position: fixed; left: 0; right: 0; bottom: calc(var(--ios-bottom) - 13px); z-index: var(--prim-z-index-scrim); display: flex; justify-content: center; pointer-events: none; }
 .ios-tabbar-capsule { pointer-events: auto; display: flex; gap: var(--gap-0); margin: 0; padding: 4px; list-style: none; border-radius: 999px; }
 .ios-tab {
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; width: 66px; height: 54px;
