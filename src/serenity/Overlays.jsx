@@ -22,6 +22,7 @@ const withoutCancel = (node) => React.Children.map(node, (c) => {
   if (c.props.slot === 'close' && DISMISS.includes(c.props.children)) return null;
   return c.props.children && typeof c.props.children !== 'string' ? React.cloneElement(c, {}, withoutCancel(c.props.children)) : c;
 });
+// On iOS the sheet header holds only the title next to X (Figma iOS sheets); the subtitle opens the body, left-aligned.
 export function Dialog({ title, subtitle, isDismissible: dismissible = false, footer: foot, children, className, ...props }) {
   const isDismissible = IOS || dismissible;
   const footer = IOS && foot ? withoutCancel(foot) : foot;
@@ -30,11 +31,14 @@ export function Dialog({ title, subtitle, isDismissible: dismissible = false, fo
       <div className="srn-dialog-head">
         <div className="srn-dialog-titles">
           <Heading slot="title" className="text-subtitle-small srn-dialog-title">{title}</Heading>
-          {subtitle && <Text slot="description" className="text-body-medium srn-dialog-subtitle">{subtitle}</Text>}
+          {subtitle && !IOS && <Text slot="description" className="text-body-medium srn-dialog-subtitle">{subtitle}</Text>}
         </div>
         {isDismissible && <ButtonIcon slot="close" size="s" isSquare={false} aria-label="Close"><Icon name="close" size={20} /></ButtonIcon>}
       </div>
-      <div className="srn-dialog-body">{children}</div>
+      <div className="srn-dialog-body">
+        {subtitle && IOS && <Text slot="description" className="text-body-medium srn-dialog-subtitle">{subtitle}</Text>}
+        {children}
+      </div>
       {footer && <div className="srn-dialog-foot">{footer}</div>}
     </AriaDialog>
   );

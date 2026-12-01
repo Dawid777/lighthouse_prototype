@@ -1,11 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Form } from 'react-aria-components';
-import { Button, ButtonGroup, ButtonIcon } from '../serenity/Button.jsx';
+import { Button, ButtonGroup, ButtonIcon, Link } from '../serenity/Button.jsx';
 import { TextField, NumberField, TextArea, Select, SelectBoxGroup, Checkbox } from '../serenity/Fields.jsx';
 import { Banner } from '../serenity/Status.jsx';
 import { Disclosure } from '../serenity/Layout.jsx';
 import { Dialog, Modal, toast } from '../serenity/Overlays.jsx';
-import { DescriptionList } from '../serenity/Content.jsx';
+import { DescriptionList, Stat } from '../serenity/Content.jsx';
+import { Alert } from '../serenity/Data.jsx';
 import { Icon } from '../icons.jsx';
 import { useStore, availableOf } from '../data.js';
 import { IOS, stepUp } from '../platform.js';
@@ -99,14 +100,31 @@ export function SendDialog({ isOpen, onClose, from: fromId = 'operating', initia
 }
 
 // Add money (Figma page "👷 Design: Add money", 545:21868): how (1.0) → your sending wallet (1.1, 1.1.a) → network
-// (1.2, 1.2.a) → your address (1.3, 1.3.a copied, 1.3.b unavailable), in one Modal. Bank transfer, the arrival time and the
-// fee stay placeholders until PT-1; Base and Solana both stay until UXQ-17. The steps change with Navigate/Axis.
+// (1.2, 1.2.a) → your address (1.3, 1.3.a copied, 1.3.b unavailable), in one Modal. Base and Solana both stay until UXQ-17.
+// Section 2, bank transfer: partner terms once (2.0) → amount and quote (2.1, 2.1.a below the minimum, 2.1.b no live rate)
+// → transfer details (2.2 account in your name, 2.2.a with a reference, UXQ-16) → status (2.3 waiting, 2.3.a converting,
+// 2.3.b added) and expired details (2.4). [Partner name] and [Partner bank] stay placeholders until the provider is chosen;
+// limits (UXQ-14) and the rate hold (UXQ-15) are open, so the numbers are examples. The steps change with Navigate/Axis.
 const NETWORKS = {
   base: { label: 'Base', description: 'Called Base in most wallets and exchanges', address: '0x7a3F9cE14B2d0e58A1c63F70d9B452aE81C06f3D' },
   solana: { label: 'Solana', description: 'Called Solana or SOL', address: 'F3kq9Vx7Rt2bWm8Lp4Cz6Hn1Jd5Ys9Qa2Ue7Tg3Kw8B' },
   other: { label: 'Another network', description: 'Ethereum, Polygon, Arbitrum and others' },
 };
 const WALLETS = ['Coinbase', 'Binance', 'Kraken', 'MetaMask', 'Phantom', 'Another wallet or exchange'];
+const CURRENCIES = {
+  AED: { label: 'AED · UAE dirham', other: 'You can also send USD. Its bank charges are higher.', fee: 15, rate: 3.679, market: 3.6725, min: 100, headroom: 36725 },
+  USD: { label: 'USD · US dollar', other: 'Your bank usually charges more for USD than for AED.', fee: 4, rate: 1.0018, market: 1, min: 30, headroom: 10000 },
+};
+const HEADROOM_UNTIL = 'Jan 1, 2027';
+const quoteOf = (amount, c) => { const get = (amount - c.fee) / c.rate; return { get: Math.floor(get * 100) / 100, diff: Math.round((amount - c.fee - get * c.market) * 100) / 100 }; };
+const rate4 = (n) => n.toLocaleString('en-US', { minimumFractionDigits: 4, maximumFractionDigits: 4 });
+const BANK_DETAILS = {
+  named: [['Account name', 'Firefly LLC'], ['IBAN', 'AE07 0331 2345 6789 0123 456'], ['Bank and SWIFT code', '[Partner bank] · PTNRAEADXXX']],
+  reference: [['Account name', '[Partner name] client account'], ['IBAN', 'AE46 0260 0010 1234 5678 901'], ['Bank and SWIFT code', '[Partner bank] · PTNRAEADXXX']],
+};
+const REFERENCE = 'LH-7Q4K92';
+const DETAILS_UNTIL = '11:59pm Dec 8, 2026';
+let termsAccepted = false; // the partner terms are accepted once (UX-16); a reload starts over
 const looksLikeAddress = (v) => /^0x[0-9a-fA-F]{40}$/.test(v.trim()) || /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(v.trim());
 
 export function AddMoneyDialog({ isOpen, onClose, initialStep = 'method', preset = {} }) {
@@ -119,13 +137,23 @@ export function AddMoneyDialog({ isOpen, onClose, initialStep = 'method', preset
   const [network, setNetwork] = useState(preset.network ?? 'base');
   const [confirmed, setConfirmed] = useState(preset.confirmed ?? false);
   const [unavailable, setUnavailable] = useState(!!preset.unavailable);
+  const [currency, setCurrency] = useState(preset.currency ?? 'AED');
+  const [amount, setAmount] = useState(preset.amount ?? 10000);
+  const [noRate, setNoRate] = useState(!!preset.noRate);
+  const [stage, setStage] = useState(preset.stage ?? 'waiting');
   const [errors, setErrors] = useState({});
   const [play, setPlay] = useState(0);
   const [pending, setPending] = useState(false);
   const addrRef = useRef(null);
   useEffect(() => { if (play) addrRef.current?.focus(); }, [play]);
   const go = (s, d = 'forward') => { setDir(d); setErrors({}); setStep(s); };
-  const bank = () => { onClose(); toast('Bank transfer is the next screen in the prototype'); };
+  const bank = () => go(termsAccepted ? 'bank' : 'terms');
+  const cur = CURRENCIES[currency];
+  const amountError = !(amount > 0) ? 'Enter how much you send.'
+    : amount < cur.min ? `Send at least ${fmt(cur.min)} ${currency}.`
+    : amount > cur.headroom ? `You can add up to ${fmt(cur.headroom)} ${currency} until ${HEADROOM_UNTIL}.` : null;
+  const quote = amountError ? null : quoteOf(amount, cur);
+  const copyValue = (label, value, description) => { const done = () => toast(`${label} copied`, 'neutral', { icon: 'check', description }); try { navigator.clipboard.writeText(value).then(done, done); } catch { done(); } };
   const net = NETWORKS[network];
   const available = state.accounts.find((a) => a.id === 'operating').available;
   const copy = () => { const done = () => toast(`${net.label} address copied`, 'success'); try { navigator.clipboard.writeText(net.address).then(done, done); } catch { done(); } };
@@ -198,6 +226,105 @@ export function AddMoneyDialog({ isOpen, onClose, initialStep = 'method', preset
             )}
         </Dialog>
       </Form>
+    );
+  } else if (step === 'terms') {
+    body = (
+      <Dialog title="Before your first bank transfer" subtitle="Here’s how money from your bank reaches your Lighthouse account."
+        footer={<ButtonGroup>{secondary('Not now', () => go('method', 'back'))}<Button size="m" autoFocus onPress={() => { termsAccepted = true; go('bank'); }}>Accept and continue</Button></ButtonGroup>}>
+        <DescriptionList items={[['1. Your bank', 'You send AED from an account in your own name.'], ['2. Exchange partner', '[Partner name] converts it to USDC.'], ['3. Your account', 'The USDC arrives in your Lighthouse account.']]} />
+        <p className="text-body-medium lh-muted">Lighthouse doesn’t hold your money on the way. [Partner name] does the conversion under its own terms. You don’t need an account with them.</p>
+        <Alert tone="info" title="[Partner name] terms, version 1.0"
+          action={<Link size="m" tone="secondary" onPress={() => toast('The partner terms open here once the partner is chosen')}>Read the terms <Icon name="chevron-right" size={16} /></Link>}>
+          Read them before you accept. You do this once.
+        </Alert>
+      </Dialog>
+    );
+  } else if (step === 'bank') {
+    const submit = (e) => {
+      e.preventDefault();
+      if (amountError) { setErrors({ amount: amountError }); setPlay((n) => n + 1); return; }
+      setPending(true);
+      setTimeout(() => { setPending(false); go('details'); }, reduced() ? 0 : 700);
+    };
+    body = noRate ? (
+      <Dialog title="Bank transfer"
+        footer={<ButtonGroup>{secondary('Add USDC from a wallet', () => { setMethod('wallet'); go('wallet'); })}<Button size="m" onPress={() => setNoRate(false)}>Try again</Button></ButtonGroup>}>
+        <Banner tone="warning" title="Bank transfer isn’t available right now">We can’t get a live rate, so we can’t show you a price. Try again later, or add USDC from a wallet.</Banner>
+      </Dialog>
+    ) : (
+      <Form onSubmit={submit} validationBehavior="aria">
+        <Dialog title="Bank transfer"
+          footer={<ButtonGroup>{secondary('Back', () => go('method', 'back'), { isDisabled: pending })}<Button type="submit" size="m" isPending={pending} pendingLabel="Getting your details">Get transfer details</Button></ButtonGroup>}>
+          <Select label="Send from" items={Object.entries(CURRENCIES).map(([id, c]) => ({ id, label: c.label }))} selectedKey={currency}
+            onSelectionChange={(k) => { setCurrency(k); setErrors({}); }} description={cur.other} />
+          <NumberField key={`amt-${play}`} label="You send" placeholder="0.00" suffix={currency} inputRef={addrRef} autoFocus
+            formatOptions={{ minimumFractionDigits: 2, maximumFractionDigits: 2 }} minValue={0} isReadOnly={pending}
+            value={amount} onChange={(v) => { setAmount(v); setErrors({}); }}
+            description={`Minimum ${fmt(cur.min)} ${currency}. You can add ${fmt(cur.headroom)} ${currency} more until ${HEADROOM_UNTIL}.`}
+            isInvalid={!!errors.amount} errorMessage={errors.amount} playError={!!errors.amount && play > 0} />
+          {quote && !errors.amount && (
+            <>
+              <Stat value={fmt(quote.get)} description="Arrives in 1–2 business days">You get, USDC</Stat>
+              <DescriptionList items={[
+                ['Leaves your bank', `${fmt(amount)} ${currency}`],
+                ['Exchange fee', `${fmt(cur.fee)} ${currency}`],
+                ['Your bank’s charges', 'Set by your bank, outside Lighthouse'],
+                ['Our rate', `1 USDC = ${rate4(cur.rate)} ${currency}`],
+                ['Market rate', `1 USDC = ${rate4(cur.market)} ${currency}`],
+                ['Rate difference', `${fmt(quote.diff)} ${currency}`],
+              ]} />
+              <p className="text-body-medium lh-muted">It takes longer after your bank’s cut-off time, on weekends and public holidays, and the first time you send from a new bank account.</p>
+            </>
+          )}
+        </Dialog>
+      </Form>
+    );
+  } else if (step === 'details') {
+    const withRef = !!preset.reference;
+    const q = quoteOf(amount, cur);
+    const copyField = (label, value, description, onCopy) => (
+      <TextField key={label} label={label} value={value} isReadOnly description={description}
+        trailing={<ButtonIcon size="xs" aria-label={`Copy ${label.toLowerCase()}`} onPress={onCopy || (() => copyValue(label, value))}><Icon name="copy" size={16} /></ButtonIcon>} />
+    );
+    body = (
+      <Dialog title="Your transfer details" subtitle={`Send exactly ${fmt(amount)} ${currency} from your bank. Copy each detail into your banking app.`}
+        footer={<ButtonGroup>{secondary('Cancel transfer', () => { onClose(); toast('Bank transfer cancelled'); })}<Button slot="close" size="m">Done</Button></ButtonGroup>}>
+        <Banner tone="warning" title="Send from an account in your own name">A transfer from someone else’s account is sent back to it. That takes up to 5 business days.</Banner>
+        {withRef && copyField('Reference', REFERENCE, 'Add it to your transfer exactly as shown. Without it, we can’t match the money to you.', () => copyValue('Reference', REFERENCE, REFERENCE))}
+        {BANK_DETAILS[withRef ? 'reference' : 'named'].map(([label, value]) => copyField(label, value))}
+        {copyField('Amount', `${fmt(amount)} ${currency}`, undefined, () => copyValue('Amount', fmt(amount)))}
+        <DescriptionList items={[['You get', `${fmt(q.get)} USDC, in 1–2 business days`], ['Use these details by', DETAILS_UNTIL]]} />
+      </Dialog>
+    );
+  } else if (step === 'status') {
+    const q = quoteOf(amount, cur);
+    const from = `From ${fmt(amount)} ${currency}`;
+    body = stage === 'added' ? (
+      <Dialog title="Money added" footer={<ButtonGroup><Button slot="close" size="m" autoFocus>Done</Button></ButtonGroup>}>
+        <Stat value={fmt(q.get)} description={from}>Added, USDC</Stat>
+        <DescriptionList items={[['Sent from your bank', `${fmt(amount)} ${currency}`], ['Exchange fee', `${fmt(cur.fee)} ${currency}`], ['Our rate', `1 USDC = ${rate4(cur.rate)} ${currency}`], ['Added', '9:20am Dec 2, 2026']]} />
+      </Dialog>
+    ) : stage === 'converting' ? (
+      <Dialog title="Converting to USDC" footer={<ButtonGroup><Button slot="close" size="m" autoFocus>Done</Button></ButtonGroup>}>
+        <Stat value={fmt(q.get)} description={from}>Expected, USDC</Stat>
+        <DescriptionList items={[['Status', 'Received from your bank, converting to USDC'], ['Received', '9:12am Dec 2, 2026'], ['Usually takes', 'A few minutes']]} />
+        <p className="text-body-medium lh-muted">Nothing for you to do. We’ll let you know when it’s in your balance.</p>
+      </Dialog>
+    ) : (
+      <Dialog title="Waiting for your bank transfer"
+        footer={<ButtonGroup>{secondary('See transfer details', () => go('details'))}<Button slot="close" size="m" autoFocus>Done</Button></ButtonGroup>}>
+        <Stat value={fmt(q.get)} description={from}>Expected, USDC</Stat>
+        <DescriptionList items={[['Status', 'Waiting for the money to leave your bank'], ['Started', '2:05pm Dec 1, 2026'], ['Usually takes', '1–2 business days'], ['What you can do', 'Check that your bank sent it. If it’s still waiting after Dec 3, contact us.']]} />
+        <p className="text-body-medium lh-muted">This money isn’t in your balance yet. We add it when the USDC arrives.</p>
+      </Dialog>
+    );
+  } else if (step === 'expired') {
+    body = (
+      <Dialog title="These transfer details have expired"
+        footer={<ButtonGroup><Button slot="close" variant="outlined" tone="secondary" size="m">Close</Button><Button size="m" autoFocus onPress={() => go('bank')}>Start a new transfer</Button></ButtonGroup>}>
+        <p className="text-body-medium">{`You didn’t send the transfer by ${DETAILS_UNTIL}, so we closed it. No money left your account.`}</p>
+        <p className="text-body-medium lh-muted">Start a new transfer to get a new price and new details.</p>
+      </Dialog>
     );
   } else {
     body = unavailable ? (
