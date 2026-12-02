@@ -174,9 +174,22 @@ html[data-platform="ios"] .srn-toast-region { top: calc(var(--ios-status) + var(
 /* ---------- The device page on a wide screen: the app in an iPhone, with a short note and the map link ---------- */
 .ios-device-page { min-height: 100dvh; display: flex; align-items: center; justify-content: center; gap: var(--gap-64, 64px); padding: var(--gap-24); background: var(--color-surface-sunken); color: var(--color-text-primary); }
 .ios-device-note { max-width: 320px; display: flex; flex-direction: column; gap: var(--gap-16); }
+.ios-device-side { display: contents; }
+.ios-device-note { order: 0; }
+.ios-device-holder { order: 1; }
+.ios-device-actions { order: 2; width: 320px; max-height: calc(100dvh - 2 * var(--gap-24)); overflow-y: auto; display: flex; flex-direction: column; gap: var(--gap-16); }
+.ios-device-actions h2, .ios-device-actions p { margin: 0; }
+.ios-actions-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: var(--gap-16); counter-reset: act; }
+.ios-actions-list li { display: grid; grid-template-columns: var(--size-24, 24px) 1fr; column-gap: var(--gap-8); counter-increment: act; }
+.ios-actions-list li::before { content: counter(act); grid-row: span 2; color: var(--color-text-secondary); font: inherit; font-variant-numeric: tabular-nums; }
+.ios-actions-list li > span { grid-column: 2; }
+@media (max-width: 1199px) {
+  .ios-device-side { display: flex; flex-direction: column; gap: var(--gap-40, 40px); max-width: 320px; max-height: calc(100dvh - 2 * var(--gap-24)); overflow-y: auto; }
+  .ios-device-actions { max-height: none; overflow: visible; }
+}
 .ios-device-note h1, .ios-device-note p { margin: 0; }
 .ios-device-links { display: flex; flex-direction: column; gap: var(--gap-8); margin: 0; padding: 0; list-style: none; }
 .ios-device-holder { flex: none; position: relative; }
 .ios-device { position: absolute; top: 0; left: 0; width: 414px; height: 868px; box-sizing: border-box; transform-origin: top left; padding: 12px; border-radius: 67px; background: #0b0b0c; box-shadow: 0 0 0 2px #2a2a2d, 0 30px 60px -20px rgb(0 0 0 / 0.45); }
 .ios-device iframe { display: block; width: 390px; height: 844px; border: 0; border-radius: 55px; background: var(--color-surface-default); }
-@media (max-width: 900px) { .ios-device-note { display: none; } }
+@media (max-width: 900px) { .ios-device-side, .ios-device-note, .ios-device-actions { display: none; } }
