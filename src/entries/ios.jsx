@@ -9,6 +9,7 @@ import '../styles/ios.css';
 import { IosApp } from '../IosApp.jsx';
 import { Jewel } from '../icons.jsx';
 import { Link } from '../serenity/Button.jsx';
+import { actionsFor } from '../screenActions.js';
 
 // The entry of the iOS app prototype (/ios/). On a phone, or inside the device frame (?bare), the app fills the screen. On a
 // wider screen the page draws an iPhone and runs the app inside it at 390 × 844, so the app's own layout (the web screens at
@@ -22,21 +23,52 @@ const bare = framed || params.has('bare') || window.matchMedia('(max-width: 599p
 // the scrollbar and the screen keeps its 390 width; on a real iPhone the document scrolls as usual.
 if (framed) document.documentElement.classList.add('is-framed');
 
+// The actions of the screen showing in the iPhone, from screenActions.js. The app inside posts its route and open sheet.
+function ScreenActions({ screen }) {
+  const list = screen && actionsFor(screen.route, screen.sheet);
+  if (!list) return null;
+  return (
+    <aside className="ios-device-actions" aria-labelledby="screen-actions-title" aria-live="polite">
+      <div>
+        <h2 className="text-subtitle-small" id="screen-actions-title">On this screen</h2>
+        <p className="text-body-small lh-secondary">{list.title}</p>
+      </div>
+      <ol className="ios-actions-list">
+        {list.actions.map(([name, what]) => (
+          <li key={name}>
+            <span className="text-body-strong-medium">{name}</span>
+            <span className="text-body-small lh-secondary">{what}</span>
+          </li>
+        ))}
+      </ol>
+    </aside>
+  );
+}
+
 function DevicePage() {
   const inner = new URLSearchParams(location.search); inner.set('bare', '1');
   const src = `${location.pathname}?${inner}${location.hash}`;
   const [zoom, setZoom] = useState(1);
+  const [screen, setScreen] = useState(null);
   useEffect(() => { const fit = () => setZoom(Math.min(1, (window.innerHeight - 48) / 868)); fit(); window.addEventListener('resize', fit); return () => window.removeEventListener('resize', fit); }, []);
+  useEffect(() => {
+    const on = (e) => { if (e.origin === location.origin && e.data?.type === 'lh-screen') setScreen({ route: e.data.route, sheet: e.data.sheet }); };
+    window.addEventListener('message', on); return () => window.removeEventListener('message', on);
+  }, []);
   return (
     <main className="ios-device-page">
-      <div className="ios-device-note">
-        <span aria-hidden="true"><Jewel size={36} /></span>
-        <h1 className="text-subtitle-large">Lighthouse iOS app</h1>
-        <p className="text-body-medium lh-secondary">Clickable prototype of the customer app on iPhone, from the Figma page Design: iOS app. Open this address on an iPhone to use it full screen.</p>
-        <ul className="ios-device-links text-body-medium">
-          <li><Link href={`${location.pathname}?bare=1#/map`} target="ios-app">Prototype map</Link></li>
-          <li><Link href="/">Lighthouse web app</Link></li>
-        </ul>
+      {/* Wide: three columns, the note, the iPhone, the screen's actions. Narrower: the actions go under the note. */}
+      <div className="ios-device-side">
+        <div className="ios-device-note">
+          <span aria-hidden="true"><Jewel size={36} /></span>
+          <h1 className="text-subtitle-large">Lighthouse iOS app</h1>
+          <p className="text-body-medium lh-secondary">Clickable prototype of the customer app on iPhone, from the Figma page Design: iOS app. Open this address on an iPhone to use it full screen.</p>
+          <ul className="ios-device-links text-body-medium">
+            <li><Link href={`${location.pathname}?bare=1#/map`} target="ios-app">Prototype map</Link></li>
+            <li><Link href="/">Lighthouse web app</Link></li>
+          </ul>
+        </div>
+        <ScreenActions screen={screen} />
       </div>
       {/* Scaled with a transform, not CSS zoom: Safari zooms the frame but not the page inside the iframe, which left the
           app smaller than the screen opening. The holder takes the scaled size so the layout around it stays right. */}

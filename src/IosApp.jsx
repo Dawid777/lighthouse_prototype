@@ -90,6 +90,9 @@ export function IosApp({ initial, initialTheme }) {
     return () => window.removeEventListener('hashchange', onHash);
   }, []);
   useEffect(() => { document.title = `${FOCUS_ROUTES[route] || TITLES[route] || 'Not found'} · Lighthouse`; }, [route]);
+  // Inside the desktop presentation (/ios/), tell the page which screen and sheet are showing, so it lists their actions.
+  const sheet = overlay?.kind || null;
+  useEffect(() => { if (window.parent !== window) window.parent.postMessage({ type: 'lh-screen', route: parts.join('/'), sheet }, location.origin); }, [parts, sheet]);
 
   // Face ID runs: the island checks, then shows the tick (resolves true), or the Alert asks to try again or use the password
   // (Use password resolves false). failNext makes the next check fail, for the prototype's "not recognised" path.
