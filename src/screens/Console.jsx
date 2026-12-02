@@ -109,12 +109,14 @@ function MoreMenu({ items }) {
   );
 }
 // A record’s Activity (SR-275): an embedded table, When, Who (the person’s Avatar, the app icon for a system event), What.
-const ACT_SRC = { photo: '/assets/avatar.jpg' };
+// One library portrait per person, the same on every screen (SR-291); the signed-in agent keeps the Sidebar account photo.
+const PORTRAIT = { 'You': '/assets/avatar.jpg', 'Priya Nair': '/assets/avatar.jpg', 'Mei Lin T••': '/assets/portrait-meilin.jpg', 'Sam Park': '/assets/portrait-sampark.jpg' };
 function Who({ name, kind }) {
+  const src = PORTRAIT[name];
   return (
     <span className="lh-who">
       {kind === 'system' ? <span className="lh-who-mark" aria-hidden="true"><Logo size={24} /></span>
-        : kind === 'photo' ? <Avatar src={ACT_SRC.photo} size="xs" />
+        : src ? <Avatar src={src} size="xs" />
           : <span className="srn-avatar srn-avatar--xs lh-who-icon" aria-hidden="true"><Icon name="user" size={16} /></span>}
       {name}
     </span>
