@@ -39,6 +39,9 @@ const round2 = (n) => Math.round(n * 100) / 100;
 
 export function reducer(state, action) {
   switch (action.type) {
+    // a bank transfer whose details were issued: shown in Transactions (Activity on iOS) until the money is added (UX-21)
+    case 'bank-pending':
+      return { ...state, bankPending: true };
     case 'send': {
       const { from, to, value, note } = action;
       const accounts = state.accounts.map((a) => a.id !== from ? a : { ...a, balance: round2(a.balance - value), ...(a.id === 'operating' ? { available: round2(a.available - value) } : {}) });

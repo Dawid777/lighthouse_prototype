@@ -17,6 +17,7 @@ import { StoreContext, initialState } from './data.js';
 const PRODUCTS = {
   compliance: {
     product: 'Lighthouse Compliance',
+    space: 'Compliance', // the Sidebar shows the space, not the product name (SR-040; review decision 3A, Dec 2, 2026)
     operator: ['Andrew Hale', 'Compliance officer'],
     draft: { 'SCR-2291': 'SCR-2291', 'EDD-0331': 'EDD-0331' },
     draftText: (id) => [`Your draft notes on ${id} stay saved on the case.`, `Your draft notes on ${id} are saved.`],
@@ -30,21 +31,25 @@ const PRODUCTS = {
       queue: { step: '' },
       'my-cases': { step: 'mine' },
       screening: { step: 'SCR-2291' },
+      'screening-activity': { step: 'SCR-2291', preset: { tab: 'Activity' } },
       'screening-false-positive': { step: 'SCR-2291', preset: { outcome: 'False positive' } },
       'screening-justify': { step: 'SCR-2291', preset: { justify: true } },
       customer: { step: 'customer' },
       edd: { step: 'EDD-0331' },
+      'edd-activity': { step: 'EDD-0331', preset: { tab: 'Activity' } },
       'edd-confirm': { step: 'EDD-0331', preset: { confirm: true } },
       'edd-passkey-waiting': { step: 'EDD-0331', preset: { confirm: true, stepup: 'waiting' } },
       'edd-passkey-not-confirmed': { step: 'EDD-0331', preset: { confirm: true, stepup: 'failed' } },
       'edd-partial': { step: 'EDD-0331', preset: { applied: true } },
       approval: { step: 'approval' },
       breach: { step: 'BRE-0042' },
+      'breach-activity': { step: 'BRE-0042', preset: { tab: 'Activity' } },
       reporting: { step: 'STR-0019' },
     },
   },
   support: {
     product: 'Lighthouse Support',
+    space: 'Support',
     operator: ['Priya Nair', 'Support agent'],
     draft: { 'CT-10482': 'CT-10482', 'CT-10490': 'CT-10490' },
     draftText: (id) => [`Your draft reply on ${id} stays saved on the contact.`, `Your draft reply on ${id} is saved.`],
@@ -59,6 +64,7 @@ const PRODUCTS = {
       'queue-empty': { step: '', preset: { queue: 'empty' } },
       'queue-error': { step: '', preset: { queue: 'error' } },
       contact: { step: 'CT-10482' },
+      'contact-activity': { step: 'CT-10482', preset: { tab: 'Activity' } },
       escalate: { step: 'CT-10482', preset: { dialog: 'escalate' } },
       resolve: { step: 'CT-10482', preset: { dialog: 'resolve' } },
       'data-request': { step: 'CT-10482', preset: { dialog: 'data' } },
@@ -67,6 +73,7 @@ const PRODUCTS = {
       dispute: { step: 'customer', preset: { dispute: 'start' } },
       'dispute-not-available': { step: 'customer', preset: { dispute: 'na' } },
       'money-case': { step: 'MC-0213' },
+      'money-case-activity': { step: 'MC-0213', preset: { tab: 'Activity' } },
       'correction-request': { step: 'MC-0213', preset: { correction: true } },
       correction: { step: 'correction' },
       'correction-passkey-waiting': { step: 'correction', preset: { stepup: 'waiting' } },
@@ -221,7 +228,7 @@ export function ConsoleApp({ which, initial, initialTheme }) {
       <MenuItem id="signout">Sign out</MenuItem>
     </Menu>
   );
-  const sidebarProps = { route: '', nav: shell.nav, brand: P.product, homeHref: '#/', currentHref: shell.currentHref, onSearch: () => setOverlay('search'), isSearchOpen: overlay === 'search' };
+  const sidebarProps = { route: '', nav: shell.nav, brand: P.space, homeHref: '#/', currentHref: shell.currentHref, onSearch: () => setOverlay('search'), isSearchOpen: overlay === 'search' };
   const searchGroups = [{ name: 'Go to', items: shell.nav.map((n) => ({ id: n.id, label: n.label, run: () => { location.hash = n.href; } })) }];
   const cur = parts[0];
   const draft = P.draft[cur] ? P.draftText(P.draft[cur])[0] : (which === 'compliance' ? 'Draft rationale and case notes stay saved on their cases.' : 'Draft replies and notes stay saved on their contacts.');
@@ -238,7 +245,7 @@ export function ConsoleApp({ which, initial, initialTheme }) {
           </nav>
         )}
         {isCompact && (
-          <TopBar brand={P.product} homeHref="#/" onMenu={() => setOverlay('drawer')} onSearch={() => setOverlay('search')} isMenuOpen={overlay === 'drawer'} isScrolled={scrolled}
+          <TopBar brand={P.space} homeHref="#/" onMenu={() => setOverlay('drawer')} onSearch={() => setOverlay('search')} isMenuOpen={overlay === 'drawer'} isScrolled={scrolled}
             account={<AccountTrigger placement="bottom end" label={`Account: ${name}`}>{accountMenu}</AccountTrigger>} />
         )}
         <main id="main" ref={mainRef} tabIndex={-1} className="lh-main">
@@ -257,7 +264,7 @@ export function ConsoleApp({ which, initial, initialTheme }) {
       <GlobalSearch isOpen={overlay === 'search'} onOpenChange={(o) => !o && setOverlay(null)} groups={searchGroups} />
       {/* Figma 2.1 Idle timeout warning */}
       <Modal isOpen={warn} onOpenChange={(o) => { if (!o) setWarn(false); }} width="m">
-        <Dialog title="You’ll be signed out in 1 minute" subtitle={`For security, the console signs you out after 15 minutes without activity. ${draft}`}
+        <Dialog title="Session ending soon" subtitle={`You’ll be signed out in 1m, after 15m without activity. ${draft}`}
           footer={<ButtonGroup><Button variant="outlined" tone="secondary" size="m" onPress={() => signOut()}>Sign out</Button><Button size="m" onPress={() => setWarn(false)}>Stay signed in</Button></ButtonGroup>} />
       </Modal>
       <Toasts />

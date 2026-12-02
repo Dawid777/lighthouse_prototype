@@ -282,3 +282,7 @@
 .lh-table-bar { display: flex; justify-content: space-between; align-items: center; gap: var(--gap-12); padding-block: var(--gap-12); }
 .lh-table-views { display: flex; align-items: center; gap: var(--gap-8); }
 @media (max-width: 1023px) { .lh-pair { grid-template-columns: minmax(0, 1fr); } }
+.lh-who { display: inline-flex; align-items: center; gap: var(--gap-8); }
+.lh-who-mark { display: inline-flex; color: var(--color-icon-primary); }
+.lh-who-icon { display: inline-grid; place-items: center; color: var(--color-icon-secondary); }
+.srn-avatar--xs { width: var(--size-24); height: var(--size-24); }
