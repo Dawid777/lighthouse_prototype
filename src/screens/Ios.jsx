@@ -56,10 +56,12 @@ export const TABS = [
 export function TabBar({ current }) {
   return (
     <nav className="ios-tabbar" aria-label="Tabs">
-      <ul className="ios-tabbar-capsule">
+      {/* The pill is one SelectionIndicator that slides to the current tab (Feedback/Indicator). */}
+      <ul className="ios-tabbar-capsule motion-feedback-indicator" style={{ '--ios-tab-index': Math.max(0, TABS.findIndex((t) => t.id === current)) }}>
+        <li className="ios-tab-indicator" data-motion-part="indicator" aria-hidden="true" />
         {TABS.map((t) => (
           <li key={t.id}>
-            <a href={t.href} className={cx('ios-tab', 'motion-feedback-press', t.id === current && 'is-current')} aria-current={t.id === current ? 'page' : undefined}>
+            <a href={t.href} className={cx('ios-tab', 'motion-feedback-press', t.id === current && 'is-current')} data-motion-part="item" aria-current={t.id === current ? 'page' : undefined}>
               <Icon name={t.icon} size={22} bold={t.id === current} />
               <span className="ios-tab-label">{t.label}</span>
             </a>

@@ -88,7 +88,9 @@ html.is-framed #root::-webkit-scrollbar { display: none; width: 0; height: 0; }
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; width: 66px; height: 54px;
   border-radius: 999px; color: var(--color-text-primary); text-decoration: none; outline: none;
 }
-.ios-tab.is-current { background: var(--color-fill-navigation-selected); }
+.ios-tabbar-capsule { position: relative; }
+.ios-tabbar-capsule > li:not(.ios-tab-indicator) { position: relative; }
+.ios-tab-indicator { position: absolute; top: 4px; left: 4px; width: 66px; height: 54px; border-radius: 999px; background: var(--color-fill-navigation-selected); transform: translateX(calc(var(--ios-tab-index, 0) * 66px)); pointer-events: none; }
 .ios-tab:focus-visible { box-shadow: 0 0 0 4px var(--color-stroke-focus-neutral), 0 0 0 2px var(--color-surface-default); }
 .ios-tab-label { font: 500 10px/12px var(--type-family-body); letter-spacing: 0.1px; }
 .ios-home-indicator { position: fixed; left: 0; right: 0; bottom: 0; height: var(--ios-bottom); z-index: var(--prim-z-index-tooltip); display: flex; align-items: flex-end; justify-content: center; padding-bottom: 8px; pointer-events: none; }
@@ -133,12 +135,20 @@ html[data-platform="ios"] .srn-modal {
   background: var(--color-surface-floating);
 }
 html[data-platform="ios"] .srn-modal::before { content: ''; display: block; width: 36px; height: 5px; margin: var(--gap-6) auto 0; border-radius: 3px; background: var(--color-stroke-default); }
-html[data-platform="ios"] .srn-modal.motion-enter-dialog { animation: ios-sheet-enter 420ms cubic-bezier(0.32, 0.72, 0, 1) both; }
-html[data-platform="ios"] .srn-modal.motion-exit-dialog:is([data-exiting], .is-exiting) { animation: ios-sheet-exit 260ms cubic-bezier(0.32, 0.72, 0, 1) forwards; }
-@keyframes ios-sheet-enter { from { transform: translateY(105%); } }
-@keyframes ios-sheet-exit { to { transform: translateY(105%); } }
+/* Bottom sheets: Enter/Sheet and Exit/Sheet (the full height from the bottom edge, Duration/Enter/M with Easing/Enter,
+   Duration/Exit/M with Easing/Exit). The sheet sits 8px above the edge, so it travels its height plus that gap. */
+html[data-platform="ios"] .srn-modal.motion-enter-dialog { animation: ios-sheet-enter var(--motion-duration-enter-m) var(--motion-easing-enter) both; }
+html[data-platform="ios"] .srn-modal.motion-exit-dialog:is([data-exiting], .is-exiting) { animation: ios-sheet-exit var(--motion-duration-exit-m) var(--motion-easing-exit) forwards; }
+@keyframes ios-sheet-enter { from { transform: translateY(calc(100% + var(--gap-8))); } }
+@keyframes ios-sheet-exit { to { transform: translateY(calc(100% + var(--gap-8))); } }
+/* Enter/Scrim behind a sheet fades the scrim only, so the sheet stays opaque while it travels (the overlay holds both). */
+html[data-platform="ios"] .srn-modal-overlay.motion-enter-scrim:not(.ios-alert-overlay) { animation-name: ios-scrim-enter; }
+html[data-platform="ios"] .srn-modal-overlay.motion-exit-scrim:not(.ios-alert-overlay):is([data-exiting], .is-exiting) { animation-name: ios-scrim-exit; }
+@keyframes ios-scrim-enter { from { background-color: transparent; } }
+@keyframes ios-scrim-exit { to { background-color: transparent; } }
 @media (prefers-reduced-motion: reduce) {
-  html[data-platform="ios"] .srn-modal.motion-enter-dialog, html[data-platform="ios"] .srn-modal.motion-exit-dialog:is([data-exiting], .is-exiting) { animation: motion-enter-fade 1ms both; }
+  html[data-platform="ios"] .srn-modal.motion-enter-dialog { animation-name: motion-enter-fade; }
+  html[data-platform="ios"] .srn-modal.motion-exit-dialog:is([data-exiting], .is-exiting) { animation-name: motion-exit-fade; }
 }
 html[data-platform="ios"] .srn-modal .srn-dialog-head { flex-direction: row-reverse; align-items: center; padding: var(--gap-4) var(--gap-12) var(--gap-4); min-height: 56px; }
 html[data-platform="ios"] .srn-modal .srn-dialog-titles { text-align: center; padding-block-start: var(--gap-0); gap: var(--gap-4); }
@@ -193,3 +203,7 @@ html[data-platform="ios"] .srn-toast-region { top: calc(var(--ios-status) + var(
 .ios-device { position: absolute; top: 0; left: 0; width: 414px; height: 868px; box-sizing: border-box; transform-origin: top left; padding: 12px; border-radius: 67px; background: #0b0b0c; box-shadow: 0 0 0 2px #2a2a2d, 0 30px 60px -20px rgb(0 0 0 / 0.45); }
 .ios-device iframe { display: block; width: 390px; height: 844px; border: 0; border-radius: 55px; background: var(--color-surface-default); }
 @media (max-width: 900px) { .ios-device-side, .ios-device-note, .ios-device-actions { display: none; } }
+
+/* Page motion (IosApp.jsx): Navigate/Fade between tabs, Navigate/Axis deeper and back, and between the steps of a
+   full-screen flow. Backwards fill only: once it ends, the page keeps no transform, so fixed parts inside stay fixed. */
+.ios-page:is(.motion-navigate-fade, .motion-navigate-axis), .ios-step:is(.motion-navigate-fade, .motion-navigate-axis) { animation-fill-mode: backwards; }
