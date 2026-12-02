@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import { ButtonIcon, Link } from './serenity/Button.jsx';
+import { ButtonIcon, Link, cx } from './serenity/Button.jsx';
 import { Toasts, toast } from './serenity/Overlays.jsx';
 import { NotificationsTrigger } from './serenity/Navigation.jsx';
 import { GlobalSearch } from './serenity/GlobalSearch.jsx';
@@ -45,6 +45,7 @@ const NOT_ON_IOS = ['home-rail', 'drawer', 'search'];
 export const IOS_SCREENS = { ...Object.fromEntries(Object.entries(WEB_SCREENS).filter(([id]) => !NOT_ON_IOS.includes(id))), ...IOS_EXTRA };
 
 const FOCUS_ROUTES = { signup: 'Create account', 'face-id': 'Face ID', signin: 'Sign in', welcome: 'Welcome back', verify: 'Verify your identity', map: 'Prototype map' };
+const SWITCH_SEGMENTS = ['transactions', 'spent'];
 const TAB_ROOTS = { home: 'home', cards: 'cards', payments: 'payments', transactions: 'activity', more: 'more' };
 const TITLES = { home: 'Home', cards: 'Cards', payments: 'Payments', transactions: 'Activity', more: 'More', invoices: 'Invoices', tasks: 'Tasks', settings: 'Settings', help: 'Help', 'money-movement': 'Money movement', 'move-money': 'Move money' };
 const hashParts = () => (location.hash.replace(/^#\/?/, '').split('?')[0] || 'signup').split('/');
@@ -138,6 +139,31 @@ export function IosApp({ initial, initialTheme }) {
   const bioView = <><BiometricPrompt state={bio === 'failed' ? null : bio} />
     <Alert isOpen={bio === 'failed'} title="Face ID didn’t recognise you" cancel="Use password" action="Try again" onCancel={alertPassword} onAction={alertTry}>Try again, or sign in with your password.</Alert></>;
 
+  const tab = TAB_ROOTS[route] || 'more';
+  const pushed = !TAB_ROOTS[route] || rest.length > 0;
+  // Page motion. A view switch inside a screen (a card's Overview and Transactions, Money in and Money spent) keeps the
+  // page, so its SelectionIndicator slides (Feedback/Indicator). Another tab fades through (Navigate/Fade); deeper in the
+  // same tab slides in from the end, back up from the start (Navigate/Axis).
+  const path = parts.join('/');
+  const viewKey = SWITCH_SEGMENTS.includes(parts.at(-1)) && parts.length > 1 ? parts.slice(0, -1).join('/') : path;
+  const depth = pushed ? (TAB_ROOTS[route] ? 0 : 1) + rest.length : 0;
+  // Full-screen flows (sign up, sign in, verification) are steps: forward, or back when the step is the one before.
+  const focus = !!FOCUS_ROUTES[route];
+  const prevNav = useRef(null);
+  const visited = useRef([viewKey]);
+  const nav = useRef({ key: viewKey, motion: null });
+  if (nav.current.key !== viewKey) {
+    const was = prevNav.current; const st = visited.current;
+    const isBack = st.at(-2) === viewKey;
+    if (isBack) st.pop(); else st.push(viewKey);
+    let motion = null;
+    if (was && (focus || was.focus)) motion = focus && was.focus ? (isBack ? 'back' : 'forward') : 'fade';
+    else if (was) motion = was.tab !== tab ? 'fade' : depth > was.depth ? 'forward' : depth < was.depth ? 'back' : 'fade';
+    nav.current = { key: viewKey, motion };
+  }
+  useEffect(() => { prevNav.current = { tab, depth, focus }; }, [viewKey, tab, depth, focus]);
+  const pageMotion = nav.current.motion === 'fade' ? 'motion-navigate-fade' : nav.current.motion ? 'motion-navigate-axis' : undefined;
+
   // Sign up, Face ID, sign in, identity verification and the map: full screen, no Tabs: Bar.
   if (FOCUS_ROUTES[route]) {
     const signupBack = route === 'signup' && rest[0] && rest[0] !== 'start' ? () => history.back() : null;
@@ -147,12 +173,14 @@ export function IosApp({ initial, initialTheme }) {
         <div className={`ios-app ios-app--focus ios-route-${route}`} data-theme={route === 'verify' && ['camera', 'face-scan'].includes(rest[0]) ? 'dark' : undefined}>
           <StatusBar />
           {back && <Toolbar onBack={back} />}
+          <div key={viewKey} className={cx('ios-step', pageMotion)} data-motion-direction={nav.current.motion === 'back' ? 'back' : undefined}>
           {route === 'signup' && <SignUp step={rest[0] || 'start'} preset={flowPreset} go={go('signup')} />}
           {route === 'face-id' && <FaceIdSetup busy={!!bio} onTurnOn={async () => { if (await faceId()) { toast('Face ID is on', 'success'); location.hash = '#/verify'; } }} />}
           {route === 'welcome' && <WelcomeBack busy={!!bio} onFaceId={async () => { if (await faceId()) afterSignIn(); }} />}
           {route === 'signin' && <SignIn preset={flowPreset} />}
           {route === 'verify' && <Verify step={rest[0] || 'start'} preset={flowPreset} go={go('verify')} />}
           {route === 'map' && <PrototypeMap screens={IOS_SCREENS} current="ios" intro={<>The iOS app starts at <Link className="lh-inline-link" href="#/signup">Create account</Link>; returning customers sign in with Face ID at <Link className="lh-inline-link" href="#/welcome">Welcome back</Link>. Each link below opens one screen or state.</>} groups={IOS_GROUPS} />}
+          </div>
           <HomeIndicator />
           {bioView}
           <Toasts />
@@ -161,8 +189,6 @@ export function IosApp({ initial, initialTheme }) {
     );
   }
 
-  const tab = TAB_ROOTS[route] || 'more';
-  const pushed = !TAB_ROOTS[route] || rest.length > 0;
   const back = () => { location.hash = rest.length ? `#/${[route, ...rest.slice(0, -1)].join('/')}` : '#/more'; };
   const notifications = <EmptyState size="s" icon="inbox" title="You're all caught up" description="New activity will show up here." />;
   const homeActions = route === 'home' && !pushed ? <>
@@ -186,7 +212,7 @@ export function IosApp({ initial, initialTheme }) {
         <StatusBar />
         <Toolbar onBack={pushed ? back : null} trailing={homeActions} />
         <main id="main" tabIndex={-1} className="ios-main">
-          <div key={parts.join('/')} className="lh-page ios-page">
+          <div key={viewKey} className={cx('lh-page', 'ios-page', pageMotion)} data-motion-direction={nav.current.motion === 'back' ? 'back' : undefined}>
             {route === 'home' ? <Home open={open} preset={pageProps('home')} />
               : route === 'cards' ? <Cards parts={rest} preset={pageProps('cards')} open={open} />
               : route === 'transactions' ? <Transactions parts={rest} open={open} preset={pageProps('transactions')} />

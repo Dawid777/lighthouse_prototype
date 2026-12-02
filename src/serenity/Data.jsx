@@ -65,7 +65,7 @@ export function SegmentedControl({ label, items, value, onChange, size = 'xs', c
         const id = typeof it === 'string' ? it : it.id; const text = typeof it === 'string' ? it : it.label;
         return (
           <AriaToggleButton key={id} id={id} className={({ isSelected, isFocusVisible }) => cx('srn-segment', `srn-size-${size}`, 'text-label-small', isSelected && 'is-selected', isFocusVisible && 'effect-focus-neutral')}>
-            <SelectionIndicator className="srn-segment-plate effect-elevation-raised" />
+            <SelectionIndicator className="srn-segment-plate effect-elevation-raised" data-motion-part="indicator" />
             <span className="srn-segment-label" data-motion-part="item">{text}</span>
           </AriaToggleButton>
         );
@@ -85,7 +85,7 @@ export function TabNav({ name, label, items, value, onChange }) {
         {items.map((t) => (
           <Tab key={t.id} id={t.id} className={({ isSelected, isFocusVisible }) => cx('srn-tab', 'text-label-medium', isSelected && 'is-selected', isFocusVisible && 'effect-focus-inset-neutral')}>
             <span data-motion-part="item">{t.label}</span>
-            <SelectionIndicator className="srn-tab-indicator" />
+            <SelectionIndicator className="srn-tab-indicator" data-motion-part="indicator" />
           </Tab>
         ))}
       </TabList>
@@ -109,7 +109,7 @@ export function Tabs({ label, items, value, onChange, children }) {
         {items.map((t) => (
           <Tab key={t.id} id={t.id} className={({ isSelected, isFocusVisible }) => cx('srn-tab', 'text-label-medium', isSelected && 'is-selected', isFocusVisible && 'effect-focus-inset-neutral')}>
             <span data-motion-part="item">{t.label}</span>
-            <SelectionIndicator className="srn-tab-indicator" />
+            <SelectionIndicator className="srn-tab-indicator" data-motion-part="indicator" />
           </Tab>
         ))}
       </TabList>
