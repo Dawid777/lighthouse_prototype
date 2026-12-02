@@ -90,9 +90,29 @@ export function IosApp({ initial, initialTheme }) {
     return () => window.removeEventListener('hashchange', onHash);
   }, []);
   useEffect(() => { document.title = `${FOCUS_ROUTES[route] || TITLES[route] || 'Not found'} · Lighthouse`; }, [route]);
-  // Inside the desktop presentation (/ios/), tell the page which screen and sheet are showing, so it lists their actions.
-  const sheet = overlay?.kind || null;
-  useEffect(() => { if (window.parent !== window) window.parent.postMessage({ type: 'lh-screen', route: parts.join('/'), sheet }, location.origin); }, [parts, sheet]);
+  // Inside the desktop presentation (/ios/), tell the page what is showing, so it lists its actions: the path, the page's
+  // heading, and the open sheet or alert (its data-actions-key, else its title). A sheet's steps change without a route,
+  // so a MutationObserver reports every change.
+  useEffect(() => {
+    if (window.parent === window) return undefined;
+    let last = ''; let frame = 0;
+    const report = () => {
+      frame = 0;
+      const dialogs = [...document.querySelectorAll('[role=dialog],[role=alertdialog]')].filter((d) => d.getClientRects().length);
+      const d = dialogs.at(-1);
+      const page = document.querySelector('.ios-app');
+      const heading = [...(page?.querySelectorAll('h1, h2') || [])].find((h) => !h.closest('[role=dialog],[role=alertdialog]'))?.textContent.trim() || '';
+      const msg = { type: 'lh-screen', path: hashParts().join('/'), heading,
+        dialog: d ? (d.dataset.actionsKey || d.querySelector('h1, h2, h3, [slot=title]')?.textContent.trim() || d.getAttribute('aria-label') || '') : '' };
+      const key = JSON.stringify(msg);
+      if (key !== last) { last = key; window.parent.postMessage(msg, location.origin); }
+    };
+    const schedule = () => { if (!frame) frame = requestAnimationFrame(report); };
+    const mo = new MutationObserver(schedule);
+    mo.observe(document.body, { childList: true, subtree: true, characterData: true });
+    window.addEventListener('hashchange', schedule); schedule();
+    return () => { mo.disconnect(); window.removeEventListener('hashchange', schedule); cancelAnimationFrame(frame); };
+  }, []);
 
   // Face ID runs: the island checks, then shows the tick (resolves true), or the Alert asks to try again or use the password
   // (Use password resolves false). failNext makes the next check fail, for the prototype's "not recognised" path.
