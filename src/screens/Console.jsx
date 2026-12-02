@@ -3,9 +3,9 @@ import { Form, MenuTrigger } from 'react-aria-components';
 import { Button, ButtonGroup, ButtonIcon, cx } from '../serenity/Button.jsx';
 import { TextField, Select, TextArea, NumberField } from '../serenity/Fields.jsx';
 import { Dialog, Modal, Popover, Menu, MenuItem, toast } from '../serenity/Overlays.jsx';
-import { DescriptionList, EmptyState } from '../serenity/Content.jsx';
+import { DescriptionList, EmptyState, Avatar } from '../serenity/Content.jsx';
 import { Banner } from '../serenity/Status.jsx';
-import { Icon } from '../icons.jsx';
+import { Icon, Logo } from '../icons.jsx';
 import { Header, Tone, Card, Item, RadioGroup, Table, SegmentedControl, TabNav, TabPanelOf, Pagination, H2 } from '../serenity/Data.jsx';
 
 // The internal consoles (Figma: Compliance console 471:7471, Support console 474:7471) at #/... and
@@ -16,12 +16,12 @@ const go = (h) => { location.hash = h; };
 // The Sidebar of each console (Figma Sidebar items and icons) and which item is current for each screen.
 const CONSOLES = {
   compliance: {
-    brand: 'Lighthouse Compliance',
+    brand: 'Compliance',
     nav: [['queue', 'Queue', 'inbox', 'compliance'], ['mine', 'My cases', 'folder', 'compliance/mine'], ['approvals', 'Approvals', 'check-circle', 'compliance/approval'], ['customers', 'Customers', 'users', 'compliance/customer'], ['reporting', 'Reporting', 'lock', 'compliance/STR-0019'], ['privacy', 'Privacy and breach', 'shield', 'compliance/BRE-0042'], ['config', 'Configuration', 'settings', 'compliance/configuration']],
     current: { 'SCR-2291': 'mine', 'EDD-0331': 'mine' },
   },
   support: {
-    brand: 'Lighthouse Support',
+    brand: 'Support',
     nav: [['queue', 'Queue', 'inbox', 'support'], ['mine', 'My contacts', 'folder', 'support/CT-10482'], ['money', 'Money cases', 'lock', 'support/MC-0213'], ['customers', 'Customers', 'users', 'support/customer'], ['approvals', 'Approvals', 'check-circle', 'support/correction'], ['escalations', 'Escalations', 'shield', 'support/escalations'], ['config', 'Configuration', 'settings', 'support/configuration']],
     current: { 'CT-10490': 'mine' },
   },
@@ -49,7 +49,7 @@ function route(p, preset) {
     case 'compliance/customer': return <ComplianceCustomer />;
     case 'compliance/EDD-0331': return <EddCase preset={preset} />;
     case 'compliance/approval': return <FourEyes />;
-    case 'compliance/BRE-0042': return <Breach />;
+    case 'compliance/BRE-0042': return <Breach preset={preset} />;
     case 'compliance/STR-0019': return <Reporting />;
     case 'support': return <SupportQueue preset={preset} />;
     case 'support/CT-10482': return <ContactCase preset={preset} />;
@@ -108,8 +108,26 @@ function MoreMenu({ items }) {
     </MenuTrigger>
   );
 }
-function Record({ id, crumbs, title, caption, badges, tabs, more, actions, children }) {
-  const [tab, setTab] = useState(tabs[0]);
+// A record’s Activity (SR-275): an embedded table, When, Who (the person’s Avatar, the app icon for a system event), What.
+const ACT_SRC = { photo: '/assets/avatar.jpg' };
+function Who({ name, kind }) {
+  return (
+    <span className="lh-who">
+      {kind === 'system' ? <span className="lh-who-mark" aria-hidden="true"><Logo size={24} /></span>
+        : kind === 'photo' ? <Avatar src={ACT_SRC.photo} size="xs" />
+          : <span className="srn-avatar srn-avatar--xs lh-who-icon" aria-hidden="true"><Icon name="user" size={16} /></span>}
+      {name}
+    </span>
+  );
+}
+const ActivityTable = ({ rows }) => (
+  <Sec title="Activity">
+    <Table label="Activity" columns={[{ label: 'When' }, { label: 'Who' }, { label: 'What' }]}
+      rows={rows.map(([when, who, kind, what], i) => ({ id: String(i), When: when, Who: <Who name={who} kind={kind} />, What: what }))} />
+  </Sec>
+);
+function Record({ id, crumbs, title, caption, badges, tabs, more, actions, activity, initialTab, children }) {
+  const [tab, setTab] = useState(initialTab && tabs.includes(initialTab) ? initialTab : tabs[0]);
   return (
     <>
       <Header inline togglesCentred title={title} caption={caption} crumbs={crumbs} badges={badges}
@@ -117,7 +135,7 @@ function Record({ id, crumbs, title, caption, badges, tabs, more, actions, child
         actions={<>{more && <MoreMenu items={more} />}{actions}</>} />
       <TabPanelOf name={id}>
         <div className="lh-section lh-stack lh-stack--40">
-          {tab === tabs[0] ? children : <EmptyState size="s" headingLevel={2} icon="inbox" title={`No ${tab.toLowerCase()} yet`} description={`${tab} for ${caption} will appear here.`} />}
+          {tab === tabs[0] ? children : tab === 'Activity' && activity ? <ActivityTable rows={activity} /> : <EmptyState size="s" headingLevel={2} icon="inbox" title={`No ${tab.toLowerCase()} yet`} description={`${tab} for ${caption} will appear here.`} />}
         </div>
       </TabPanelOf>
     </>
@@ -205,7 +223,7 @@ function ScreeningCase({ preset }) {
   };
   return (
     <>
-      <Record id="scr-2291" crumbs={crumbs} title="Onboarding screening match" caption="SCR-2291" tabs={['Overview', 'Evidence', 'Notes', 'Activity']}
+      <Record id="scr-2291" initialTab={preset.tab} activity={[['Today 10:04am', 'You', 'photo', 'Took the case from the queue'], ['Today 9:58am', 'Sumsub', 'system', 'Made the passport retrievable for this case'], ['Today 7:04am', 'System', 'system', 'Opened the case: OFAC SDN match, score 87']]} crumbs={crumbs} title="Onboarding screening match" caption="SCR-2291" tabs={['Overview', 'Evidence', 'Notes', 'Activity']}
         badges={<><Tone tone="azure">In review</Tone><Tone tone="yellow">Customer waiting</Tone></>} more={release('#/')}
         actions={<>{reassign}<Button size="s" onPress={() => setDecide(true)}>Record decision</Button></>}>
         <Pair>
@@ -283,7 +301,7 @@ function EddCase({ preset }) {
   };
   return (
     <>
-      <Record id="edd-0331" crumbs={[{ label: 'My cases', href: '#/mine' }, { label: 'Enhanced due diligence' }]} title="Enhanced due diligence" caption="EDD-0331" tabs={['Overview', 'Evidence', 'Notes', 'Activity']}
+      <Record id="edd-0331" initialTab={preset.tab} activity={[['Today 10:21am', 'You', 'photo', 'Read the customer record'], ['Nov 21, 2026', 'Mei Lin T••', 'icon', 'Sent bank statements and an employment letter'], ['9:00am Nov 18, 2026', 'You', 'photo', 'Requested source of funds, bank statements and an employment letter'], ['8:40am Nov 18, 2026', 'System', 'system', 'Opened the case: card spend above 50,000.00 USDC in 30 days']]} crumbs={[{ label: 'My cases', href: '#/mine' }, { label: 'Enhanced due diligence' }]} title="Enhanced due diligence" caption="EDD-0331" tabs={['Overview', 'Evidence', 'Notes', 'Activity']}
         badges={<><Tone tone="azure">In review</Tone><Tone tone="yellow">{applied ? 'Restricted' : 'Internal window'}</Tone></>} more={release('#/')}
         actions={<>{reassign}{!applied && <Button size="s" onPress={() => setDecide(true)}>Record decision</Button>}</>}>
         {applied && <Banner tone="danger" title="Card block failed, retrying">The ledger hold is in force. Card payments are still possible until the Reap block applies; operations have been alerted.</Banner>}
@@ -343,11 +361,11 @@ function FourEyes() {
   );
 }
 
-function Breach() {
+function Breach({ preset = {} }) {
   const [extracted, setExtracted] = useState(['UAE']);
   const aff = [['UAE', 412, '9:30am UTC'], ['Singapore', 188], ['Cayman Islands', 57]].map(([j, n, when]) => [j, extracted.includes(j) ? `${n}, extracted ${when || 'just now'}` : `${n}, not extracted yet`]);
   return (
-    <Record id="bre-0042" crumbs={[{ label: 'Privacy and breach', href: '#/BRE-0042' }, { label: 'Breach event' }]} title="Breach event" caption="BRE-0042" tabs={['Overview', 'Customers', 'Activity']}
+    <Record id="bre-0042" initialTab={preset.tab} activity={[['9:30am Nov 24, 2026', 'System', 'system', 'Extracted 412 UAE customers'], ['8:02am Nov 24, 2026', 'Sam Park', 'icon', 'Added Cayman Islands to the scope'], ['9:40pm Nov 23, 2026', 'Sam Park', 'icon', 'Opened the scope: UAE and Singapore'], ['9:10pm Nov 23, 2026', 'Sam Park', 'icon', 'Set the trigger: unauthorised access to a support export']]} crumbs={[{ label: 'Privacy and breach', href: '#/BRE-0042' }, { label: 'Breach event' }]} title="Breach event" caption="BRE-0042" tabs={['Overview', 'Customers', 'Activity']}
       badges={<><Tone tone="azure">In review</Tone><Tone tone="red">Statutory</Tone></>}
       actions={<>{sButton('Revise scope', () => toast('Scope editor opens here'), 'outlined')}<Button size="s" onPress={() => { setExtracted(['UAE', 'Singapore', 'Cayman Islands']); toast('Affected customers extracted'); }}>Extract customers</Button></>}>
       <Banner tone="warning" title="UAE notice due in 14h20m">Notify the UAE Data Office by 9:10pm Nov 26, 2026 UTC (10:10pm your time), 72h from the trigger.</Banner>
@@ -453,7 +471,7 @@ function ContactCase({ preset = {} }) {
   const close = (o) => !o && setDialog(null);
   return (
     <>
-      <Record id="ct-10482" crumbs={[{ label: 'My contacts', href: '#/CT-10482' }, { label: 'Withdrawal hasn’t arrived' }]} title="Withdrawal hasn’t arrived" caption="CT-10482" tabs={['Conversation', 'Customer', 'Activity']}
+      <Record id="ct-10482" initialTab={preset.tab} activity={[['Today 9:12am', 'Mei Lin T••', 'icon', 'Wrote again: the third time she asked'], ['6:31pm Nov 22, 2026', 'Priya Nair', 'icon', 'Added an internal note'], ['6:30pm Nov 22, 2026', 'Priya Nair', 'icon', 'Sent a reply to the message center'], ['6:04pm Nov 22, 2026', 'System', 'system', 'Grouped 2 earlier contacts'], ['6:04pm Nov 22, 2026', 'Mei Lin T••', 'icon', 'Opened the contact from Withdrawal details']]} crumbs={[{ label: 'My contacts', href: '#/CT-10482' }, { label: 'Withdrawal hasn’t arrived' }]} title="Withdrawal hasn’t arrived" caption="CT-10482" tabs={['Conversation', 'Customer', 'Activity']}
         badges={<><Tone tone="azure">{status}</Tone><Tone tone="yellow">Reply due</Tone></>}
         more={[['recheck', 'Re-check status', () => toast('Status re-checked · bank leg still pending')], ['partner', 'Escalate to partner', () => toast('Escalated to the ramp provider')]]}
         actions={<>{sButton('Escalate', () => setDialog('escalate'), 'outlined')}{sButton('Resolve', () => setDialog('resolve'), 'outlined')}</>}>
@@ -574,7 +592,7 @@ function MoneyCase({ preset = {} }) {
   const [dialog, setDialog] = useState(preset.correction ? 'correction' : null);
   return (
     <>
-      <Record id="mc-0213" crumbs={[{ label: 'Money cases', href: '#/MC-0213' }, { label: 'Reported missing deposit' }]} title="Reported missing deposit" caption="MC-0213" tabs={['Overview', 'Evidence', 'Activity']}
+      <Record id="mc-0213" initialTab={preset.tab} activity={[['Today 10:14am', 'System', 'system', 'Custody partner located the deposit'], ['2:02pm Nov 22, 2026', 'Priya Nair', 'icon', 'Raised PE-0097 with Reap custody'], ['11:41am Nov 22, 2026', 'System', 'system', 'Opened the money case for Priya Nair'], ['11:40am Nov 22, 2026', 'Mei Lin T••', 'icon', 'Reported the missing deposit in the funding journey']]} crumbs={[{ label: 'Money cases', href: '#/MC-0213' }, { label: 'Reported missing deposit' }]} title="Reported missing deposit" caption="MC-0213" tabs={['Overview', 'Evidence', 'Activity']}
         badges={<Tone tone="yellow">{requested ? 'Correction requested' : 'Correction to request'}</Tone>}
         more={[['recheck', 'Re-check status', () => toast('Status re-checked · still located')], ['close', 'Close with outcome', () => toast('Choose an outcome to close')]]}
         actions={<>{reassign}{!requested && <Button size="s" onPress={() => setDialog('correction')}>Request correction</Button>}</>}>

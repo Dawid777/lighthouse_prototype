@@ -17,11 +17,12 @@ import { fmt, signed } from '../format.js';
 // Transfer funds (form, review, done), 1.3 Send money (pick a recipient). Routes: #/transactions, #/transactions/<id>,
 // #/transactions/send.
 const go = (h) => { location.hash = h; };
-const statusTone = { Completed: 'green', Pending: 'amber', Failed: 'red', Processing: 'azure' };
+const statusTone = { Completed: 'green', Pending: 'amber', Failed: 'red', Processing: 'azure', 'Waiting for your bank': 'yellow' };
 const TYPES = ['All types', 'Card payment', 'Deposit', 'Withdrawal', 'Reward', 'Internal transfer'];
 // Below 1024 (Figma 1.0.a All, 1.0.b Filtered at 768 and 390) the list is grouped by day: the time and the type in the
 // description, the state first when it isn't Completed.
 const dayOf = (t) => t.date.split(' ').slice(1).join(' ');
+const BANK_PENDING = { id: 'bank-pending', name: 'Bank transfer', type: 'Deposit, from 10,000.00 AED', sub: 'Waiting for your bank', date: '2:05pm Dec 1, 2026', amount: 2714.05, status: 'Waiting for your bank' };
 const describe = (t, card) => {
   const time = t.date.split(' ')[0];
   const what = card ? (t.status === 'Completed' ? `Card ${t.card}` : t.card) : (t.status === 'Completed' ? t.type : t.type.replace('Card payment', 'Card'));
@@ -46,8 +47,13 @@ function TransactionList({ open, preset = {} }) {
   const outSum = list.filter((t) => t.amount < 0).reduce((s, t) => s - t.amount, 0);
   const pending = list.filter((t) => t.amount < 0 && t.status === 'Pending').reduce((s, t) => s - t.amount, 0);
   const wide = useWide();
-  const days = [...new Set(list.map(dayOf))];
-  const rows = list.map((t) => ({ id: t.id, Merchant: t.name, Type: card ? (t.card || '—') : t.type, Date: t.date, Amount: `${signed(t.amount)} USDC`, Status: <Tone tone={statusTone[t.status] || 'neutral'}>{t.status}</Tone> }));
+  // Figma Transactions 1.0.e and iOS 1.3.a Bank transfer pending (decision 1A, Dec 2, 2026): the transfer in progress sits on
+  // top until the money is added, and opens its status (Add money 2.3); it is not counted in the sums or the balance.
+  const bank = (state.bankPending || preset.bankPending) && !card ? BANK_PENDING : null;
+  const shown = bank ? [bank, ...list] : list;
+  const openRow = (k) => (k === BANK_PENDING.id ? open({ kind: 'add-money', step: 'status', preset: { method: 'bank', stage: 'waiting' } }) : go(`#/transactions/${k}`));
+  const rows = shown.map((t) => ({ id: t.id, Merchant: t.name, Type: card ? (t.card || '—') : t.type, Date: t.date, Amount: `${signed(t.amount)} USDC`, Status: <Tone tone={statusTone[t.status] || 'neutral'}>{t.status}</Tone> }));
+  const days = [...new Set(shown.map(dayOf))];
   return (
     <>
       <Header title={IOS ? 'Activity' : 'Transactions'} actions={<>
@@ -93,10 +99,10 @@ function TransactionList({ open, preset = {} }) {
             : <><Stat value={`+${fmt(inSum)}`}>Money in, USDC</Stat><Stat value={`−${fmt(outSum)}`}>Money out, USDC</Stat></>}
         </div>
         {wide
-          ? <Table label="Transactions" columns={[{ label: 'Merchant', strong: true }, { label: card ? 'Card' : 'Type', id: 'Type' }, { label: 'Date' }, { label: 'Amount', align: 'end' }, { label: 'Status' }]} rows={rows} onAction={(k) => go(`#/transactions/${k}`)} />
+          ? <Table label="Transactions" columns={[{ label: 'Merchant', strong: true }, { label: card ? 'Card' : 'Type', id: 'Type' }, { label: 'Date' }, { label: 'Amount', align: 'end' }, { label: 'Status' }]} rows={rows} onAction={openRow} />
           : days.map((day) => (
-            <GridList key={day} id={`day-${day.replace(/\W+/g, '-')}`} header={day} onAction={(k) => go(`#/transactions/${k}`)} className="lh-grouped">
-              {list.filter((t) => dayOf(t) === day).map((t) => <GridListItem key={t.id} id={t.id} description={describe(t, card)} value={`${signed(t.amount)} USDC`}>{t.name}</GridListItem>)}
+            <GridList key={day} id={`day-${day.replace(/\W+/g, '-')}`} header={day} onAction={openRow} className="lh-grouped">
+              {shown.filter((t) => dayOf(t) === day).map((t) => <GridListItem key={t.id} id={t.id} description={t.id === BANK_PENDING.id ? BANK_PENDING.sub : describe(t, card)} value={`${signed(t.amount)} USDC`}>{t.name}</GridListItem>)}
             </GridList>
           ))}
       </div>

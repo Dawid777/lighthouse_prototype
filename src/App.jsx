@@ -101,6 +101,7 @@ export const SCREENS = {
   'transactions-card-payments': { route: 'transactions', preset: { type: 'Card payment' } },
   'transactions-empty': { route: 'transactions', preset: { state: 'empty' } },
   'transactions-error': { route: 'transactions', preset: { state: 'error' } },
+  'transactions-bank-pending': { route: 'transactions', preset: { bankPending: true } },
   'transaction-detail': { route: 'transactions', step: 't3' },
   'send-money': { route: 'transactions', step: 'send' },
   transfer: { route: 'transactions', overlay: { kind: 'transfer' } },

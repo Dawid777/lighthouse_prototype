@@ -128,7 +128,7 @@ let termsAccepted = false; // the partner terms are accepted once (UX-16); a rel
 const looksLikeAddress = (v) => /^0x[0-9a-fA-F]{40}$/.test(v.trim()) || /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(v.trim());
 
 export function AddMoneyDialog({ isOpen, onClose, initialStep = 'method', preset = {} }) {
-  const { state } = useStore();
+  const { state, dispatch } = useStore();
   const [step, setStep] = useState(initialStep);
   const [dir, setDir] = useState('forward');
   const [method, setMethod] = useState(preset.method ?? null);
@@ -288,7 +288,7 @@ export function AddMoneyDialog({ isOpen, onClose, initialStep = 'method', preset
     );
     body = (
       <Dialog title="Your transfer details" subtitle={`Send exactly ${fmt(amount)} ${currency} from your bank. Copy each detail into your banking app.`}
-        footer={<ButtonGroup>{secondary('Cancel transfer', () => { onClose(); toast('Bank transfer cancelled'); })}<Button slot="close" size="m">Done</Button></ButtonGroup>}>
+        footer={<ButtonGroup>{secondary('Cancel transfer', () => { onClose(); toast('Bank transfer cancelled'); })}<Button size="m" onPress={() => { dispatch({ type: 'bank-pending' }); onClose(); }}>Done</Button></ButtonGroup>}>
         <Banner tone="warning" title="Send from an account in your own name">A transfer from someone else’s account is sent back to it. That takes up to 5 business days.</Banner>
         {withRef && copyField('Reference', REFERENCE, 'Add it to your transfer exactly as shown. Without it, we can’t match the money to you.', () => copyValue('Reference', REFERENCE, REFERENCE))}
         {BANK_DETAILS[withRef ? 'reference' : 'named'].map(([label, value]) => copyField(label, value))}
