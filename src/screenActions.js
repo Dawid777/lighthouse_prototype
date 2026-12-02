@@ -378,6 +378,7 @@ const LISTS = [
     ['Manage or Subscriptions', 'Switches between all cards and the cards that pay subscriptions.'],
     ['Search cards', 'Finds a card by name, cardholder or last 4 digits.'],
     ['Filters', 'Shows cards of one status: Active, Frozen or Suspended.'],
+    ['More', 'Export as CSV downloads the cards shown.'],
     ['New card', 'Opens New card.'],
     ['A card', 'Opens the card.'],
     ['Add card or Try again', 'Shown when there are no cards, or when they can’t load.'],
