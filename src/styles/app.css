@@ -286,3 +286,15 @@
 .lh-who-mark { display: inline-flex; color: var(--color-icon-primary); }
 .lh-who-icon { display: inline-grid; place-items: center; color: var(--color-icon-secondary); }
 .srn-avatar--xs { width: var(--size-24); height: var(--size-24); }
+
+/* Consoles, desktop-only (Dec 2, 2026): 1728, 1440 and 1024. Below 1280 the page tabs take their own row under the title,
+   as the Sections row of the 1024 frames (the Dashboard template's detail page). Tables (SR-207): no column grows into
+   spare width, which stays at the end of the table; cells keep one line, and a table wider than its Pane scrolls. */
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .lh-console .srn-page-header--inline .srn-page-bar { flex-wrap: wrap; row-gap: var(--gap-8); }
+  .lh-console .srn-page-header--inline .srn-page-toggles { order: 3; flex: 1 1 100%; justify-content: flex-start; }
+}
+@media (min-width: 1024px) {
+  .lh-console .srn-table :is(.srn-table-col, .srn-table-cell) { white-space: nowrap; }
+  .lh-console .srn-table :is(.srn-table-col, .srn-table-cell):not(:last-child) { width: 1%; }
+}

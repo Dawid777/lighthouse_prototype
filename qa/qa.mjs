@@ -35,7 +35,9 @@ if (APP === 'ios') {
   ids = [...block.matchAll(/^\s+'?([a-z0-9-]+)'?: \{/gm)].map((m) => m[1]);
 }
 const SCREENS = process.env.SCREENS ? process.env.SCREENS.split(',') : ids;
-const WIDTHS = (process.env.WIDTHS || (APP === 'ios' ? '390' : '1440,768,390')).split(',').map(Number);
+// The consoles are desktop-only (Dec 2, 2026): 1728, 1440 and 1024; the iOS app 390; the customer web app 1440, 768, 390.
+const WIDTHS = (process.env.WIDTHS || (APP === 'ios' ? '390' : APP ? '1728,1440,1024' : '1440,768,390')).split(',').map(Number);
+const NARROW = Math.min(...WIDTHS); // axe and reduced motion run at 1440 and the narrowest width
 const THEMES = (process.env.THEMES || 'light,dark').split(',');
 const OUT = process.env.OUT || 'qa/report';
 const ORIGIN = 'http://lighthouse.local';
@@ -67,7 +69,7 @@ try {
       await settle(page);
       // a page is shot whole; a screen with an overlay open is shot at the viewport, as the person sees it (SR-022)
       await page.screenshot({ path: `${OUT}/${APP ? `${APP}-` : ''}${s}-${width}-${theme}.png`, fullPage: !/overlay:/.test(block.split('\n').find((l) => l.includes(`'${s}'`) || l.includes(` ${s}:`)) || '') });
-      if (width === 1440 || width === 390) {
+      if (width === 1440 || width === NARROW) {
         const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
         for (const v of r.violations) findings.push({ screen: s, width, theme, rule: v.id, impact: v.impact, help: v.help, nodes: v.nodes.map((n) => n.target.join(' ')).slice(0, 5) });
       }
@@ -94,10 +96,10 @@ try {
       if (r && !r.ring) findings.push({ screen: s, rule: 'focus-visible', help: 'A focused element shows no focus ring (WCAG 2.2 SC 2.4.7 Focus Visible (AA))', nodes: [r.el] });
     }
   }
-  const rctx = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
+  const rctx = await browser.newContext({ viewport: NARROW === 390 ? { width: 390, height: 844 } : { width: NARROW, height: 768 }, reducedMotion: 'reduce' });
   await serve(rctx);
   const rm = await rctx.newPage();
-  for (const s of SCREENS) { await rm.goto(url(s)); await settle(rm); await rm.screenshot({ path: `${OUT}/${APP ? `${APP}-` : ''}${s}-390-reduced-motion.png` }); }
+  for (const s of SCREENS) { await rm.goto(url(s)); await settle(rm); await rm.screenshot({ path: `${OUT}/${APP ? `${APP}-` : ''}${s}-${NARROW}-reduced-motion.png` }); }
 } finally {
   await browser.close();
 }
