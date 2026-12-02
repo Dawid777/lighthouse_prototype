@@ -134,7 +134,11 @@ export function ConsoleApp({ which, initial, initialTheme }) {
   const [warn, setWarn] = useState(!!preset?.idle);
   const warnRef = useRef(warn); warnRef.current = warn;
   const [overlay, setOverlay] = useState(null);
-  const [expanded, setExpanded] = useState(true);
+  // The Sidebar is expanded from 1280 and collapsed to the rail below it, as the 1024 frames draw it (SR-039); the toggle
+  // still opens it, until the window crosses the breakpoint again.
+  const isNarrowDesktop = useMediaQuery('(max-width: 1279px)');
+  const [expanded, setExpanded] = useState(() => !window.matchMedia('(max-width: 1279px)').matches);
+  useEffect(() => { setExpanded(!isNarrowDesktop); }, [isNarrowDesktop]);
   const [theme, setTheme] = useState(initialTheme || 'system');
   const [scrolled, setScrolled] = useState(false);
   const isCompact = useMediaQuery('(max-width: 1023px)');
@@ -237,7 +241,7 @@ export function ConsoleApp({ which, initial, initialTheme }) {
   return (
     <StoreContext.Provider value={store}>
       <a className="lh-skip text-body-medium" href="#main" onClick={(e) => { e.preventDefault(); mainRef.current?.focus(); }}>Skip to content</a>
-      <div className={`lh-app${expanded ? '' : ' is-rail'}`}>
+      <div className={`lh-app lh-console${expanded ? '' : ' is-rail'}`}>
         {!isCompact && (
           <nav className="lh-sidebar motion-expand-width" aria-label="Main navigation" data-expanded={expanded || undefined}>
             <Sidebar {...sidebarProps} isExpanded={expanded} size="m" onToggle={() => setExpanded((x) => !x)}
