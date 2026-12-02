@@ -190,6 +190,8 @@
 .lh-card-detail-side { display: flex; flex-direction: column; gap: var(--gap-40); min-width: var(--size-0); }
 .lh-split-actions { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap-16); }
 .lh-card-cancel { display: flex; }
+/* 1.1.g: the card details can't be selected or copied (in the product they sit in the card partner's frame). */
+.lh-no-copy { user-select: none; -webkit-user-select: none; }
 .lh-card-tx { gap: var(--gap-24); }
 .lh-table-foot { display: flex; justify-content: flex-end; padding-block: var(--gap-12); }
 .lh-search-row { padding-block-end: var(--gap-0); max-width: var(--size-480); }

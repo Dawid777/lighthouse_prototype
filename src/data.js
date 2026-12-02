@@ -71,6 +71,20 @@ export function reducer(state, action) {
       return { ...state, cards: state.cards.filter((c) => c.id !== action.id) };
     case 'card-create':
       return { ...state, cards: [{ ...action.card, id: action.card.id || id('c'), isNew: true }, ...state.cards] };
+    case 'card-controls':
+      return { ...state, cards: state.cards.map((c) => c.id === action.id ? { ...c, controls: action.controls, limit: action.perMonth ?? c.limit } : c) };
+    case 'card-category':
+      return { ...state, cards: state.cards.map((c) => c.id === action.id ? { ...c, controls: { ...c.controls, categories: { ...c.controls.categories, [action.category]: action.on } } } : c) };
+    case 'card-replace': {
+      // Report lost or stolen: the card is blocked for good and a replacement with a new number takes its place (PRD 4.2).
+      const old = state.cards.find((c) => c.id === action.id);
+      const next = { ...old, id: `${old.id}r`, last4: '7781', frozen: false, status: 'Active', created: 'Dec 2, 2026', replaces: old.last4, reserved: null, isNew: true };
+      return { ...state, cards: state.cards.map((c) => (c.id === action.id ? next : c)) };
+    }
+    case 'card-wallet':
+      return { ...state, cards: state.cards.map((c) => c.id === action.id ? { ...c, inWallet: true } : c) };
+    case 'approval':
+      return { ...state, approval: action.approval };
     case 'card-update':
       return { ...state, cards: state.cards.map((c) => c.id === action.id ? { ...c, ...action.patch } : c) };
     case 'tx-receipt':

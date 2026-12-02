@@ -29,6 +29,7 @@ import { Icon } from './icons.jsx';
 // Section 1 Main screens, 2 Flows, 3 Sign up and sign in (Face ID: a passkey on the iPhone, ADR-0002).
 
 // The iOS-only screens and states; the rest of the map is the web app's (WEB_SCREENS), less what the iPhone does not have.
+const APPROVAL = { merchant: 'Booking.com', amount: 318.4, card: 'c4', left: 252 };
 const IOS_EXTRA = {
   welcome: { route: 'welcome' },
   'welcome-face-id': { route: 'welcome', bio: 'checking' },
@@ -40,8 +41,16 @@ const IOS_EXTRA = {
   'face-id-on': { route: 'face-id', bio: 'done' },
   more: { route: 'more' },
   'transfer-face-id': { route: 'transactions', overlay: { kind: 'transfer', step: 'review' }, bio: 'checking' },
+  // Cards on the iPhone (2.1.j–2.1.x): Face ID before the details, hidden while recording, 3-D Secure, Apple Wallet.
+  'card-details-face-id': { route: 'cards', step: 'c4', bio: 'checking' },
+  'card-details-recording': { route: 'cards', step: 'c4', preset: { dialog: 'reveal', recording: true } },
+  'card-detail-sms': { route: 'cards', step: 'c4', seed: [{ type: 'card-update', id: 'c4', patch: { checks: 'sms' } }] },
+  'card-wallet-added': { route: 'cards', step: 'c4', seed: [{ type: 'card-wallet', id: 'c4' }] },
+  'cards-approval': { route: 'cards', seed: [{ type: 'approval', approval: APPROVAL }] },
+  'card-approve': { route: 'cards', seed: [{ type: 'approval', approval: APPROVAL }], preset: { approve: true } },
+  'card-approval-expired': { route: 'cards', seed: [{ type: 'approval', approval: APPROVAL }], preset: { approve: true, expired: true } },
 };
-const NOT_ON_IOS = ['home-rail', 'drawer', 'search'];
+const NOT_ON_IOS = ['home-rail', 'drawer', 'search', 'card-details-confirm'];
 export const IOS_SCREENS = { ...Object.fromEntries(Object.entries(WEB_SCREENS).filter(([id]) => !NOT_ON_IOS.includes(id))), ...IOS_EXTRA };
 
 const FOCUS_ROUTES = { signup: 'Create account', 'face-id': 'Face ID', signin: 'Sign in', welcome: 'Welcome back', verify: 'Verify your identity', map: 'Prototype map' };
