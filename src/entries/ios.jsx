@@ -25,7 +25,7 @@ if (framed) document.documentElement.classList.add('is-framed');
 
 // The actions of the screen showing in the iPhone, from screenActions.js. The app inside posts its route and open sheet.
 function ScreenActions({ screen }) {
-  const list = screen && actionsFor(screen.route, screen.sheet);
+  const list = screen && actionsFor(screen);
   if (!list) return null;
   return (
     <aside className="ios-device-actions" aria-labelledby="screen-actions-title" aria-live="polite">
@@ -52,7 +52,7 @@ function DevicePage() {
   const [screen, setScreen] = useState(null);
   useEffect(() => { const fit = () => setZoom(Math.min(1, (window.innerHeight - 48) / 868)); fit(); window.addEventListener('resize', fit); return () => window.removeEventListener('resize', fit); }, []);
   useEffect(() => {
-    const on = (e) => { if (e.origin === location.origin && e.data?.type === 'lh-screen') setScreen({ route: e.data.route, sheet: e.data.sheet }); };
+    const on = (e) => { if (e.origin === location.origin && e.data?.type === 'lh-screen') setScreen(e.data); };
     window.addEventListener('message', on); return () => window.removeEventListener('message', on);
   }, []);
   return (

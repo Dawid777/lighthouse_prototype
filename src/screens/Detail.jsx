@@ -55,7 +55,7 @@ export function DetailPanel({ detail, isOpen, onClose, onAction, isCompact }) {
   }
 
   const content = (
-    <AriaDialog className="srn-dialog srn-dialog--panel" aria-labelledby="detail-title">
+    <AriaDialog className="srn-dialog srn-dialog--panel" aria-labelledby="detail-title" data-actions-key={`detail-${kind}`}>
       {({ close }) => (
         <>
           <div className="srn-dialog-head">
