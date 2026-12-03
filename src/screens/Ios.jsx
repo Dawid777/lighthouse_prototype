@@ -74,15 +74,33 @@ export function TabBar({ current }) {
 
 // BiometricPrompt: the Face ID check the operating system draws in the Dynamic Island; the glyph face-id while checking,
 // check-circle when the face is recognised. No text on screen (iOS 27); screen readers hear the state.
+// Motion (Serenity BiometricPrompt § Motion): the island enters with Enter/Pop and leaves with Exit/Pop; isComplete=on
+// swaps the glyph with Feedback/Icon and draws check-circle (check-circle-draw, Duration/Enter/M, Easing/Enter); a failed
+// check shakes the glyph (iOS, Feedback/Error) before the island leaves and the Alert asks. The authenticating loop is the
+// system's own animation, so the glyph stays still while checking.
+const CHECK = 'M6.45833 10.175L8.93333 12.55L13.5417 7.7M17.5 10C17.5 14.1417 14.1417 17.5 10 17.5C5.85833 17.5 2.5 14.1417 2.5 10C2.5 5.85833 5.85833 2.5 10 2.5C14.1417 2.5 17.5 5.85833 17.5 10Z';
 export function BiometricPrompt({ state }) {
-  if (!state) return null;
-  const done = state === 'done';
+  if (!state || state === 'failed') return null;
+  const done = state === 'done' || state === 'leaving-done';
+  const leaving = state.startsWith('leaving');
+  const shaking = state === 'shake';
   return (
     <div className="ios-biometric" role="status" aria-live="polite">
-      <span className={cx('ios-biometric-island', 'motion-enter-pop')}>
-        <span key={state} className={done ? 'motion-feedback-result' : undefined}><Icon name={done ? 'check-circle' : 'face-id'} size={72} /></span>
+      <span className={cx('ios-biometric-island', 'motion-enter-pop', 'motion-exit-pop', leaving && 'is-exiting')}>
+        <span className="ios-biometric-shake motion-feedback-error" data-motion-play={shaking || undefined}>
+        <span className={cx('ios-biometric-glyph', 'motion-feedback-icon', done && 'is-on')} data-motion-play={done || undefined}>
+          <span data-motion-part="off"><Icon name="face-id" size={72} /></span>
+          <span data-motion-part="on">
+            {done && (
+              <svg width={72} height={72} viewBox="0 0 20 20" fill="none" aria-hidden="true" focusable="false" className="ios-check-draw">
+                <path d={CHECK} pathLength="1" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            )}
+          </span>
+        </span>
+        </span>
       </span>
-      <span className="lh-visually-hidden">{done ? 'Face ID recognised' : 'Checking Face ID'}</span>
+      <span className="lh-visually-hidden">{done ? 'Face ID recognised' : shaking ? 'Face ID didn’t recognise you' : 'Checking Face ID'}</span>
     </div>
   );
 }

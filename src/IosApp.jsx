@@ -79,9 +79,16 @@ export function IosApp({ initial, initialTheme }) {
   const [overlay, setOverlay] = useState(preset?.overlay || null);
   const [last, setLast] = useState(() => (preset?.overlay ? { [preset.overlay.kind]: { ...preset.overlay, n: 0 } } : {}));
   const [theme, setTheme] = useState(initialTheme || storage.get('lh.theme') || 'system');
-  // Face ID: null, 'checking' (the island), 'done' (recognised) or 'failed' (the Alert). A preset holds its state still.
-  const [bio, setBio] = useState(preset?.bio || null);
+  // Face ID: null, 'checking' (the island), 'done' (recognised), 'shake' (not recognised), 'leaving' / 'leaving-done' (the
+  // island leaves) or 'failed' (the Alert). A preset holds its state still.
+  // The not-recognised preset plays the failure: the glyph shakes, the island leaves, then the Alert asks.
+  const [bio, setBio] = useState(preset?.bio === 'failed' ? 'shake' : preset?.bio || null);
   const held = useRef(!!preset?.bio);
+  useEffect(() => {
+    if (preset?.bio !== 'failed') return undefined;
+    const a = setTimeout(() => setBio('leaving'), 400); const b = setTimeout(() => setBio('failed'), 550);
+    return () => { clearTimeout(a); clearTimeout(b); };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const pending = useRef(null);
   const open = useCallback((o) => { setOverlay(o); setLast((l) => ({ ...l, [o.kind]: { ...o, n: (l[o.kind]?.n ?? 0) + 1 } })); }, []);
   const close = useCallback(() => setOverlay(null), []);
@@ -130,9 +137,15 @@ export function IosApp({ initial, initialTheme }) {
     held.current = false;
     setBio('checking');
     await wait(1100);
-    if (fail) { setBio('failed'); return new Promise((resolve) => { pending.current = resolve; }); }
-    setBio('done');
-    await wait(700);
+    if (fail) {
+      // The glyph shakes (Feedback/Error), the island leaves (Exit/Pop), then the system Alert asks.
+      setBio('shake'); await wait(400);
+      setBio('leaving'); await wait(150);
+      setBio('failed'); return new Promise((resolve) => { pending.current = resolve; });
+    }
+    setBio('done'); // Feedback/Icon: the check draws and pops
+    await wait(900);
+    setBio('leaving-done'); await wait(150); // Exit/Pop
     setBio(null);
     return true;
   }, []);
@@ -145,7 +158,7 @@ export function IosApp({ initial, initialTheme }) {
   const go = (r) => (s) => { location.hash = `#/${r}${s && s !== 'start' ? `/${s}` : ''}`; };
   const flowPreset = preset && preset.route === route ? preset.preset || {} : {};
   const pageProps = (r) => (preset && preset.route === r ? preset.preset : undefined);
-  const bioView = <><BiometricPrompt state={bio === 'failed' ? null : bio} />
+  const bioView = <><BiometricPrompt state={bio} />
     <Alert isOpen={bio === 'failed'} title="Face ID didn’t recognise you" cancel="Use password" action="Try again" onCancel={alertPassword} onAction={alertTry}>Try again, or sign in with your password.</Alert></>;
 
   const tab = TAB_ROOTS[route] || 'more';

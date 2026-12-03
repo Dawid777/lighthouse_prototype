@@ -166,6 +166,11 @@ html[data-platform="ios"] .srn-toast-region { top: calc(var(--ios-status) + var(
 .ios-biometric { position: fixed; top: 10px; left: 0; right: 0; z-index: calc(var(--prim-z-index-tooltip) + 1); display: flex; justify-content: center; pointer-events: none; }
 .ios-biometric-island { display: grid; place-items: center; width: 152px; height: 152px; border-radius: 38px; background: #000; color: #fff; transform-origin: top center; }
 .ios-biometric-island svg path { stroke-width: 0.75px; }
+.ios-biometric-shake { display: inline-grid; }
+/* check-circle-draw (BiometricPrompt isComplete=on): the stroke draws over Duration/Enter/M on Easing/Enter. */
+.ios-check-draw path { stroke-dasharray: 1; stroke-dashoffset: 1; animation: ios-check-draw var(--motion-duration-enter-m) var(--motion-easing-enter) forwards; }
+@keyframes ios-check-draw { to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) { .ios-check-draw path { animation: none; stroke-dashoffset: 0; } }
 
 /* ---------- Alert ---------- */
 .ios-alert-overlay { padding: var(--gap-16); }
