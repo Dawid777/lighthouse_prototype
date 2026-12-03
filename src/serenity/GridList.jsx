@@ -5,12 +5,12 @@ import { Icon } from '../icons.jsx';
 
 // Serenity GridList with its GridListHeader: a list people move through with the arrow keys; Enter or a press runs onAction.
 // The header is drawn above the rows and names the list (aria-labelledby).
-export function GridList({ id, header, children, onAction, className }) {
+export function GridList({ id, header, label, children, onAction, className }) {
   const headerId = `${id}-header`;
   return (
     <div className={cx('srn-gridlist-wrap', className)}>
       {header && <h2 id={headerId} className="srn-gridlist-header text-label-strong-small">{header}</h2>}
-      <AriaGridList aria-labelledby={header ? headerId : undefined} aria-label={header ? undefined : id} onAction={onAction} className="srn-gridlist" layout="stack">
+      <AriaGridList aria-labelledby={header ? headerId : undefined} aria-label={header ? undefined : label || id} onAction={onAction} className="srn-gridlist" layout="stack">
         {children}
       </AriaGridList>
     </div>
