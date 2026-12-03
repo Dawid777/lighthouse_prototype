@@ -83,7 +83,7 @@ const LISTS = [
     ['Currency', 'AED or USD.'],
     ['You send', 'The amount. The price in USDC, our rate and the fee update as you type. Below the minimum shows an error.'],
     ['Get transfer details', 'Shows where to send the money.'],
-    ['Add USDC from a wallet or Try again', 'Shown when there’s no live rate.'],
+    ['Add from a wallet or Try again', 'Shown when there’s no live rate.'],
     ['Back', 'Goes back to the ways to add money.'],
   ] },
   { dialog: 'Your transfer details', title: 'Transfer details sheet', actions: [
@@ -315,14 +315,14 @@ const LISTS = [
   { path: 'welcome', title: 'Welcome back', actions: [
     ['Sign in with Face ID', 'Runs Face ID and opens Home.'],
     ['Use your password', 'Opens Sign in with email and password.'],
-    ['Not you? Use another account', 'Opens Create account.'],
+    ['Use another account', 'Opens Create account.'],
   ] },
   { path: 'signin', heading: 'Sign in', title: 'Sign in', actions: [
     BACK,
     ['Email and Password', 'Any password works in the prototype.'],
     ['Sign in', 'Opens Home.'],
     ['Forgot your password?', 'Opens account recovery.'],
-    ['Can’t sign in another way? Contact support', 'Opens the form to contact support.'],
+    ['Contact support', 'Opens the form to contact support.'],
     TERMS,
   ] },
   { path: 'signin', heading: 'Contact support', title: 'Contact support', actions: [
@@ -342,7 +342,7 @@ const LISTS = [
     TERMS,
   ] },
   { path: 'signin', heading: 'You’re back in', title: 'You’re back in', actions: [
-    ['Set up new second factor', 'Prototype only: a note says the setup opens.'],
+    ['Set up second factor', 'Prototype only: a note says the setup opens.'],
     TERMS,
   ] },
   { path: 'signin', heading: 'We couldn’t confirm it’s you', title: 'Not confirmed', actions: [

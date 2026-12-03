@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
-import { Button } from '../serenity/Button.jsx';
+import { Button, Link } from '../serenity/Button.jsx';
 import { TextField, TextArea } from '../serenity/Fields.jsx';
 import { toast } from '../serenity/Overlays.jsx';
 import { Header, Tone, Card, Item, Alert, RadioGroup } from '../serenity/Data.jsx';
+import { Banner } from '../serenity/Status.jsx';
 import { Columns, CardActions, Thread } from './Console.jsx';
 import { AuthLayout, Title } from './SignUp.jsx';
 
@@ -159,15 +160,15 @@ export function SignIn({ preset = {} }) {
   const p = (t) => <p className="text-body-medium lh-secondary">{t}</p>;
   let body;
   if (step === 'signin') body = (<>{h('Sign in')}<TextField label="Email" size="l" defaultValue="m••••@proton.me" /><TextField label="Password" size="l" type="password" defaultValue="••••••••••" /><Button size="l" onPress={() => go('#/home')}>Sign in</Button>
-    <div className="lh-signin-links"><Button size="l" variant="ghost" tone="secondary" onPress={() => { setWhat('I forgot my password'); setStep('contact'); }}>Forgot your password?</Button><Button size="l" variant="ghost" tone="secondary" onPress={() => { setWhat('I lost my phone or second factor'); setStep('contact'); }}>Can’t sign in another way? Contact support</Button></div></>);
+    <div className="lh-signin-links"><Button size="l" variant="ghost" tone="secondary" onPress={() => { setWhat('I forgot my password'); setStep('contact'); }}>Forgot your password?</Button><Button size="l" variant="ghost" tone="secondary" onPress={() => { setWhat('I lost my phone or second factor'); setStep('contact'); }}>Contact support</Button></div></>);
   else if (step === 'contact') body = (<>{h('Contact support')}{what !== 'I forgot my password' && p('We’ll reply by email. You don’t need to be signed in.')}
     <RadioGroup label="What’s happening?" options={['I forgot my password', 'I lost my phone or second factor', 'I think someone else has access']} value={what} onChange={setWhat} />
     {what === 'I forgot my password'
-      ? <><Alert tone="info" title="You can reset it yourself">It’s faster than waiting for support, and your second factor keeps the account safe.</Alert><Button size="l" onPress={() => toast('Reset link sent to m••••@proton.me')}>Reset password</Button></>
+      ? <><Banner tone="info" title="You can reset it yourself" action={<Link onPress={() => toast('Reset link sent to m••••@proton.me')}>Reset password</Link>}>It’s faster than waiting for support, and your second factor keeps the account safe.</Banner></>
       : <><TextField label="Email" size="l" defaultValue="m••••@proton.me" /><TextArea label="Anything that helps" optional placeholder="For example, when you last signed in" /><p className="text-body-small lh-secondary">We’ll never ask for your password, codes or card number.</p><Button size="l" onPress={() => setStep('ack')}>Send to support</Button></>}</>);
   else if (step === 'ack') body = (<>{h('Thanks, we’ve got it')}{p('If m••••@proton.me belongs to a Lighthouse account, we’ll email you the next step within 1 business day.')}{p('Didn’t get an email? Check spam, or make sure it’s the address you signed up with.')}<Button size="l" variant="outlined" tone="secondary" onPress={() => setStep('signin')}>Back to sign in</Button></>);
   else if (step === 'confirm') body = (<>{h('Confirm it’s you')}{p('To add a new second factor, we need to check that you’re the account holder. Our verification partner Sumsub does this.')}<div className="srn-card"><Item label="Photo of the ID you signed up with" /><Item label="A short selfie video" /></div><div><Tone>Link expires in 23 h</Tone></div><Button size="l" onPress={() => setStep('done')}>Start verification</Button></>);
-  else if (step === 'done') body = (<>{h('You’re back in')}{p('Set up a new second factor to finish. We’ve sent a notice to your email and phone that a factor is being changed.')}<Button size="l" onPress={() => toast('Second factor setup opens here')}>Set up new second factor</Button></>);
+  else if (step === 'done') body = (<>{h('You’re back in')}{p('Set up a new second factor to finish. We’ve sent a notice to your email and phone that a factor is being changed.')}<Button size="l" onPress={() => toast('Second factor setup opens here')}>Set up second factor</Button></>);
   else if (step === 'failed') body = (<>{h('We couldn’t confirm it’s you')}{p('Your account stays protected and nothing has changed. If you think this is a mistake, contact us again.')}<Button size="l" variant="outlined" tone="secondary" onPress={() => setStep('contact')}>Contact support again</Button></>);
   else body = (<>{h('This link has expired')}{p('Links work for 24 hours. Contact us again and we’ll send a new one.')}<Button size="l" onPress={() => setStep('contact')}>Contact support</Button></>);
   return (

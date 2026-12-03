@@ -169,7 +169,7 @@ export function WelcomeBack({ onFaceId, busy }) {
     <Screen title="Welcome back" description="m••••@proton.me">
       <Button size="l" onPress={onFaceId} isDisabled={busy} leading={<Icon name="face-id" size={20} />}>Sign in with Face ID</Button>
       <Button size="l" variant="ghost" tone="secondary" href="#/signin">Use your password</Button>
-      <Button size="l" variant="ghost" tone="secondary" href="#/signup">Not you? Use another account</Button>
+      <Button size="l" variant="ghost" tone="secondary" href="#/signup">Use another account</Button>
     </Screen>
   );
 }
