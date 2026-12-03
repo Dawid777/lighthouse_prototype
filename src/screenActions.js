@@ -74,7 +74,7 @@ const LISTS = [
     ['Done', 'Closes the sheet.'],
   ] },
   { dialog: 'Before your first bank transfer', title: 'Bank transfer terms sheet', actions: [
-    ['Read the terms', 'Opens the partner’s terms.'],
+    ['[Partner name] terms', 'The row opens the partner’s terms, version 1.0.'],
     ['Accept and continue', 'Accepts once. Next time the sheet starts at the amount.'],
     ['Not now', 'Closes the sheet.'],
   ] },
