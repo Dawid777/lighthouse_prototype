@@ -23,8 +23,9 @@ const LISTS = [
     ['Don’t Allow', 'Closes the alert. The ID can still be uploaded as a file.'],
   ] },
   { dialog: 'Face ID didn’t recognise you', title: 'Face ID alert', actions: [
-    ['Try again', 'Runs Face ID again. This time it recognises you.'],
-    ['Use password', 'Opens Sign in with your email and password.'],
+    ['Try Face ID again', 'Runs Face ID again. This time it recognises you.'],
+    ['Use your password', 'Opens Sign in with your email and password.'],
+    ['Cancel', 'Closes the alert and stays on this screen.'],
   ] },
   { dialog: 'Search', title: 'Search', actions: [
     ['Search Lighthouse', 'Narrows the results as you type.'],

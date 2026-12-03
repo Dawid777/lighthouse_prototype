@@ -188,6 +188,8 @@ html[data-platform="ios"] .srn-toast-region { top: calc(var(--ios-status) + var(
 .ios-alert-content h2, .ios-alert-content p { margin: 0; }
 .ios-alert-actions { display: flex; gap: var(--gap-8); margin-top: var(--gap-20); }
 .ios-alert-actions > * { flex: 1 1 0; min-width: 0; }
+.ios-alert-actions--vertical { flex-direction: column; }
+.ios-alert-actions--vertical > * { flex: none; }
 
 /* ---------- The device page on a wide screen: the app in an iPhone, with a short note and the map link ---------- */
 .ios-device-page { min-height: 100dvh; display: flex; align-items: center; justify-content: center; gap: var(--gap-64, 64px); padding: var(--gap-24); background: var(--color-surface-sunken); color: var(--color-text-primary); }
