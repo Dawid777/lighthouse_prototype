@@ -106,7 +106,7 @@ function applyTheme(theme) {
 // split layout as every way into Lighthouse, with the console's name beside the jewel.
 function StaffSignIn({ product, state, draftNote, onContinue, onReset }) {
   const p = (t) => <p className="text-body-medium">{t}</p>;
-  const help = <div className="lh-signin-links"><Button size="l" variant="ghost" tone="secondary" onPress={() => toast('The IT service desk handles sign-in, passkeys and VPN access')}>Contact the IT service desk</Button></div>;
+  const help = <div className="lh-signin-links"><Button size="l" variant="ghost" tone="secondary" onPress={() => toast('The IT service desk handles sign-in, passkeys and VPN access')}>Contact IT</Button></div>;
   const h = (t) => <Title>{t}</Title>;
   let body;
   if (state === 'no-access') body = (<>{h(`No access to ${product}`)}{p(`You’re signed in as andrew.hale@lighthouse.co, but this account has no role in ${product}. Your manager can request one for you.`)}<Button size="l" onPress={onReset}>Use another account</Button>{help}</>);

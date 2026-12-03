@@ -47,7 +47,7 @@
 .lh-result-mark { display: grid; place-items: center; width: var(--size-48); height: var(--size-48); border-radius: var(--radius-control-full); background: var(--color-fill-success-subtle); color: var(--color-icon-success); }
 
 /* Desktop, narrow: one column */
-@media (min-width: 1024px) and (max-width: 1199px) {
+@media (min-width: 1024px) and (max-width: 1279px) {
   .lh-columns { flex-direction: column; }
   .lh-column { width: 100%; }
 }
@@ -64,7 +64,7 @@
   .lh-actions > * { flex: 1 1 0; min-width: var(--size-0); }
   .srn-sidebar--drawer { padding-top: calc(var(--gap-16) + env(safe-area-inset-top)); padding-bottom: calc(var(--gap-12) + env(safe-area-inset-bottom)); }
 }
-@media (max-width: 420px) {
+@media (max-width: 767px) {
   .srn-donut-row { gap: var(--gap-24); }
   .srn-legend { width: auto; flex: 1 1 var(--size-128); }
 }
@@ -169,7 +169,6 @@
 .lh-month-step { display: flex; align-items: center; gap: var(--gap-8); }
 .lh-month-label { margin: var(--gap-0); color: var(--color-text-secondary); min-width: var(--size-96); text-align: center; }
 .lh-pay-summary { display: flex; flex-direction: column; gap: var(--gap-16); }
-.lh-filter-row { display: flex; align-items: flex-end; gap: var(--gap-12); flex-wrap: wrap; }
 .lh-filter-select { width: calc(var(--size-160) + var(--size-80)); }
 /* PaymentCard (Figma component): 400 × 252 at most, Corner radius 16 (Container/L), the design as its background (set inline). */
 .lh-payment-card { position: relative; display: flex; flex-direction: column; justify-content: space-between; width: 100%; max-width: calc(var(--size-360) + var(--size-40)); aspect-ratio: 400 / 252; padding: var(--gap-24); border-radius: var(--radius-container-l); color: var(--color-text-staticwhite-default); box-shadow: inset 0 0 0 var(--stroke-default) rgb(255 255 255 / 0.16); overflow: hidden; }
@@ -266,7 +265,7 @@
 
 .lh-draft-actions { align-items: flex-start; }
 .lh-push-end { margin-inline-start: auto; }
-.lh-filter-count { flex-basis: 100%; }
+
 .lh-narrow { display: flex; flex-direction: column; gap: inherit; width: 100%; max-width: calc(var(--size-320) * 2 + var(--size-48)); margin-inline: auto; }
 .lh-form--wide { max-width: none; }
 .lh-inv-detail { gap: var(--gap-40); }

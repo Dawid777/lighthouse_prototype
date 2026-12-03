@@ -108,7 +108,7 @@ const LISTS = [
     ['Merchant and Amount', 'What was bought and what it cost. Required.'],
     ['Category', 'Travel, Meals, Software & SaaS, Office supplies or Other.'],
     ['Note', 'Optional.'],
-    ['Submit', 'Sends it for review. It shows under Expenses on Home.'],
+    ['Send for review', 'Sends it for review. It shows under Expenses on Home.'],
   ] },
   { dialog: 'detail-tx', title: 'Transaction sheet', actions: [
     ['Receipt', 'Prototype only: a note says the receipt downloads.'],

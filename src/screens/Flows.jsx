@@ -367,13 +367,13 @@ export function ExpenseDialog({ isOpen, onClose }) {
     if (errs.merchant || errs.amount) { focusRef.current = errs.merchant ? mRef : aRef; setPlay((n) => n + 1); return; }
     dispatch({ type: 'expense', merchant: v.merchant.trim(), value: Math.round(v.amount * 100) / 100, category: v.category, note: v.note.trim() });
     onClose();
-    toast('Expense submitted for review', 'success');
+    toast('Expense sent for review', 'success');
   };
   return (
     <Modal width="m" isOpen={isOpen} onOpenChange={(o) => !o && onClose()}>
       <Form onSubmit={submit} validationBehavior="aria">
         <Dialog title="Submit an expense" subtitle="Get paid back for something you bought for Firefly"
-          footer={<ButtonGroup><Button slot="close" variant="outlined" tone="secondary" size="m">Cancel</Button><Button type="submit" size="m">Submit</Button></ButtonGroup>}>
+          footer={<ButtonGroup><Button slot="close" variant="outlined" tone="secondary" size="m">Cancel</Button><Button type="submit" size="m">Send for review</Button></ButtonGroup>}>
           <TextField key={`m-${play}`} label="Merchant" placeholder="For example, Uber" autoFocus inputRef={mRef} value={v.merchant} onChange={(x) => setV({ ...v, merchant: x })}
             isInvalid={!!errors.merchant} errorMessage={errors.merchant} playError={!!errors.merchant && play > 0} />
           <NumberField key={`a-${play}`} label="Amount" placeholder="0.00" suffix="USDC" inputRef={aRef} value={v.amount} onChange={(x) => setV({ ...v, amount: x })}
