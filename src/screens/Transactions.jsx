@@ -12,6 +12,7 @@ import { IOS, stepUp } from '../platform.js';
 import { usePreset, useWide } from '../hooks.js';
 import { GridList, GridListItem } from '../serenity/GridList.jsx';
 import { fmt, signed } from '../format.js';
+import { FilterBar } from '../serenity/FilterBar.jsx';
 
 // Transactions (Figma 47:9901): 1.0 the month's list with a type filter, 1.1 transaction details with the receipt, 1.2
 // Transfer funds (form, review, done), 1.3 Send money (pick a recipient). Routes: #/transactions, #/transactions/<id>,
@@ -83,15 +84,9 @@ function TransactionList({ open, preset = {} }) {
         </div>
       ) : (
       <div className="lh-section lh-stack">
-        {type !== 'All types' && (
-          <div className="lh-filter-row">
-            <span className="srn-tag-filter text-label-medium">Type is {type === 'Card payment' ? 'Card payments' : type}
-              <ButtonIcon size="xs" isSquare={false} aria-label="Remove the type filter" onPress={() => setType('All types')}><Icon name="close" size={16} /></ButtonIcon>
-            </span>
-            <Button size="s" variant="ghost" tone="secondary" className="lh-push-end" onPress={() => setType('All types')}>Clear all</Button>
-            <span className="text-body-small lh-secondary lh-filter-count" aria-live="polite">{list.length} results</span>
-          </div>
-        )}
+        {/* FilterBar (Tag: Filter "Type is Card payments", Clear all, the result count), only while the filter applies. */}
+        <FilterBar filters={type === 'All types' ? [] : [{ id: 'type', field: 'Type', operator: 'is', value: type === 'Card payment' ? 'Card payments' : type }]}
+          onRemove={() => setType('All types')} onClearAll={() => setType('All types')} count={`${list.length} results`} />
         <h2 className="text-subtitle-small">{card ? 'Card spend · August 2026' : 'August 2026'}</h2>
         <div className="lh-stat-row">
           {card

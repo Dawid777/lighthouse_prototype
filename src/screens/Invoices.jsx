@@ -75,7 +75,17 @@ function InvoiceList() {
             <Meter label="Overdue" value={outstanding ? (overdue / outstanding) * 100 : 0} valueLabel={`${fmt(overdue)} of ${fmt(outstanding)} USDC`} tone="neutral" />
           </div>
         )}
-        <Table label="Invoices" columns={[{ label: 'Customer', strong: true }, { label: 'Invoice' }, { label: 'Due' }, { label: 'Amount', align: 'end' }, { label: 'Status' }]} rows={rows} onAction={(k) => go(`#/invoices/${k}`)} empty={empty} />
+        {IOS
+          // On the iPhone the table becomes a GridList grouped by status (iOS 2.4.a, SR-082).
+          ? (list.length ? [['overdue', 'Overdue'], ['unpaid', 'Unpaid'], ['paid', 'Paid'], ['draft', 'Drafts']].map(([k, head]) => {
+              const g = list.filter((i) => i.status === k); if (!g.length) return null;
+              return (
+                <GridList key={k} id={`inv-${k}`} header={`${head} · ${g.length}`} onAction={(id) => go(`#/invoices/${id}`)} className="lh-grouped">
+                  {g.map((i) => <GridListItem key={i.id} id={i.id} description={`${k === 'paid' ? `Paid ${i.paidOn}` : k === 'draft' ? 'Draft' : st(i).label} · ${i.status === 'draft' ? 'no number yet' : i.id}`} value={`${fmt(totalOf(i))} USDC`}>{i.customer}</GridListItem>)}
+                </GridList>
+              );
+            }) : empty)
+          : <Table label="Invoices" columns={[{ label: 'Customer', strong: true }, { label: 'Invoice' }, { label: 'Due' }, { label: 'Amount', align: 'end' }, { label: 'Status' }]} rows={rows} onAction={(k) => go(`#/invoices/${k}`)} empty={empty} />}
       </div>
     </>
   );
@@ -324,8 +334,16 @@ function Customers() {
       <div className="lh-section lh-stack">
         <TextField aria-label="Search customers" size="l" placeholder="Search by name or email" value={q} onChange={setQ} />
         <p className="text-body-small lh-secondary" aria-live="polite">{list.length} customers</p>
-        <Table label="Customers" columns={[{ label: 'Customer', strong: true }, { label: 'Email' }, { id: 'Last', label: 'Last invoice' }, { id: 'Owes', label: 'Owes you', align: 'end' }, { label: 'Status' }]} rows={rows} onAction={(k) => go(`#/invoices/customers/${k}`)}
-          empty={<EmptyState title={q ? 'No customer matches' : 'No customers yet'} description="Add a customer once and pick them on every new invoice." />} />
+        {IOS
+          // On the iPhone the table becomes a GridList (iOS 2.4.g, SR-082): who owes you, what their last invoice says, the amount.
+          ? (list.length ? (
+              <GridList id="customers" header="Owes you" onAction={(k) => go(`#/invoices/customers/${k}`)} className="lh-grouped">
+                {list.map((c) => { const l = last(c.name); const o = owes(c.name);
+                  return <GridListItem key={c.id} id={c.id} description={l ? (o ? label(l) : 'All paid') : 'New'} value={`${fmt(o)} USDC`}>{c.name}</GridListItem>; })}
+              </GridList>
+            ) : <EmptyState title={q ? 'No customer matches' : 'No customers yet'} description="Add a customer once and pick them on every new invoice." />)
+          : <Table label="Customers" columns={[{ label: 'Customer', strong: true }, { label: 'Email' }, { id: 'Last', label: 'Last invoice' }, { id: 'Owes', label: 'Owes you', align: 'end' }, { label: 'Status' }]} rows={rows} onAction={(k) => go(`#/invoices/customers/${k}`)}
+              empty={<EmptyState title={q ? 'No customer matches' : 'No customers yet'} description="Add a customer once and pick them on every new invoice." />} />}
       </div>
       <NewCustomerDialog isOpen={adding} onOpenChange={setAdding} />
     </>
