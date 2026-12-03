@@ -151,6 +151,8 @@ export function IosApp({ initial, initialTheme }) {
   }, []);
   useEffect(() => { setStepUp(() => faceId()); return () => setStepUp(null); }, [faceId]);
   const alertTry = async () => { const r = pending.current; pending.current = null; const ok = await faceId(); if (r) r(ok); else if (ok) afterSignIn(); };
+  // Cancel closes the Alert and stays where the person was: a sign-in waits on Welcome back, a step-up is not done.
+  const alertCancel = () => { const r = pending.current; pending.current = null; setBio(null); if (r) r(false); };
   const alertPassword = () => { const r = pending.current; pending.current = null; setBio(null); if (r) r(false); else location.hash = '#/signin'; };
   const afterSignIn = () => { toast('Signed in with Face ID', 'success'); location.hash = '#/home'; };
 
@@ -159,7 +161,8 @@ export function IosApp({ initial, initialTheme }) {
   const flowPreset = preset && preset.route === route ? preset.preset || {} : {};
   const pageProps = (r) => (preset && preset.route === r ? preset.preset : undefined);
   const bioView = <><BiometricPrompt state={bio} />
-    <Alert isOpen={bio === 'failed'} title="Face ID didn’t recognise you" cancel="Use password" action="Try again" onCancel={alertPassword} onAction={alertTry}>Try again, or sign in with your password.</Alert></>;
+    <Alert isOpen={bio === 'failed'} orientation="vertical" title="Face ID didn’t recognise you" action="Try Face ID again" other="Use your password" cancel="Cancel"
+      onAction={alertTry} onOther={alertPassword} onCancel={alertCancel}>Try again, or sign in with your password.</Alert></>;
 
   const tab = TAB_ROOTS[route] || 'more';
   const pushed = !TAB_ROOTS[route] || rest.length > 0;

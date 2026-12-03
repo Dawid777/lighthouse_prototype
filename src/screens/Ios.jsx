@@ -105,8 +105,10 @@ export function BiometricPrompt({ state }) {
   );
 }
 
-// Alert: the operating system's alert, a short question, a message and two capsule buttons side by side over the Scrim.
-export function Alert({ isOpen, title, children, cancel, action, onCancel, onAction }) {
+// Alert: the operating system's alert, a short question, a message and two capsule buttons side by side over the Scrim;
+// orientation vertical stacks three buttons, the action first and Cancel last (Serenity Alert § orientation).
+export function Alert({ isOpen, title, children, cancel, action, onCancel, onAction, other, onOther, orientation = 'horizontal' }) {
+  const vertical = orientation === 'vertical';
   return (
     <ModalOverlay isOpen={isOpen} isDismissable={false} className={cx('srn-modal-overlay', 'ios-alert-overlay', 'motion-enter-scrim', 'motion-exit-scrim')}>
       <AriaModal className={cx('ios-alert', 'motion-enter-pop', 'motion-exit-pop')}>
@@ -115,10 +117,18 @@ export function Alert({ isOpen, title, children, cancel, action, onCancel, onAct
             <Heading slot="title" className="text-subtitle-small">{title}</Heading>
             <p className="text-body-medium lh-secondary">{children}</p>
           </div>
-          <div className="ios-alert-actions">
-            <Button size="l" variant="solid" tone="secondary" onPress={onCancel}>{cancel}</Button>
-            <Button size="l" autoFocus onPress={onAction}>{action}</Button>
-          </div>
+          {vertical ? (
+            <div className="ios-alert-actions ios-alert-actions--vertical">
+              <Button size="l" autoFocus onPress={onAction}>{action}</Button>
+              {other && <Button size="l" variant="solid" tone="secondary" onPress={onOther}>{other}</Button>}
+              <Button size="l" variant="solid" tone="secondary" onPress={onCancel}>{cancel}</Button>
+            </div>
+          ) : (
+            <div className="ios-alert-actions">
+              <Button size="l" variant="solid" tone="secondary" onPress={onCancel}>{cancel}</Button>
+              <Button size="l" autoFocus onPress={onAction}>{action}</Button>
+            </div>
+          )}
         </AriaDialog>
       </AriaModal>
     </ModalOverlay>
