@@ -1,9 +1,9 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Form, MenuTrigger, SearchField, Input, Group } from 'react-aria-components';
-import { Button, ButtonIcon, cx } from '../serenity/Button.jsx';
+import { Button, ButtonIcon, Link, cx } from '../serenity/Button.jsx';
 import { TextField, NumberField, Select } from '../serenity/Fields.jsx';
 import { Dialog, Modal, Popover, Menu, MenuItem, MenuSection, toast } from '../serenity/Overlays.jsx';
-import { DescriptionList, EmptyState } from '../serenity/Content.jsx';
+import { DescriptionList, EmptyState, Stat } from '../serenity/Content.jsx';
 import { Meter, Banner } from '../serenity/Status.jsx';
 import { Header, Table, Tone, SegmentedControl, TabNav, TabPanelOf, Switch, PaymentCard, SwatchPicker, Pagination, H2 } from '../serenity/Data.jsx';
 import { GridList, GridListItem } from '../serenity/GridList.jsx';
@@ -12,15 +12,16 @@ import { useStore } from '../data.js';
 import { useWide } from '../hooks.js';
 import { CARD_DESIGNS } from '../seed.js';
 import { fmt, signed } from '../format.js';
+import { IOS, stepUp } from '../platform.js';
 
 // Cards (Figma 25:7122), frame by frame:
 // 1.0 list (Manage · Subscriptions; Table with select boxes and Pagination from 1024, a list grouped by cardholder below),
-// 1.0.b Card cancelled (the row gone, Toast), 1.1 card (Overview), 1.1.a Frozen, 1.1.b Cancel card (Dialog: Confirmation),
-// 1.1.c Changes saved (Toast), 1.2 Edit card, 1.3 New card, 1.4 Card ready, 1.5 Transactions.
+// 1.0.b Card cancelled (the row gone, Toast), 1.1 card (Overview) and its states, 1.2 Edit card, 1.3 New card, 1.4 Card
+// ready, 1.5 Transactions, 1.6 Spend controls. iOS adds Add to Apple Wallet and the 3-D Secure approval (2.1.t–2.1.w).
 // Routes: #/cards, #/cards/new, #/cards/<id>, #/cards/<id>/edit, #/cards/<id>/transactions, #/cards/<id>/ready.
 const go = (h) => { location.hash = h; };
-const statusTone = { Active: 'green', Suspended: 'red', Frozen: 'azure' };
-const txTone = { Paid: 'green', Declined: 'red', 'Receipt missing': 'amber' };
+const statusTone = { Active: 'green', Suspended: 'red', Frozen: 'azure', Unavailable: 'neutral' };
+const txTone = { Paid: 'green', Declined: 'red', 'Receipt missing': 'amber', Pending: 'neutral' };
 export const LIMIT_TYPES = [
   { id: 'Per transaction', label: 'Per transaction', phrase: 'per transaction' },
   { id: 'Monthly', label: 'Monthly', phrase: 'a month' },
@@ -79,6 +80,7 @@ function CardList({ preset = {} }) {
   const cards = listed.filter((c) => (status === 'all' || c.status === status) && (!query.trim() || `${c.name} ${c.holder} ${c.last4}`.toLowerCase().includes(query.trim().toLowerCase())));
   const chosen = selected === 'all' ? cards : cards.filter((c) => selected.has(c.id));
   const toExport = chosen.length ? chosen : cards;
+  const [approving, setApproving] = useState(!!preset.approve);
 
   const filterMenu = (
     <MenuTrigger>
@@ -120,6 +122,12 @@ function CardList({ preset = {} }) {
     <>
       <Header inline title="Cards" actions={actions}
         toggles={<SegmentedControl label="View" items={[{ id: 'manage', label: 'Manage' }, { id: 'subs', label: 'Subscriptions' }]} value={view} onChange={setView} />} />
+      {IOS && state.approval && (
+        <div className="lh-section">
+          <Banner tone="info" title={`${state.approval.merchant} is waiting for your approval`} action={<Link onPress={() => setApproving(true)}>Review</Link>}>{`${fmt(state.approval.amount)} USDC on AWS billing ••0330, ${clock(state.approval.left || 252)} left`}</Banner>
+        </div>
+      )}
+      {IOS && <ApprovalDialog isOpen={approving} onClose={() => setApproving(false)} expired={preset.expired} />}
       {searching && (
         <div className="lh-section lh-search-row">
           <SearchField aria-label="Search cards" value={query} onChange={setQuery} onEscape={() => setSearching(false)} autoFocus className="srn-field">
@@ -159,32 +167,88 @@ function CardList({ preset = {} }) {
   );
 }
 
-// 1.1 Default · 1.1.a Frozen · 1.1.b Cancel card · 1.1.c Changes saved · 1.5 Transactions
+// 1.1 Default · 1.1.a Frozen · 1.1.b Report lost or stolen · 1.1.c Changes saved · 1.1.e Freeze card · 1.1.f Confirm it’s you ·
+// 1.1.g Card details shown · 1.1.h Card details hidden · 1.1.i Unavailable · 1.1.j Card replaced · 1.5 Transactions ·
+// 1.6 Spend controls. The card spends the account balance; limits only lower it (PRD 4.2).
+export const CATEGORIES = [
+  { id: 'travel', label: 'Travel', description: 'Flights, hotels, car hire' },
+  { id: 'restaurants', label: 'Restaurants', description: 'Restaurants, cafés, food delivery' },
+  { id: 'software', label: 'Software and online services', description: 'Subscriptions, cloud, apps' },
+  { id: 'gambling', label: 'Gambling', description: 'Betting, casinos, lotteries' },
+  { id: 'cash', label: 'Cash withdrawals', description: 'ATMs and cash back' },
+];
+const DEFAULT_CONTROLS = { perPayment: null, perDay: null, categories: { travel: true, restaurants: true, software: true, gambling: false, cash: false } };
+const controlsOf = (c) => c.controls || DEFAULT_CONTROLS;
+const categoriesText = (cats) => {
+  const off = CATEGORIES.filter((k) => !cats[k.id]).map((k) => k.label);
+  if (!off.length) return 'All allowed';
+  return `All allowed except ${off.length === 1 ? off[0] : `${off.slice(0, -1).join(', ')} and ${off[off.length - 1]}`}`;
+};
+const clock = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+const REVEAL_SECONDS = 300;
+
+// Step-up before showing the card details or saving spend controls (ADR-0002, IAM-3): Face ID on the iPhone (stepUp), a
+// passkey Dialog on the web (1.1.f).
+function useConfirm(initial = null) {
+  const [pending, setPending] = useState(() => initial);
+  const ask = (run) => { if (IOS) { stepUp().then((ok) => ok && run()); } else setPending(() => run); };
+  const dialog = (
+    <Modal isOpen={!!pending} onOpenChange={(o) => !o && setPending(null)}>
+      <Dialog className="srn-dialog--confirm" title="Confirm it’s you" subtitle="Use your passkey to continue. It keeps your card safe if someone else has your laptop."
+        footer={(
+          <div className="srn-button-row">
+            <Button slot="close" size="l" variant="outlined" tone="secondary">Cancel</Button>
+            <Button size="l" onPress={() => { const run = pending; setPending(null); setTimeout(run, 150); }}>Continue with passkey</Button>
+          </div>
+        )} />
+    </Modal>
+  );
+  return [ask, dialog];
+}
+
 function CardDetail({ id, tab, preset, open }) {
   const { state, dispatch } = useStore();
   const wide = useWide();
   const c = state.cards.find((x) => x.id === id);
-  const [shown, setShown] = useState(false);
-  const [cancel, setCancel] = useState(!!preset.cancel);
-  if (!c) return <Missing what="card" back="#/cards" />;
+  // dialog: report · freeze · reveal (shown or ended) · spend
+  const [dialog, setDialog] = useState(preset.cancel ? 'report' : preset.dialog || null);
+  const [left, setLeft] = useState(preset.reveal === 'ended' ? 0 : REVEAL_SECONDS);
+  const [help, setHelp] = useState(false);
+  const [confirm, confirmDialog] = useConfirm(preset.confirm ? () => { setLeft(REVEAL_SECONDS); setDialog('reveal'); } : null);
+  const recording = !!preset.recording;
+  useEffect(() => {
+    if (dialog !== 'reveal' || left <= 0 || recording) return undefined;
+    const t = setInterval(() => setLeft((x) => Math.max(0, x - 1)), 1000);
+    return () => clearInterval(t);
+  }, [dialog, left, recording]);
+  if (!c) {
+    const replaced = state.cards.find((x) => x.id === `${id}r`);
+    if (replaced) { go(`#/cards/${replaced.id}`); return null; }
+    return <Missing what="card" back="#/cards" />;
+  }
+  const unavailable = c.status === 'Unavailable';
   const status = c.frozen ? 'Frozen' : c.status;
-  const freeze = () => dispatch({ type: 'toggle-freeze', id });
+  const ctl = controlsOf(c);
+  const available = Math.max(0, c.limit - c.spent);
+  const reveal = () => confirm(() => { setLeft(REVEAL_SECONDS); setHelp(false); setDialog('reveal'); });
+  const freeze = () => { if (c.frozen) { dispatch({ type: 'toggle-freeze', id }); toast('Card unfrozen', 'success', { description: `${c.name} ••${c.last4}`, quiet: true }); } else setDialog('freeze'); };
   const copyAddress = () => { try { navigator.clipboard.writeText('21 Duxton Hill, #04-02, Singapore 089600'); } catch { /* */ } toast('Address copied', 'success'); };
+  const addToWallet = () => { dispatch({ type: 'card-wallet', id }); toast('Added to Apple Wallet', 'success', { description: 'Prototype only: Apple’s own sheet adds the card in the app.' }); };
   const toggles = <TabNav name="card" label="Card sections" items={[{ id: 'overview', label: 'Overview' }, { id: 'transactions', label: 'Transactions' }]} value={tab} onChange={(v) => v !== tab && go(`#/cards/${id}${v === 'transactions' ? '/transactions' : ''}`)} />;
   const more = (
     <MenuTrigger>
       {iconButton('More', 'more')}
       <Popover placement="bottom end" className="srn-popover--menu">
         <Menu aria-label="Card actions" onAction={(k) => {
-          if (k === 'number') setShown(!shown);
+          if (k === 'details') reveal();
           else if (k === 'freeze') freeze();
           else if (k === 'copy') copyAddress();
-          else if (k === 'cancel') setCancel(true);
+          else if (k === 'report') setDialog('report');
         }}>
-          <MenuItem id="number">{shown ? 'Hide number' : 'Show number'}</MenuItem>
-          <MenuItem id="freeze">{c.frozen ? 'Unfreeze card' : 'Freeze card'}</MenuItem>
+          <MenuItem id="details">Show details</MenuItem>
+          <MenuItem id="freeze" description={c.frozen ? 'Allows new payments again' : 'Stops new payments. You can undo it.'}>{c.frozen ? 'Unfreeze card' : 'Freeze card'}</MenuItem>
           <MenuItem id="copy">Copy billing address</MenuItem>
-          <MenuItem id="cancel" className="is-danger">Cancel this card</MenuItem>
+          <MenuItem id="report" className="is-danger" description="Blocks it for good and sends a new one">Report lost or stolen</MenuItem>
         </Menu>
       </Popover>
     </MenuTrigger>
@@ -192,26 +256,61 @@ function CardDetail({ id, tab, preset, open }) {
   const header = (
     <Header inline togglesCentred title={c.name} caption={`••${c.last4}`} crumbs={[{ label: 'Cards', href: '#/cards' }, { label: c.name }]}
       badges={<Tone tone={statusTone[status] || 'neutral'}>{status}</Tone>} toggles={toggles}
-      actions={<>{iconButton('Edit card', 'edit', { onPress: () => go(`#/cards/${id}/edit`) })}{more}</>} />
+      actions={unavailable ? undefined : <>{iconButton('Edit card', 'edit', { onPress: () => go(`#/cards/${id}/edit`) })}{more}</>} />
   );
   const meter = <Meter label="Spent this month" value={Math.min(100, (c.spent / c.limit) * 100)} valueLabel={`${fmt(c.spent)} of ${fmt(c.limit)} USDC`} tone="neutral" />;
 
-  const cancelDialog = (
-    <Modal isOpen={cancel} onOpenChange={setCancel}>
-      <Dialog className="srn-dialog--confirm" title="Cancel this card?" subtitle={`${c.name} (••${c.last4}) stops working right away and its subscriptions will fail. You can’t undo this.`}
-        footer={(
-          <div className="srn-button-row">
-            <Button slot="close" size="l" variant="outlined" tone="secondary">Keep card</Button>
-            <Button size="l" tone="danger" onPress={() => { setCancel(false); dispatch({ type: 'card-cancel', id }); toast('Card cancelled', 'neutral', { icon: 'notifications', description: `${c.name} ••${c.last4}`, quiet: true }); go('#/cards'); }}>Cancel card</Button>
-          </div>
-        )} />
-    </Modal>
+  const dialogs = (
+    <>
+      {/* 1.1.b Report lost or stolen: irreversible, a replacement with a new number, subscriptions, disputes elsewhere */}
+      <Modal isOpen={dialog === 'report'} onOpenChange={(o) => !o && setDialog(null)}>
+        <Dialog className="srn-dialog--confirm" title={`Report ••${c.last4} lost or stolen?`} isDismissible
+          subtitle={`We block this card for good and send a replacement with a new number. Subscriptions on ••${c.last4} will fail until you move them to the new card. To question a payment, use Report a problem in Transactions. Might you find the card? Freeze it instead.`}
+          footer={(
+            <div className="srn-button-row">
+              <Button size="l" variant="outlined" tone="secondary" onPress={() => { setDialog(null); if (!c.frozen) { dispatch({ type: 'toggle-freeze', id }); toast('Card frozen', 'success', { description: `${c.name} ••${c.last4}`, quiet: true }); } }}>Freeze instead</Button>
+              <Button size="l" tone="danger" onPress={() => { setDialog(null); dispatch({ type: 'card-replace', id }); toast('Card blocked, replacement on its way', 'success', { description: `${c.name} ••7781`, quiet: true }); go(`#/cards/${id}r`); }}>Report and replace</Button>
+            </div>
+          )} />
+      </Modal>
+      {/* 1.1.e Freeze card: where it stops working, and what may still go through */}
+      <Modal isOpen={dialog === 'freeze'} onOpenChange={(o) => !o && setDialog(null)}>
+        <Dialog className="srn-dialog--confirm" title={`Freeze ••${c.last4}?`}
+          subtitle={`New card payments are declined everywhere: online, in shops, at ATMs and in Apple Pay. Subscriptions on this card will fail.${c.reserved ? ` A ${fmt(c.reserved.amount)} USDC payment already approved may still complete.` : ''} You can unfreeze it any time.`}
+          footer={(
+            <div className="srn-button-row">
+              <Button slot="close" size="l" variant="outlined" tone="secondary">Cancel</Button>
+              <Button size="l" onPress={() => { setDialog(null); dispatch({ type: 'toggle-freeze', id }); toast('Card frozen', 'success', { description: `${c.name} ••${c.last4}`, quiet: true }); }}>Freeze card</Button>
+            </div>
+          )} />
+      </Modal>
+      {/* 1.1.g Card details shown · 1.1.h hidden after 5 minutes; no copy (the partner frame); on iOS hidden while recording */}
+      <Modal isOpen={dialog === 'reveal'} onOpenChange={(o) => !o && setDialog(null)}>
+        <Dialog title={left > 0 ? 'Card details' : 'Card details hidden'} isDismissible data-actions-key={left > 0 ? 'card-details' : 'card-details-hidden'}
+          footer={left > 0
+            ? <div className="srn-button-row"><Button size="l" variant="ghost" tone="secondary" onPress={() => setHelp(true)}>Details didn’t appear</Button><Button slot="close" size="l">Close</Button></div>
+            : <div className="srn-button-row"><Button slot="close" size="l" variant="outlined" tone="secondary">Close</Button><Button size="l" onPress={reveal}>Show again</Button></div>}>
+          {left > 0 ? (
+            <div className="lh-stack">
+              {recording && <Banner tone="warning" title="Your screen is being recorded">Details stay hidden while you record or mirror the screen. Stop recording to see them.</Banner>}
+              <div className="lh-no-copy" onCopy={(e) => e.preventDefault()}>
+                <DescriptionList items={[['Card number', recording ? `•••• •••• •••• ${c.last4}` : `4532 7781 0934 ${c.last4}`], ['Expiry date', recording ? '••/••' : '10/27'], ['Security code', recording ? '•••' : '418']]} />
+              </div>
+              {!recording && <p className="text-body-medium lh-secondary" aria-live="off">{`Hides in ${clock(left)}. Copying is off, so type them in where you pay. Don’t share them in a message or a call.`}</p>}
+              {help && <Banner tone="info" title="The details come from our card partner">Close and try again. If they still don’t show, contact support from Help.</Banner>}
+            </div>
+          ) : <p className="text-body-medium lh-secondary">We hid the details after 5 minutes to keep them safe. Show them again if you still need them.</p>}
+        </Dialog>
+      </Modal>
+      <SpendControls card={c} isOpen={dialog === 'spend'} onClose={() => setDialog(null)} confirm={confirm} />
+      {confirmDialog}
+    </>
   );
 
   if (tab === 'transactions') {
     const txs = state.cardTransactions;
     const openTx = (k) => open && open({ kind: 'detail', key: `ctx:${k}:${id}` });
-    const desc = (t) => (t.status === 'Declined' ? `Declined: ${t.type.toLowerCase()}` : t.status === 'Receipt missing' ? `${t.type}, ${t.time}, receipt missing` : `${t.type}, ${t.time}`);
+    const desc = (t) => (t.status === 'Declined' ? `Declined ${t.type.toLowerCase()}, ${t.time}` : t.status === 'Pending' ? `Pending ${t.type.toLowerCase()}, ${t.time}` : t.status === 'Receipt missing' ? `${t.type}, ${t.time}, receipt missing` : `${t.type}, ${t.time}`);
     const groups = [...new Set(txs.map((t) => t.group))];
     return (
       <>
@@ -220,45 +319,105 @@ function CardDetail({ id, tab, preset, open }) {
           {meter}
           {wide
             ? <Table label={`${c.name} transactions`} columns={[{ label: 'Merchant' }, { label: 'Type' }, { label: 'Date' }, { label: 'Amount' }, { label: 'Status' }]}
-                rows={txs.map((t) => ({ id: t.id, Merchant: t.merchant, Type: t.type, Date: t.date, Amount: `${signed(t.amount)} USDC`, Status: <Tone tone={txTone[t.status]}>{t.status}</Tone> }))} onAction={openTx} />
+                rows={txs.map((t) => ({ id: t.id, Merchant: t.merchant, Type: t.type, Date: t.date, Amount: `${signed(t.amount)} USDC`, Status: <Tone tone={txTone[t.status] || 'neutral'}>{t.status}</Tone> }))} onAction={openTx} />
             : groups.map((g) => (
               <GridList key={g} id={`tx-${g.replace(/\W+/g, '-')}`} header={g} onAction={openTx} className="lh-grouped">
                 {txs.filter((t) => t.group === g).map((t) => <GridListItem key={t.id} id={t.id} description={desc(t)} value={`${signed(t.amount)} USDC`}>{t.merchant}</GridListItem>)}
               </GridList>
             ))}
         </div></TabPanelOf>
-        {cancelDialog}
+        {dialogs}
       </>
     );
   }
+  const details = [
+    ['Status', status],
+    ['Type', c.type],
+    ['Account', c.account],
+    ['Available to spend', `${fmt(available)} USDC, what’s left of this month’s limit`],
+    c.reserved && ['Reserved', `${fmt(c.reserved.amount)} USDC, ${c.reserved.merchant}, not yet complete`],
+    IOS && ['Online payment checks', c.checks === 'sms' ? 'We text a code to +65 •••• 4417 when a shop asks. Type it in at checkout.' : 'Approve in this app with Face ID'],
+    ['Created', c.replaces ? `${c.created}, replacing ••${c.replaces}` : c.created],
+    IOS && c.inWallet && ['Apple Wallet', 'Added on this iPhone, Dec 2, 2026'],
+  ].filter(Boolean);
   return (
     <>
       {header}
       <TabPanelOf name="card"><div className="lh-section lh-card-detail">
         <div className="lh-card-detail-main">
-          <PaymentCard name={c.name} last4={c.last4} design={c.design} format={c.type} frozen={c.frozen} shown={shown} />
-          {c.frozen && <Banner tone="info" title={`Frozen ${c.frozenAt || 'today'} by Dawid`}>New payments are declined and subscriptions on this card will fail. Unfreeze to use it again.</Banner>}
-          <div className="lh-split-actions">
-            <Button size="l" variant="outlined" tone="secondary" onPress={() => setShown(!shown)}>{shown ? 'Hide number' : 'Show number'}</Button>
-            {c.frozen
-              ? <Button size="l" onPress={freeze}>Unfreeze</Button>
-              : <Button size="l" variant="outlined" tone="secondary" onPress={freeze}>Freeze</Button>}
-          </div>
+          {unavailable && <Banner tone="neutral" title="This card is unavailable" action={<Link href="#/help">Contact support</Link>}>It can’t be used right now, and you can’t unfreeze it from here. Contact support to find out more.</Banner>}
+          {c.replaces && <Banner tone="success" title={`This card replaces ••${c.replaces}`} action={<Link href={`#/cards/${id}/transactions`}>See transactions</Link>}>{`••${c.replaces} is blocked for good. Update the card where ••${c.replaces} was saved: Amazon Web Services and AWS Marketplace charge it every month. Blocking doesn’t bring back payments already made, so report any you don’t recognise from Transactions.`}</Banner>}
+          <PaymentCard name={c.name} last4={c.last4} design={c.design} format={c.type} frozen={c.frozen} />
+          {c.frozen && <Banner tone="info" title={`Frozen ${c.frozenAt || 'today'} by Dawid`}>{`Card payments, online, in shops, at ATMs and in Apple Pay, are declined, and subscriptions on this card will fail.${c.reserved ? ` A ${fmt(c.reserved.amount)} USDC payment already approved may still complete.` : ''} Unfreeze to use it again.`}</Banner>}
+          {!unavailable && (
+            <div className="lh-split-actions">
+              <Button size="l" variant="outlined" tone="secondary" onPress={reveal}>Show details</Button>
+              {c.frozen
+                ? <Button size="l" onPress={freeze}>Unfreeze</Button>
+                : <Button size="l" variant="outlined" tone="secondary" onPress={freeze}>Freeze</Button>}
+            </div>
+          )}
+          {IOS && !unavailable && !c.inWallet && <Button size="l" className="lh-wide-button lh-wallet-button" onPress={addToWallet}>Add to Apple Wallet</Button>}
           {meter}
         </div>
         <div className="lh-card-detail-side">
           <section className="lh-stack" aria-labelledby="card-details"><H2 id="card-details">Details</H2>
-            <DescriptionList columns items={[['Status', status], ['Type', `${c.type} ${c.kind}`], ['Account', c.account], ['Limit', limitText(c)], ['Created', c.created]]} />
+            <DescriptionList columns items={details} />
+          </section>
+          <section className="lh-stack" aria-labelledby="card-controls">
+            <div className="lh-row-between"><H2 id="card-controls">Spend controls</H2>{!unavailable && <Button size="s" variant="ghost" tone="secondary" onPress={() => setDialog('spend')}>Edit</Button>}</div>
+            <DescriptionList columns items={[
+              ['Per payment', ctl.perPayment ? `${fmt(ctl.perPayment)} USDC` : 'No limit'],
+              ['Per day', ctl.perDay ? `${fmt(ctl.perDay)} USDC` : 'No limit'],
+              ['Per month', `${fmt(c.limit)} USDC, ${fmt(c.spent)} spent, resets Jan 1, 2027`],
+              ['Merchant categories', categoriesText(ctl.categories)],
+            ]} />
           </section>
           <section className="lh-stack" aria-labelledby="card-billing">
             <div className="lh-row-between"><H2 id="card-billing">Billing address</H2><Button size="s" variant="ghost" tone="secondary" onPress={copyAddress}>Copy</Button></div>
             <DescriptionList columns items={[['Address', '21 Duxton Hill, #04-02, Singapore 089600']]} />
           </section>
-          <div className="lh-card-cancel"><Button size="l" variant="ghost" tone="danger" onPress={() => setCancel(true)}>Cancel this card</Button></div>
+          {!unavailable && <div className="lh-card-cancel"><Button size="l" variant="ghost" tone="danger" onPress={() => setDialog('report')}>Report lost or stolen</Button></div>}
         </div>
       </div></TabPanelOf>
-      {cancelDialog}
+      {dialogs}
     </>
+  );
+}
+
+// 1.6 Spend controls: limits per payment, day and month, and merchant categories. They only lower what the card can
+// spend and apply to new payments; saving asks for the passkey (Face ID on the iPhone). 1.6.a Toast.
+function SpendControls({ card, isOpen, onClose, confirm }) {
+  const { dispatch } = useStore();
+  const base = controlsOf(card);
+  const [v, setV] = useState(() => ({ ...base, perMonth: card.limit }));
+  useEffect(() => { if (isOpen) setV({ ...controlsOf(card), perMonth: card.limit }); }, [isOpen]); // eslint-disable-line react-hooks/exhaustive-deps
+  const num = (x) => (Number.isFinite(x) && x > 0 ? x : null);
+  const save = () => confirm(() => {
+    dispatch({ type: 'card-controls', id: card.id, controls: { perPayment: num(v.perPayment), perDay: num(v.perDay), categories: v.categories }, perMonth: num(v.perMonth) || card.limit });
+    onClose();
+    toast('Spend controls saved', 'success', { description: 'They apply to new payments.' });
+  });
+  return (
+    <Modal width="m" isOpen={isOpen} onOpenChange={(o) => !o && onClose()}>
+      <Dialog title="Spend controls" isDismissible className="lh-spend-controls"
+        footer={<div className="srn-button-row"><Button slot="close" size="l" variant="outlined" tone="secondary">Cancel</Button><Button size="l" onPress={save}>{IOS ? 'Save with Face ID' : 'Save with passkey'}</Button></div>}>
+        <div className="lh-stack">
+          <p className="text-body-medium lh-secondary">Limits only lower what this card can spend; the account balance stays the most it can spend. Changes apply to new payments, so a payment already approved may still go through.</p>
+          <NumberField label="Per payment, USDC" optional size="l" value={v.perPayment ?? NaN} placeholder="No limit" onChange={(x) => setV({ ...v, perPayment: x })} formatOptions={{ minimumFractionDigits: 2 }} minValue={0} />
+          <NumberField label="Per day, USDC" optional size="l" value={v.perDay ?? NaN} placeholder="No limit" onChange={(x) => setV({ ...v, perDay: x })} formatOptions={{ minimumFractionDigits: 2 }} minValue={0} />
+          <NumberField label="Per month, USDC" optional size="l" value={v.perMonth ?? NaN} placeholder="No limit" onChange={(x) => setV({ ...v, perMonth: x })} formatOptions={{ minimumFractionDigits: 2 }} minValue={0}
+            description={`${fmt(card.spent)} USDC spent this month, resets Jan 1, 2027`} />
+          <section className="lh-stack lh-stack--tight" aria-labelledby="spend-categories">
+            <h3 id="spend-categories" className="text-subtitle-small lh-h2">Merchant categories</h3>
+            <p className="text-body-medium lh-secondary">The merchant picks its category with the card network, so a payment can land in one you don’t expect.</p>
+          </section>
+          {CATEGORIES.map((k) => (
+            <Switch key={k.id} leading isSelected={!!v.categories[k.id]} description={k.description} onChange={(on) => setV({ ...v, categories: { ...v.categories, [k.id]: on } })}>{k.label}</Switch>
+          ))}
+        </div>
+      </Dialog>
+    </Modal>
   );
 }
 
@@ -298,15 +457,15 @@ function EditCard({ id }) {
 // 1.3 New card
 function NewCard() {
   const { dispatch } = useStore();
-  const [v, setV] = useState({ holder: 'Alan Rutledge', name: 'Alan’s virtual card', kind: 'credit', format: 'Virtual', design: 'aurora', period: 'Monthly', limit: 2000 });
+  const [v, setV] = useState({ holder: 'Alan Rutledge', name: 'Alan’s virtual card', format: 'Virtual', design: 'aurora', period: 'Monthly', limit: 2000, receipts: false });
   const [err, setErr] = useState('');
   const create = (e) => {
     e.preventDefault();
     if (!v.name.trim()) { setErr('Name the card.'); return; }
-    if (!(v.limit > 0)) return;
+    const limit = v.limit > 0 ? v.limit : 0;
     const last4 = String(1000 + Math.floor(Math.random() * 8999));
     const cid = `c${Date.now().toString(36)}`;
-    dispatch({ type: 'card-create', card: { id: cid, name: v.name.trim(), last4, type: v.format, kind: v.kind, holder: v.holder, balance: v.limit, spent: 0, limit: v.limit, period: v.period, status: 'Active', account: 'Card float ••6034', created: 'Today', design: v.design } });
+    dispatch({ type: 'card-create', card: { id: cid, name: v.name.trim(), last4, type: v.format, holder: v.holder, balance: limit, spent: 0, limit, period: v.period, receipts: v.receipts, status: 'Active', account: 'Card float ••6034', created: 'Today', design: v.design } });
     go(`#/cards/${cid}/ready`);
   };
   return (
@@ -316,39 +475,75 @@ function NewCard() {
         <div className="lh-card-visual"><PaymentCard name={v.name || 'New card'} last4="4417" design={v.design} format={v.format} /></div>
         <Select label="Cardholder" size="l" items={HOLDERS} selectedKey={v.holder} onSelectionChange={(x) => setV({ ...v, holder: x })} />
         <TextField label="Card nickname" size="l" value={v.name} onChange={(x) => { setV({ ...v, name: x }); setErr(''); }} isInvalid={!!err} errorMessage={err} />
-        <div className="srn-field"><span className="text-label-medium" id="type-label">Type</span><SegmentedControl label="Type" items={[{ id: 'credit', label: 'Credit' }, { id: 'debit', label: 'Debit' }]} value={v.kind} onChange={(x) => setV({ ...v, kind: x })} /></div>
         <div className="srn-field"><span className="text-label-medium">Format</span><SegmentedControl label="Format" items={['Virtual', 'Physical']} value={v.format} onChange={(x) => setV({ ...v, format: x })} /></div>
         <SwatchPicker label="Design" designs={CARD_DESIGNS} value={v.design} onChange={(x) => setV({ ...v, design: x })} />
-        <Select label="Limit type" size="l" items={LIMIT_TYPES} selectedKey={v.period} onSelectionChange={(x) => setV({ ...v, period: x })} description="Per transaction, monthly, total or single use" />
-        <NumberField label="Amount (USDC)" size="l" value={v.limit} onChange={(x) => setV({ ...v, limit: x })} formatOptions={{ minimumFractionDigits: 2 }} minValue={0}
-          description={v.period === 'Monthly' ? 'Resets on the 1st of each month' : undefined}
-          isInvalid={!(v.limit > 0)} errorMessage={!(v.limit > 0) ? 'Enter an amount above 0.00.' : undefined} />
+        <Select label="Spend limit" optional size="l" items={LIMIT_TYPES} selectedKey={v.period} onSelectionChange={(x) => setV({ ...v, period: x })} description="A limit only lowers what the card can spend; the account balance is always the most it can spend." />
+        <NumberField label="Limit, USDC" optional size="l" value={v.limit ?? NaN} placeholder="No limit" onChange={(x) => setV({ ...v, limit: x })} formatOptions={{ minimumFractionDigits: 2 }} minValue={0}
+          description={v.period === 'Monthly' ? 'Resets on the 1st of each month' : undefined} />
+        <Switch leading isSelected={v.receipts} onChange={(x) => setV({ ...v, receipts: x })} description={`${v.holder.split(' ')[0]} gets a prompt to attach a receipt after each payment above this amount.`}>Require a receipt above 75.00 USDC</Switch>
         <Button type="submit" size="l" className="lh-wide-button">Create card</Button>
       </Form>
     </>
   );
 }
 
-// 1.4 Card ready
+// 1.4 Card ready: one title, what the card spends from; on iOS Add to Apple Wallet (Apple's own button in the app).
 function CardReady({ id }) {
-  const { state } = useStore();
+  const { state, dispatch } = useStore();
   const c = state.cards.find((x) => x.id === id);
-  const [receipts, setReceipts] = useState(false);
   if (!c) return <Missing what="card" back="#/cards" />;
-  const limit = { Monthly: 'monthly limit', 'Per transaction': 'limit per transaction', Total: 'total limit', 'Single use': 'single-use limit' }[c.period || 'Monthly'];
+  const limit = { Monthly: 'a month', 'Per transaction': 'per payment', Total: 'in total', 'Single use': 'for a single use' }[c.period || 'Monthly'];
   return (
     <>
       <Header inline title="Card ready" titleHiddenOnPhone />
       <div className="lh-section lh-form lh-form--centred lh-card-ready">
         <div className="lh-card-visual"><PaymentCard name={c.name} last4={c.last4} design={c.design} format={c.type} /></div>
-        <div className="lh-stack lh-stack--tight"><h2 className="text-subtitle-medium lh-h2">Your card is ready</h2><p className="text-body-medium lh-secondary">{`${c.name} is active, with a ${fmt(c.limit)} USDC ${limit}.`}</p></div>
-        <Switch leading isSelected={receipts} onChange={(x) => { setReceipts(x); if (x) toast('Receipts required above 75.00 USDC', 'success'); }} description="Cardholders get a prompt to attach a receipt. Manage this on the Policies page.">Require a receipt above 75.00 USDC</Switch>
+        <div className="lh-stack lh-stack--tight"><h2 className="text-subtitle-medium lh-h2">{`${c.name} is active`}</h2><p className="text-body-medium lh-secondary">{c.limit > 0 ? `It spends from the account balance, up to ${fmt(c.limit)} USDC ${limit}.` : 'It spends from the account balance.'}</p></div>
         <div className="lh-stack lh-stack--tight">
-          <Button size="l" className="lh-wide-button" onPress={() => go(`#/cards/${id}`)}>Continue</Button>
+          {IOS && !c.inWallet && <Button size="l" className="lh-wide-button lh-wallet-button" onPress={() => { dispatch({ type: 'card-wallet', id }); toast('Added to Apple Wallet', 'success', { description: 'Prototype only: Apple’s own sheet adds the card in the app.' }); }}>Add to Apple Wallet</Button>}
+          <Button size="l" variant={IOS ? 'outlined' : 'solid'} tone={IOS ? 'secondary' : 'primary'} className="lh-wide-button" onPress={() => go(`#/cards/${id}`)}>Continue</Button>
           <Button size="l" variant="outlined" tone="secondary" className="lh-wide-button" onPress={() => go('#/cards/new')}>Create another card</Button>
         </div>
       </div>
     </>
+  );
+}
+
+// 3-D Secure in the app (iOS 2.1.t–2.1.v, UX-58/59): a shop asks to check it's the cardholder; the request waits on the
+// Cards tab (a Banner, so it's reachable without the push), shows the merchant, the amount and the time left, and is
+// approved with Face ID. After 5 minutes it expires and the payment fails.
+export function ApprovalDialog({ isOpen, onClose, expired: startExpired }) {
+  const { state, dispatch } = useStore();
+  const a = state.approval;
+  const [left, setLeft] = useState(startExpired ? 0 : (a && a.left) || 252);
+  useEffect(() => {
+    if (!isOpen || left <= 0) return undefined;
+    const t = setInterval(() => setLeft((x) => Math.max(0, x - 1)), 1000);
+    return () => clearInterval(t);
+  }, [isOpen, left]);
+  if (!a) return null;
+  const card = state.cards.find((x) => x.id === a.card) || { name: 'AWS billing', last4: '0330' };
+  const done = (title, tone) => { dispatch({ type: 'approval', approval: null }); onClose(); toast(title, tone, { description: `${a.merchant}, ${fmt(a.amount)} USDC` }); };
+  const approve = () => stepUp().then((ok) => ok && done('Payment approved', 'success'));
+  return (
+    <Modal isOpen={isOpen} onOpenChange={(o) => !o && onClose()}>
+      {left > 0 ? (
+        <Dialog title="Approve this payment?" isDismissible data-actions-key="card-approval"
+          footer={<div className="srn-button-row"><Button size="l" variant="outlined" tone="danger" onPress={() => done('Payment declined', 'neutral')}>Decline</Button><Button size="l" onPress={approve}>Approve with Face ID</Button></div>}>
+          <div className="lh-stack">
+            <p className="text-body-medium lh-secondary">{`${a.merchant} asked us to check it’s you. Approve only if you’re paying there right now.`}</p>
+            <Stat value={`−${fmt(a.amount)}`}>Amount, USDC</Stat>
+            <DescriptionList items={[['Merchant', a.merchant], ['Card', `${card.name} ••${card.last4}`], ['Time left', `${clock(left)} to approve`]]} />
+            <p className="text-body-medium lh-secondary">Not you? Decline, then freeze the card.</p>
+          </div>
+        </Dialog>
+      ) : (
+        <Dialog title="This approval expired" isDismissible data-actions-key="card-approval-expired"
+          footer={<div className="srn-button-row"><Button size="l" onPress={() => { dispatch({ type: 'approval', approval: null }); onClose(); }}>Close</Button></div>}>
+          <p className="text-body-medium lh-secondary">{`${a.merchant} didn’t get an answer within 5 minutes, so the ${fmt(a.amount)} USDC payment didn’t go through and nothing was taken. To pay, start again at ${a.merchant}.`}</p>
+        </Dialog>
+      )}
+    </Modal>
   );
 }
 

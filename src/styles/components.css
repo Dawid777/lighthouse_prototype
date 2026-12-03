@@ -496,6 +496,7 @@
 .srn-banner-icon { display: inline-flex; flex: none; padding-block-start: var(--gap-2); }
 .srn-banner-text { display: flex; flex-direction: column; gap: var(--gap-2); min-width: var(--size-0); }
 .srn-banner-title, .srn-banner-desc { margin: var(--gap-0); }
+.srn-banner-action { display: flex; padding-block-start: var(--gap-4); }
 .srn-banner--neutral { background: var(--color-fill-neutral-subtle); color: var(--color-text-onneutral); }
 .srn-banner--neutral .srn-banner-icon { color: var(--color-icon-onneutral); }
 .srn-banner--info { background: var(--color-fill-info-subtle); color: var(--color-text-oninfo); }

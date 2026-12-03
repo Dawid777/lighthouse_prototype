@@ -7,13 +7,14 @@ import { Icon } from '../icons.jsx';
 // subtle fill with the tone's On colour. Not focusable and never moves focus (Banner § Accessibility); role="alert" only for
 // danger, which reports a failure the person has to act on.
 const TONE_ICON = { neutral: 'info', info: 'info', success: 'check-circle', warning: 'alert-triangle', danger: 'close-circle' };
-export function Banner({ tone = 'neutral', title, children, className }) {
+export function Banner({ tone = 'neutral', title, children, action, className }) {
   return (
     <div className={cx('srn-banner', `srn-banner--${tone}`, 'motion-enter-fade', className)} role={tone === 'danger' ? 'alert' : undefined}>
       <span className="srn-banner-icon" aria-hidden="true"><Icon name={TONE_ICON[tone]} size={20} /></span>
       <div className="srn-banner-text">
         <p className="text-body-strong-medium srn-banner-title">{title}</p>
         {children && <p className="text-body-medium srn-banner-desc">{children}</p>}
+        {action && <div className="srn-banner-action">{action}</div>}
       </div>
     </div>
   );

@@ -13,7 +13,7 @@ export const cards = [
   { id: 'c1', name: 'Ops card', last4: '6034', type: 'Virtual', kind: 'credit', holder: 'Dawid', balance: 2350.4, spent: 1284.2, limit: 3000, status: 'Active', account: 'Operating ••4417', created: 'Mar 2, 2026', design: 'graphite', listed: false },
   { id: 'c2', name: "Alan's card", last4: '4417', type: 'Virtual', kind: 'credit', holder: 'Alan Rutledge', balance: 640.12, spent: 287.89, limit: 2000, status: 'Active', account: 'Operating ••4417', created: 'Apr 18, 2026', design: 'aurora', listed: false },
   { id: 'c3', name: 'Sofia’s card', last4: '5555', type: 'Physical', kind: 'debit', holder: 'Sofia Lindström', balance: 2000, spent: 0, limit: 2000, status: 'Active', account: 'Operating ••4417', created: 'May 3, 2026', design: 'forest' },
-  { id: 'c4', name: 'AWS billing', last4: '0330', type: 'Virtual', kind: 'credit', holder: 'Sofia Lindström', balance: 500, spent: 1500, limit: 2000, status: 'Active', account: 'Card float ••6034', created: 'Jun 12, 2026', design: 'graphite' },
+  { id: 'c4', name: 'AWS billing', last4: '0330', type: 'Virtual', kind: 'credit', holder: 'Sofia Lindström', balance: 500, spent: 1500, limit: 2000, status: 'Active', account: 'Card float ••6034', created: 'Jun 12, 2026', design: 'graphite', reserved: { amount: 412.6, merchant: 'Amazon Web Services' }, checks: 'app', controls: { perPayment: null, perDay: null, categories: { travel: true, restaurants: true, software: true, gambling: false, cash: false } } },
   { id: 'c5', name: 'Ads spend', last4: '3054', type: 'Virtual', kind: 'credit', holder: 'Sofia Lindström', balance: 500, spent: 1500, limit: 2000, status: 'Active', account: 'Card float ••6034', created: 'Jun 12, 2026', design: 'aurora' },
   { id: 'c6', name: 'Travel expenses', last4: '8628', type: 'Virtual', kind: 'credit', holder: 'Sofia Lindström', balance: 0, spent: 0, limit: 1000, status: 'Suspended', account: 'Card float ••6034', created: 'Jul 1, 2026', design: 'photo' },
   { id: 'c7', name: 'Kristin’s card', last4: '3745', type: 'Physical', kind: 'debit', holder: 'Kristin Watson', balance: 1163, spent: 837, limit: 2000, status: 'Active', account: 'Operating ••4417', created: 'Aug 9, 2026', design: 'sand' },
@@ -23,8 +23,8 @@ export const cards = [
 
 // Card transactions (Figma Cards 1.5): group is the date heading of the phone list.
 export const cardTransactions = [
-  { id: 'ct1', merchant: 'Amazon Web Services', type: 'Card payment', date: 'Today, 9:14am', time: '9:14am', group: 'Today', amount: -412.6, status: 'Paid' },
-  { id: 'ct2', merchant: 'Datadog', type: 'Merchant not allowed', date: 'Today, 8:02am', time: '8:02am', group: 'Today', amount: -49, status: 'Declined' },
+  { id: 'ct1', merchant: 'Amazon Web Services', type: 'Card payment', date: 'Today, 9:14am', time: '9:14am', group: 'Today', amount: -412.6, status: 'Pending' },
+  { id: 'ct2', merchant: 'Datadog', type: 'Card payment', date: 'Today, 8:02am', time: '8:02am', group: 'Today', amount: -49, status: 'Declined', category: 'software' },
   { id: 'ct3', merchant: 'Amazon Web Services', type: 'Card payment', date: 'Yesterday, 6:40pm', time: '6:40pm', group: 'Yesterday', amount: -887.4, status: 'Receipt missing' },
   { id: 'ct4', merchant: 'AWS Marketplace', type: 'Card payment', date: 'Yesterday, 11:05am', time: '11:05am', group: 'Yesterday', amount: -250, status: 'Paid' },
   { id: 'ct5', merchant: 'Amazon Web Services', type: 'Refund', date: 'Yesterday, 10:22am', time: '10:22am', group: 'Yesterday', amount: 50, status: 'Paid' },

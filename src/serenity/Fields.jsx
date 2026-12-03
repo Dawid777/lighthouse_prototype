@@ -46,10 +46,10 @@ export function TextField({ label, optional, description, size = 's', errorMessa
 }
 
 // Serenity NumberField over the React Aria NumberField, steppers off, with a text Suffix (the currency code).
-export function NumberField({ label, description, size = 's', errorMessage, suffix, inputRef, playError, placeholder, className, ...props }) {
+export function NumberField({ label, optional, description, size = 's', errorMessage, suffix, inputRef, playError, placeholder, className, ...props }) {
   return (
     <AriaNumberField {...props} className={cx('srn-field', 'motion-feedback-error', className)} data-motion-play={playError || undefined}>
-      <FieldLabel>{label}</FieldLabel>
+      <FieldLabel optional={optional}>{label}</FieldLabel>
       <Group className={groupClass(size)}>
         <Input ref={inputRef} placeholder={placeholder} className="srn-input text-body-large num" />
         {suffix && <span className="srn-field-suffix text-body-medium">{suffix}</span>}
