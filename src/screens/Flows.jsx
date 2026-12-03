@@ -249,7 +249,7 @@ export function AddMoneyDialog({ isOpen, onClose, initialStep = 'method', preset
     };
     body = noRate ? (
       <Dialog title="Bank transfer"
-        footer={<ButtonGroup>{secondary('Add USDC from a wallet', () => { setMethod('wallet'); go('wallet'); })}<Button size="m" onPress={() => setNoRate(false)}>Try again</Button></ButtonGroup>}>
+        footer={<ButtonGroup>{secondary('Add from a wallet', () => { setMethod('wallet'); go('wallet'); })}<Button size="m" onPress={() => setNoRate(false)}>Try again</Button></ButtonGroup>}>
         <Banner tone="warning" title="Bank transfer isn’t available right now">We can’t get a live rate, so we can’t show you a price. Try again later, or add USDC from a wallet.</Banner>
       </Dialog>
     ) : (

@@ -10,6 +10,7 @@ import { Header, Table, Tone, SegmentedControl, Switch, ComboBox, H2, Item } fro
 import { useStore } from '../data.js';
 import { GridList, GridListItem } from '../serenity/GridList.jsx';
 import { fmt } from '../format.js';
+import { IOS } from '../platform.js';
 
 // Invoices (Figma 55:12505): 1.0 the list (All · Unpaid · Paid · Drafts) and its empty states, 1.1 New invoice (customer,
 // items, preview, sent, errors), 1.2 invoice details (unpaid, paid, overdue, draft, cancelled; More menu, payment link,
@@ -64,8 +65,9 @@ function InvoiceList() {
     : <EmptyState title="No invoices yet" description="Create one in under a minute. Customers pay by card, bank transfer or USDC." action={<Button size="s" variant="outlined" tone="secondary" href="#/invoices/new">New invoice</Button>} />;
   return (
     <>
-      <Header inline togglesCentred title="Invoices" actions={subNav} toggles={<SegmentedControl label="View" items={[{ id: 'all', label: 'All' }, { id: 'unpaid', label: 'Unpaid' }, { id: 'paid', label: 'Paid' }, { id: 'drafts', label: 'Drafts' }]} value={view} onChange={setView} />} />
-      <div className="lh-actions"><Button size="l" href="#/invoices/new">New invoice</Button></div>
+      <Header inline togglesCentred title="Invoices" actions={IOS ? <>{subNav}<ButtonIcon size="s" isSquare={false} aria-label="New invoice" onPress={() => go('#/invoices/new')}><Icon name="plus" size={16} /></ButtonIcon></> : subNav} toggles={<SegmentedControl label="View" items={[{ id: 'all', label: 'All' }, { id: 'unpaid', label: 'Unpaid' }, { id: 'paid', label: 'Paid' }, { id: 'drafts', label: 'Drafts' }]} value={view} onChange={setView} />} />
+      {/* On the iPhone the create action is the + in the toolbar (iOS 2.4.a, SR-077); the web keeps the button. */}
+      {!IOS && <div className="lh-actions"><Button size="l" href="#/invoices/new">New invoice</Button></div>}
       <div className="lh-section lh-stack">
         {state.invoices.length > 0 && (
           <div className="lh-pay-summary">
@@ -107,7 +109,7 @@ function NewInvoice() {
       <div className="lh-narrow">
         <Header title="Invoice sent" crumbs={[{ label: 'Invoices', href: '#/invoices' }, { label: no }]} />
         <div className="lh-section lh-form">
-          <EmptyState size="m" headingLevel={2} icon="check-circle" title="Invoice sent" description={`${inv.customer} will get it by email. We’ll let you know when it’s paid.`} />
+          <EmptyState size="m" headingLevel={2} icon="check-circle" title="Invoice sent" description={`${inv.customer} gets it by email.`} />
           <DescriptionList items={[['Invoice', no], ['Customer', inv.customer], ['Due', inv.due], ['Amount', `${fmt(total)} USDC`]]} />
           <ButtonGroup><Button size="l" variant="outlined" tone="secondary" onPress={() => { try { navigator.clipboard.writeText(`pay.lighthouse.co/${no.toLowerCase()}`); } catch { /* */ } toast('Payment link copied', 'success'); }}>Copy payment link</Button><Button size="l" href={`#/invoices/${no}`}>View invoice</Button></ButtonGroup>
         </div>
@@ -316,8 +318,9 @@ function Customers() {
   const rows = list.map((c) => { const l = last(c.name); return { id: c.id, Customer: c.name, Email: c.email, Last: l ? l.id : '—', Owes: `${fmt(owes(c.name))} USDC`, Status: l ? <Tone tone={owes(c.name) ? st(l).tone : 'green'}>{owes(c.name) ? label(l) : 'All paid'}</Tone> : <Tone>New</Tone> }; });
   return (
     <>
-      <Header title="Customers" crumbs={[{ label: 'Invoices', href: '#/invoices' }, { label: 'Customers' }]} />
-      <div className="lh-actions"><Button size="l" onPress={() => setAdding(true)}>New customer</Button></div>
+      <Header title="Customers" crumbs={[{ label: 'Invoices', href: '#/invoices' }, { label: 'Customers' }]}
+        actions={IOS ? <ButtonIcon size="s" isSquare={false} aria-label="New customer" onPress={() => setAdding(true)}><Icon name="plus" size={16} /></ButtonIcon> : undefined} />
+      {!IOS && <div className="lh-actions"><Button size="l" onPress={() => setAdding(true)}>New customer</Button></div>}
       <div className="lh-section lh-stack">
         <TextField aria-label="Search customers" size="l" placeholder="Search by name or email" value={q} onChange={setQ} />
         <p className="text-body-small lh-secondary" aria-live="polite">{list.length} customers</p>
