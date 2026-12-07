@@ -3,11 +3,15 @@
    Tabs: Bar 62 over the HomeIndicator 34, Sheet with Corner radius/Container/Sheet, Alert 300 wide. */
 
 html[data-platform="ios"] {
+  /* Safe area/Top/Phone 62 and Safe area/Bottom/Phone 34 are Serenity primitives that tokens.css does not export yet;
+     Toolbar: Bar size s is Size/44 controls in Gap/4 + Gap/6; Tabs: Bar is a 52 tab (Size/48 + Size/4) in Gap/2 padding. */
   --ios-status: 62px;
-  --ios-toolbar: 54px;
+  --ios-toolbar: calc(var(--size-44) + var(--gap-4) + var(--gap-6));
   --ios-top: calc(var(--ios-status) + var(--ios-toolbar));
   --ios-bottom: 34px;
-  --ios-tabbar: 62px;
+  --ios-tab-w: calc((var(--size-320) + var(--size-16)) / 5);
+  --ios-tab-h: calc(var(--size-48) + var(--size-4));
+  --ios-tabbar: calc(var(--ios-tab-h) + 2 * var(--gap-2));
   -webkit-tap-highlight-color: transparent;
 }
 html[data-platform="ios"] body { background: var(--color-surface-default); overflow-x: hidden; }
@@ -21,13 +25,10 @@ html.is-framed #root::-webkit-scrollbar { display: none; width: 0; height: 0; }
 
 .ios-app { min-height: 100dvh; background: var(--color-surface-default); color: var(--color-text-primary); }
 
-/* ---------- Glass: Surface/Frosted, Stroke/Subtle, Elevation/Floating ---------- */
+/* ---------- Glass: Surface/Frosted, Stroke/Subtle, Elevation/Floating (the effect-elevation-floating class in the JSX) ---------- */
 .ios-capsule, .ios-tabbar-capsule {
   background: var(--color-surface-frosted);
   border: var(--stroke-default) solid var(--color-stroke-subtle);
-  box-shadow: 0 8px 24px 0 var(--color-shadow-default), 0 4px 4px 0 var(--color-shadow-subtle), 0 2px 2px 0 var(--color-shadow-subtle), 0 1px 1px 0 var(--color-shadow-subtle);
-  -webkit-backdrop-filter: blur(20px);
-  backdrop-filter: blur(20px);
 }
 
 /* ---------- StatusBar ---------- */
@@ -60,20 +61,18 @@ html.is-framed #root::-webkit-scrollbar { display: none; width: 0; height: 0; }
   display: flex; align-items: center; justify-content: space-between; padding: 0 var(--gap-16); pointer-events: none;
 }
 .ios-toolbar > * { pointer-events: auto; display: flex; }
-.ios-capsule { display: inline-flex; align-items: center; gap: var(--gap-0); padding: 0; border-radius: var(--radius-control-full, 999px); }
-.ios-capsule .srn-button-icon { width: 44px; height: 44px; }
+.ios-capsule { display: inline-flex; align-items: center; gap: var(--gap-0); padding: var(--gap-0); border-radius: var(--radius-control-full); }
+.ios-capsule .srn-button-icon { width: var(--size-44); height: var(--size-44); }
 
 /* The page's own icon actions (Filter, More, Export, Share…) move into the trailing capsule, as the Figma iOS screens draw
    them; a row with text Buttons (Send money, New invoice) stays in the page. Breadcrumbs give way to the Back button. */
 .ios-app .srn-breadcrumbs { display: none; }
 .ios-page .srn-page-header .srn-page-actions:not(:has(.srn-button)):not(:empty) {
-  position: fixed; top: calc(var(--ios-status) + 4px); right: var(--gap-16); z-index: var(--prim-z-index-sticky);
-  display: inline-flex; flex-wrap: nowrap; gap: var(--gap-0); margin: 0; padding: 0; border-radius: 999px;
+  position: fixed; top: calc(var(--ios-status) + var(--gap-4)); right: var(--gap-16); z-index: var(--prim-z-index-sticky);
+  display: inline-flex; flex-wrap: nowrap; gap: var(--gap-0); margin: var(--gap-0); padding: var(--gap-0); border-radius: var(--radius-control-full);
   background: var(--color-surface-frosted); border: var(--stroke-default) solid var(--color-stroke-subtle);
-  box-shadow: 0 8px 24px 0 var(--color-shadow-default), 0 4px 4px 0 var(--color-shadow-subtle), 0 2px 2px 0 var(--color-shadow-subtle);
-  -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px);
 }
-.ios-page .srn-page-header .srn-page-actions:not(:has(.srn-button)) .srn-button-icon { width: 44px; height: 44px; border-radius: 999px; }
+.ios-page .srn-page-header .srn-page-actions:not(:has(.srn-button)) .srn-button-icon { width: var(--size-44); height: var(--size-44); border-radius: var(--radius-control-full); }
 .ios-page .srn-page-header-row:not(:has(.srn-page-title)):has(.srn-page-actions:not(:has(.srn-button))) { min-height: 0; }
 
 /* ---------- Main, pages ---------- */
@@ -82,18 +81,19 @@ html.is-framed #root::-webkit-scrollbar { display: none; width: 0; height: 0; }
 .ios-page .srn-page-header { padding-top: var(--gap-0); }
 
 /* ---------- Tabs: Bar and HomeIndicator ---------- */
-.ios-tabbar { position: fixed; left: 0; right: 0; bottom: calc(var(--ios-bottom) - 13px); z-index: var(--prim-z-index-scrim); display: flex; justify-content: center; pointer-events: none; }
-.ios-tabbar-capsule { pointer-events: auto; display: flex; gap: var(--gap-0); margin: 0; padding: 4px; list-style: none; border-radius: 999px; }
+/* Tabs: Bar: TabList glass with Gap/2 padding, equal 52-high tabs (icon over a 10 px label), the selected tab a flat
+   Fill/Secondary/Default pill that slides (Feedback/Indicator). The bar sits on the Safe area/Bottom line. */
+.ios-tabbar { position: fixed; left: 0; right: 0; bottom: calc(var(--ios-bottom) - var(--gap-12)); z-index: var(--prim-z-index-scrim); display: flex; justify-content: center; pointer-events: none; }
+.ios-tabbar-capsule { pointer-events: auto; display: flex; gap: var(--gap-0); margin: var(--gap-0); padding: var(--gap-2); list-style: none; border-radius: var(--radius-control-full); }
 .ios-tab {
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; width: 66px; height: 54px;
-  border-radius: 999px; color: var(--color-text-primary); text-decoration: none; outline: none;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--gap-2); width: var(--ios-tab-w); height: var(--ios-tab-h);
+  border-radius: var(--radius-control-full); color: var(--color-text-primary); text-decoration: none; outline: none;
 }
 .ios-tabbar-capsule { position: relative; }
 .ios-tabbar-capsule > li:not(.ios-tab-indicator) { position: relative; }
-.ios-tab-indicator { position: absolute; top: 4px; left: 4px; width: 66px; height: 54px; border-radius: 999px; background: var(--color-fill-navigation-selected); transform: translateX(calc(var(--ios-tab-index, 0) * 66px)); pointer-events: none; }
-.ios-tab:focus-visible { box-shadow: 0 0 0 4px var(--color-stroke-focus-neutral), 0 0 0 2px var(--color-surface-default); }
-.ios-tab-label { font: 500 10px/12px var(--type-family-body); letter-spacing: 0.1px; }
-.ios-home-indicator { position: fixed; left: 0; right: 0; bottom: 0; height: var(--ios-bottom); z-index: var(--prim-z-index-tooltip); display: flex; align-items: flex-end; justify-content: center; padding-bottom: 8px; pointer-events: none; }
+.ios-tab-indicator { position: absolute; top: var(--gap-2); left: var(--gap-2); width: var(--ios-tab-w); height: var(--ios-tab-h); border-radius: var(--radius-control-full); background: var(--color-fill-secondary-default); transform: translateX(calc(var(--ios-tab-index, 0) * var(--ios-tab-w))); pointer-events: none; }
+/* Focus/Neutral comes from the effect-focus-neutral class while focus is visible (Ios.jsx). */
+.ios-home-indicator { position: fixed; left: 0; right: 0; bottom: 0; height: var(--ios-bottom); z-index: var(--prim-z-index-tooltip); display: flex; align-items: flex-end; justify-content: center; padding-bottom: var(--gap-8); pointer-events: none; }
 .ios-home-indicator span { width: 134px; height: 5px; border-radius: 3px; background: var(--color-text-primary); }
 
 /* ---------- Full-screen routes: sign up, Face ID, sign in, verification ---------- */
@@ -119,28 +119,28 @@ html.is-framed #root::-webkit-scrollbar { display: none; width: 0; height: 0; }
 .ios-more-group { display: flex; flex-direction: column; gap: var(--gap-0); }
 .ios-more-group-title { margin: 0; padding: 0 var(--gap-4) var(--gap-4); }
 .ios-more-list { margin: 0; padding: 0; list-style: none; }
-.ios-row { display: flex; align-items: center; justify-content: space-between; gap: var(--gap-12); min-height: 44px; padding: var(--gap-8) var(--gap-4); border-radius: var(--radius-control-m, 12px); color: var(--color-text-primary); text-decoration: none; outline: none; }
-.ios-row:focus-visible { box-shadow: 0 0 0 4px var(--color-stroke-focus-neutral); }
+.ios-row { display: flex; align-items: center; justify-content: space-between; gap: var(--gap-12); min-height: var(--size-44); padding: var(--gap-8) var(--gap-4); border-radius: var(--radius-control-m); color: var(--color-text-primary); text-decoration: none; outline: none; }
 .ios-row > svg, .ios-row-trailing svg { color: var(--color-icon-secondary); flex: none; }
 .ios-row-text { display: flex; flex-direction: column; }
 .ios-row-trailing { display: inline-flex; align-items: center; gap: var(--gap-8); }
 .ios-more-logout { width: 100%; margin-top: var(--gap-8); }
 
-/* ---------- Modal as a bottom Sheet (Sheet position bottom, snapPoint content): floating glass Gap/8 from the edges, the
-   grabber on top, the close X at the leading edge and the title centred, the main action full width at the bottom. ---------- */
-html[data-platform="ios"] .srn-modal-overlay:not(.ios-alert-overlay) { align-items: flex-end; padding: var(--gap-8); }
+/* ---------- Modal as a bottom Sheet (Sheet position bottom, snapPoint content): the Surface inset by Gap/6, the Grabber
+   (Icon/Tertiary, Size/60 × Size/4, Gap/6 from the top), the close X at the leading edge and the title centred, the main
+   action full width at the bottom. ---------- */
+html[data-platform="ios"] .srn-modal-overlay:not(.ios-alert-overlay) { align-items: flex-end; padding: var(--gap-6); }
 html[data-platform="ios"] .srn-modal {
-  max-width: none; max-height: calc(100dvh - var(--ios-status) - var(--gap-8));
-  border-radius: var(--radius-container-sheet-top, 38px);
+  max-width: none; max-height: calc(100dvh - var(--ios-status) - var(--gap-6));
+  border-radius: var(--radius-container-sheet-top) var(--radius-container-sheet-top) var(--radius-container-sheet-bottom) var(--radius-container-sheet-bottom);
   background: var(--color-surface-floating);
 }
-html[data-platform="ios"] .srn-modal::before { content: ''; display: block; width: 36px; height: 5px; margin: var(--gap-6) auto 0; border-radius: 3px; background: var(--color-stroke-default); }
+html[data-platform="ios"] .srn-modal::before { content: ''; display: block; width: var(--size-60); height: var(--size-4); margin: var(--gap-6) auto var(--gap-0); border-radius: var(--radius-control-full); background: var(--color-icon-tertiary); }
 /* Bottom sheets: Enter/Sheet and Exit/Sheet (the full height from the bottom edge, Duration/Enter/M with Easing/Enter,
-   Duration/Exit/M with Easing/Exit). The sheet sits 8px above the edge, so it travels its height plus that gap. */
+   Duration/Exit/M with Easing/Exit). The sheet sits Gap/6 above the edge, so it travels its height plus that gap. */
 html[data-platform="ios"] .srn-modal.motion-enter-dialog { animation: ios-sheet-enter var(--motion-duration-enter-m) var(--motion-easing-enter) both; }
 html[data-platform="ios"] .srn-modal.motion-exit-dialog:is([data-exiting], .is-exiting) { animation: ios-sheet-exit var(--motion-duration-exit-m) var(--motion-easing-exit) forwards; }
-@keyframes ios-sheet-enter { from { transform: translateY(calc(100% + var(--gap-8))); } }
-@keyframes ios-sheet-exit { to { transform: translateY(calc(100% + var(--gap-8))); } }
+@keyframes ios-sheet-enter { from { transform: translateY(calc(100% + var(--gap-6))); } }
+@keyframes ios-sheet-exit { to { transform: translateY(calc(100% + var(--gap-6))); } }
 /* Enter/Scrim behind a sheet fades the scrim only, so the sheet stays opaque while it travels (the overlay holds both). */
 html[data-platform="ios"] .srn-modal-overlay.motion-enter-scrim:not(.ios-alert-overlay) { animation-name: ios-scrim-enter; }
 html[data-platform="ios"] .srn-modal-overlay.motion-exit-scrim:not(.ios-alert-overlay):is([data-exiting], .is-exiting) { animation-name: ios-scrim-exit; }
@@ -150,14 +150,14 @@ html[data-platform="ios"] .srn-modal-overlay.motion-exit-scrim:not(.ios-alert-ov
   html[data-platform="ios"] .srn-modal.motion-enter-dialog { animation-name: motion-enter-fade; }
   html[data-platform="ios"] .srn-modal.motion-exit-dialog:is([data-exiting], .is-exiting) { animation-name: motion-exit-fade; }
 }
-html[data-platform="ios"] .srn-modal .srn-dialog-head { flex-direction: row-reverse; align-items: center; padding: var(--gap-4) var(--gap-12) var(--gap-4); min-height: 56px; }
+html[data-platform="ios"] .srn-modal .srn-dialog-head { flex-direction: row-reverse; align-items: center; padding: var(--gap-4) var(--gap-12) var(--gap-4); min-height: var(--size-56); }
 html[data-platform="ios"] .srn-modal .srn-dialog-titles { text-align: center; padding-block-start: var(--gap-0); gap: var(--gap-4); }
-html[data-platform="ios"] .srn-modal .srn-dialog-head:has(.srn-button-icon) .srn-dialog-titles { padding-inline-end: 44px; }
-html[data-platform="ios"] .srn-modal .srn-dialog-head .srn-button-icon { background: var(--color-surface-frosted); border: var(--stroke-default) solid var(--color-stroke-subtle); width: 44px; height: 44px; }
+html[data-platform="ios"] .srn-modal .srn-dialog-head:has(.srn-button-icon) .srn-dialog-titles { padding-inline-end: var(--size-44); }
+html[data-platform="ios"] .srn-modal .srn-dialog-head .srn-button-icon { background: var(--color-surface-frosted); border: var(--stroke-default) solid var(--color-stroke-subtle); width: var(--size-44); height: var(--size-44); }
 html[data-platform="ios"] .srn-modal .srn-dialog-body { padding: var(--gap-8) var(--gap-16); }
 html[data-platform="ios"] .srn-modal .srn-dialog-foot { padding: var(--gap-12) var(--gap-16) var(--gap-16); }
 html[data-platform="ios"] .srn-modal .srn-dialog-foot .srn-button-group { flex-direction: column; flex-wrap: nowrap; gap: var(--gap-8); }
-html[data-platform="ios"] .srn-modal .srn-dialog-foot .srn-button-group > * { flex: 1 1 auto; width: 100%; min-height: 48px; }
+html[data-platform="ios"] .srn-modal .srn-dialog-foot .srn-button-group > * { flex: 1 1 auto; width: 100%; min-height: var(--component-height-control-l); }
 
 /* Toasts sit under the status bar. */
 html[data-platform="ios"] .srn-toast-region { top: calc(var(--ios-status) + var(--gap-4)); }
@@ -177,11 +177,10 @@ html[data-platform="ios"] .srn-toast-region { top: calc(var(--ios-status) + var(
 
 /* ---------- Alert ---------- */
 .ios-alert-overlay { padding: var(--gap-16); }
+/* Alert (iOS system alert, Reference in Serenity): Apple's 300-wide card, floating glass (Elevation/Floating class in Ios.jsx). */
 .ios-alert {
-  width: 300px; outline: none; border-radius: var(--radius-container-alert, 34px); padding: 14px;
+  width: calc(var(--size-320) - var(--size-20)); outline: none; border-radius: var(--radius-container-alert); padding: var(--gap-14);
   background: var(--color-surface-frosted); border: var(--stroke-default) solid var(--color-stroke-subtle); color: var(--color-text-primary);
-  -webkit-backdrop-filter: blur(30px); backdrop-filter: blur(30px);
-  box-shadow: 0 8px 24px 0 var(--color-shadow-default), 0 4px 4px 0 var(--color-shadow-subtle);
 }
 .ios-alert-dialog { outline: none; }
 .ios-alert-content { display: flex; flex-direction: column; gap: var(--gap-4); padding: var(--gap-8) var(--gap-8) 0; }
@@ -192,19 +191,19 @@ html[data-platform="ios"] .srn-toast-region { top: calc(var(--ios-status) + var(
 .ios-alert-actions--vertical > * { flex: none; }
 
 /* ---------- The device page on a wide screen: the app in an iPhone, with a short note and the map link ---------- */
-.ios-device-page { min-height: 100dvh; display: flex; align-items: center; justify-content: center; gap: var(--gap-64, 64px); padding: var(--gap-24); background: var(--color-surface-sunken); color: var(--color-text-primary); }
-.ios-device-note { max-width: 320px; display: flex; flex-direction: column; gap: var(--gap-16); }
+.ios-device-page { min-height: 100dvh; display: flex; align-items: center; justify-content: center; gap: var(--gap-64); padding: var(--gap-24); background: var(--color-surface-sunken); color: var(--color-text-primary); }
+.ios-device-note { max-width: var(--size-320); display: flex; flex-direction: column; gap: var(--gap-16); }
 .ios-device-side { display: contents; }
 .ios-device-note { order: 0; }
 .ios-device-holder { order: 1; }
-.ios-device-actions { order: 2; width: 320px; max-height: calc(100dvh - 2 * var(--gap-24)); overflow-y: auto; display: flex; flex-direction: column; gap: var(--gap-16); }
+.ios-device-actions { order: 2; width: var(--size-320); max-height: calc(100dvh - 2 * var(--gap-24)); overflow-y: auto; display: flex; flex-direction: column; gap: var(--gap-16); }
 .ios-device-actions h2, .ios-device-actions p { margin: 0; }
 .ios-actions-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: var(--gap-16); counter-reset: act; }
-.ios-actions-list li { display: grid; grid-template-columns: var(--size-24, 24px) 1fr; column-gap: var(--gap-8); counter-increment: act; }
+.ios-actions-list li { display: grid; grid-template-columns: var(--size-24) 1fr; column-gap: var(--gap-8); counter-increment: act; }
 .ios-actions-list li::before { content: counter(act); grid-row: span 2; color: var(--color-text-secondary); font: inherit; font-variant-numeric: tabular-nums; }
 .ios-actions-list li > span { grid-column: 2; }
-@media (max-width: 1199px) {
-  .ios-device-side { display: flex; flex-direction: column; gap: var(--gap-40, 40px); max-width: 320px; max-height: calc(100dvh - 2 * var(--gap-24)); overflow-y: auto; }
+@media (max-width: 1279px) {
+  .ios-device-side { display: flex; flex-direction: column; gap: var(--gap-40); max-width: var(--size-320); max-height: calc(100dvh - 2 * var(--gap-24)); overflow-y: auto; }
   .ios-device-actions { max-height: none; overflow: visible; }
 }
 .ios-device-note h1, .ios-device-note p { margin: 0; }

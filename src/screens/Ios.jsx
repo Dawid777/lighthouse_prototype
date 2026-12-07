@@ -1,5 +1,6 @@
 import React from 'react';
 import { ModalOverlay, Modal as AriaModal, Dialog as AriaDialog, Heading } from 'react-aria-components';
+import { useFocusRing } from 'react-aria';
 import { Button, ButtonIcon, cx } from '../serenity/Button.jsx';
 import { Icon, Jewel } from '../icons.jsx';
 
@@ -22,6 +23,12 @@ export function StatusBar() {
   );
 }
 
+// A plain link (hash route) that draws Focus/Neutral as the effect-focus-neutral class while keyboard focus is visible.
+function FocusLink({ className, ...props }) {
+  const { isFocusVisible, focusProps } = useFocusRing();
+  return <a {...props} {...focusProps} className={cx(className, isFocusVisible && 'effect-focus-neutral')} />;
+}
+
 // HomeIndicator: the bar at the bottom edge. Decorative.
 export function HomeIndicator() {
   return <div className="ios-home-indicator" aria-hidden="true"><span /></div>;
@@ -34,18 +41,18 @@ export function Toolbar({ onBack, trailing }) {
     <div className="ios-toolbar">
       <div className="ios-toolbar-leading">
         {onBack && (
-          <span className="ios-capsule">
+          <span className="ios-capsule effect-elevation-floating">
             <ButtonIcon size="m" isSquare={false} variant="ghost" aria-label="Back" onPress={onBack}><Icon name="chevron-left" size={20} /></ButtonIcon>
           </span>
         )}
       </div>
-      <div className="ios-toolbar-trailing">{trailing && <span className="ios-capsule">{trailing}</span>}</div>
+      <div className="ios-toolbar-trailing">{trailing && <span className="ios-capsule effect-elevation-floating">{trailing}</span>}</div>
     </div>
   );
 }
 
-// Tabs: Bar (iphone): Home, Cards, Payments, Activity and More in one glass capsule; the current tab sits on Fill/Navigation/
-// Selected with the filled glyph weight (bold stroke here).
+// Tabs: Bar (iphone): Home, Cards, Payments, Activity and More in one glass capsule; the current tab sits on the flat
+// Fill/Secondary/Default pill with the filled glyph weight (bold stroke here).
 export const TABS = [
   { id: 'home', label: 'Home', icon: 'home', href: '#/home' },
   { id: 'cards', label: 'Cards', icon: 'credit-card', href: '#/cards' },
@@ -57,14 +64,14 @@ export function TabBar({ current }) {
   return (
     <nav className="ios-tabbar" aria-label="Tabs">
       {/* The pill is one SelectionIndicator that slides to the current tab (Feedback/Indicator). */}
-      <ul className="ios-tabbar-capsule motion-feedback-indicator" style={{ '--ios-tab-index': Math.max(0, TABS.findIndex((t) => t.id === current)) }}>
+      <ul className="ios-tabbar-capsule effect-elevation-floating motion-feedback-indicator" style={{ '--ios-tab-index': Math.max(0, TABS.findIndex((t) => t.id === current)) }}>
         <li className="ios-tab-indicator" data-motion-part="indicator" aria-hidden="true" />
         {TABS.map((t) => (
           <li key={t.id}>
-            <a href={t.href} className={cx('ios-tab', 'motion-feedback-press', t.id === current && 'is-current')} data-motion-part="item" aria-current={t.id === current ? 'page' : undefined}>
+            <FocusLink href={t.href} className={cx('ios-tab', 'motion-feedback-press', t.id === current && 'is-current')} data-motion-part="item" aria-current={t.id === current ? 'page' : undefined}>
               <Icon name={t.icon} size={22} bold={t.id === current} />
-              <span className="ios-tab-label">{t.label}</span>
-            </a>
+              <span className="ios-tab-label text-caption-strong-xsmall">{t.label}</span>
+            </FocusLink>
           </li>
         ))}
       </ul>
@@ -111,7 +118,7 @@ export function Alert({ isOpen, title, children, cancel, action, onCancel, onAct
   const vertical = orientation === 'vertical';
   return (
     <ModalOverlay isOpen={isOpen} isDismissable={false} className={cx('srn-modal-overlay', 'ios-alert-overlay', 'motion-enter-scrim', 'motion-exit-scrim')}>
-      <AriaModal className={cx('ios-alert', 'motion-enter-pop', 'motion-exit-pop')}>
+      <AriaModal className={cx('ios-alert', 'effect-elevation-floating', 'motion-enter-pop', 'motion-exit-pop')}>
         <AriaDialog role="alertdialog" className="ios-alert-dialog">
           <div className="ios-alert-content">
             <Heading slot="title" className="text-subtitle-small">{title}</Heading>
@@ -185,20 +192,20 @@ export function More({ onLogout }) {
   return (
     <div className="ios-more">
       <h1 className="text-subtitle-medium srn-page-title ios-more-title">More</h1>
-      <a href="#/settings" className="ios-row motion-feedback-hover">
+      <FocusLink href="#/settings" className="ios-row motion-feedback-hover">
         <span className="ios-row-text"><span className="text-body-large">Dawid</span><span className="text-body-medium lh-secondary">Firefly LLC · Admin</span></span>
         <Icon name="chevron-right" size={20} />
-      </a>
+      </FocusLink>
       {MORE.map(([group, rows]) => (
         <section key={group} className="ios-more-group" aria-labelledby={`more-${group}`}>
           <h2 id={`more-${group}`} className="text-body-medium lh-secondary ios-more-group-title">{group}</h2>
           <ul className="ios-more-list">
             {rows.map(([label, href, meta]) => (
               <li key={label}>
-                <a href={href} className="ios-row motion-feedback-hover">
+                <FocusLink href={href} className="ios-row motion-feedback-hover">
                   <span className="text-body-large">{label}</span>
                   <span className="ios-row-trailing">{meta && <span className="text-body-medium lh-secondary">{meta}</span>}<Icon name="chevron-right" size={20} /></span>
-                </a>
+                </FocusLink>
               </li>
             ))}
           </ul>

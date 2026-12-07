@@ -258,7 +258,7 @@
   align-items: center;
   gap: var(--gap-10);
   padding: var(--gap-10) var(--gap-10) var(--gap-10) var(--gap-16);
-  border-radius: var(--radius-control-full);
+  border-radius: var(--radius-container-m); /* Toast: Corner radius/Container/M with or without a description, as the library */
   background: var(--color-surface-contrast);
   color: var(--color-text-staticwhite-default);
   outline: none;
@@ -312,7 +312,7 @@
 /* ---------- Avatar, Keyboard ---------- */
 .srn-avatar { display: block; object-fit: cover; border-radius: var(--radius-control-full); background: var(--color-surface-sunken); box-shadow: inset 0 0 0 var(--stroke-default) var(--color-stroke-subtle); }
 .srn-avatar--s { width: var(--size-32); height: var(--size-32); }
-.srn-keyboard { font-family: inherit; color: var(--color-text-secondary); white-space: nowrap; }
+.srn-keyboard { color: var(--color-text-secondary); white-space: nowrap; }
 
 /* ---------- PageHeader ---------- */
 .srn-page-header { display: flex; align-items: center; gap: var(--gap-12); min-height: var(--size-56); padding: var(--gap-8) var(--gap-16); }
@@ -453,8 +453,9 @@
   opacity: 0;
   transition: opacity var(--motion-duration-exit-s) var(--motion-easing-exit);
 }
-.srn-nav-item:is([data-hovered], .is-hovered, [data-focus-visible], .effect-focus-inset-neutral) .srn-rail-tip { opacity: 1; transition: opacity var(--motion-duration-enter-s) var(--motion-easing-enter) var(--motion-duration-page); }
-.srn-nav-item.effect-focus-inset-neutral .srn-rail-tip { transition-delay: 0s; }
+/* Hover waits Duration/Page before the tip shows; keyboard focus shows it at once. */
+.srn-nav-item:is([data-hovered], .is-hovered):not(.effect-focus-inset-neutral) .srn-rail-tip { opacity: 1; transition: opacity var(--motion-duration-enter-s) var(--motion-easing-enter) var(--motion-duration-page); }
+.srn-nav-item:is([data-focus-visible], .effect-focus-inset-neutral) .srn-rail-tip { opacity: 1; transition: opacity var(--motion-duration-enter-s) var(--motion-easing-enter); }
 .srn-sidebar-bottom { display: flex; align-items: center; gap: var(--gap-4); }
 .srn-sidebar.is-rail .srn-sidebar-top { justify-content: center; }
 .srn-sidebar.is-rail .srn-sidebar-bottom { justify-content: center; }
@@ -492,7 +493,8 @@
 .srn-search-results { overflow: visible; }
 
 /* ---------- Banner (variant subtle, horizontal): the tone's subtle fill, its On text and icon colour; Corner radius/Container/Alert ---------- */
-.srn-banner { display: flex; gap: var(--gap-12); align-items: flex-start; padding: var(--gap-12) var(--gap-16); border-radius: var(--radius-container-alert); }
+/* Banner isSquare=off: Corner radius/Container/M, as the library component (Container/Alert is the iPhone Alert only). */
+.srn-banner { display: flex; gap: var(--gap-12); align-items: flex-start; padding: var(--gap-12) var(--gap-16); border-radius: var(--radius-container-m); }
 .srn-banner-icon { display: inline-flex; flex: none; padding-block-start: var(--gap-2); }
 .srn-banner-text { display: flex; flex-direction: column; gap: var(--gap-2); min-width: var(--size-0); }
 .srn-banner-title, .srn-banner-desc { margin: var(--gap-0); }
@@ -679,7 +681,16 @@ a.srn-button { text-decoration: none; }
 .srn-alert .srn-banner-text { flex: 1 1 0; }
 .srn-alert-action { flex: none; }
 .srn-combobox-button { display: inline-flex; padding: var(--gap-0); border: none; background: transparent; color: var(--color-icon-secondary); cursor: pointer; }
-.srn-tag-filter { display: inline-flex; align-items: center; gap: var(--gap-4); padding-inline: var(--gap-12) var(--gap-4); min-height: var(--size-32); border-radius: var(--radius-control-full); background: var(--color-fill-tertiary-hover); }
+/* FilterBar and Tag: Filter (size l 32 high on touch, m 24 for desktop tables): field and operator in Text/Alpha/Default, the
+   value in Text/OnTertiary/Default, Gap/4 apart; Clear all at the trailing edge, then the live result count. */
+.srn-filterbar { display: flex; align-items: center; gap: var(--gap-12); flex-wrap: wrap; }
+.srn-filterbar-group { flex: 1 1 auto; min-width: var(--size-0); }
+.srn-filterbar-list { display: flex; flex-wrap: wrap; gap: var(--gap-8); }
+.srn-tag-filter { display: inline-flex; align-items: center; gap: var(--gap-4); padding-inline: var(--gap-12) var(--gap-4); min-height: var(--size-32); border-radius: var(--radius-control-full); background: var(--color-fill-tertiary-hover); color: var(--color-text-ontertiary-default); outline: none; cursor: default; }
+.srn-filterbar--m .srn-tag-filter { min-height: var(--size-24); padding-inline: var(--gap-8) var(--gap-2); }
+.srn-tag-filter-field { color: var(--color-text-alpha-default); }
+.srn-tag-filter-value { color: var(--color-text-ontertiary-default); }
+.srn-filterbar-count { flex-basis: 100%; }
 .srn-meter-fill--neutral { background: var(--color-fill-inverse-default); }
 .srn-avatar--l { width: var(--size-64); height: var(--size-64); }
 .srn-swatches { display: flex; gap: var(--gap-8); }
@@ -712,7 +723,7 @@ a.srn-button { text-decoration: none; }
   .srn-page-header--inline.is-toggles-centred .srn-page-toggles { justify-content: center; }
 }
 @media (max-width: 767px) {
-  .srn-page-title.is-hidden-phone { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .srn-page-title.is-hidden-phone { position: absolute; width: var(--stroke-default); height: var(--stroke-default); overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 }
 .srn-table-col--select, .srn-table-cell--select { width: var(--size-44); padding-inline: var(--gap-12) var(--gap-0); }
 .srn-checkbox--quiet { gap: var(--gap-0); }
@@ -738,11 +749,11 @@ a.srn-button { text-decoration: none; }
 .srn-dl--columns .srn-dl-value { text-align: start; }
 .srn-switch--leading { flex-direction: row-reverse; justify-content: flex-end; align-items: flex-start; gap: var(--gap-12); }
 .srn-switch--leading .srn-switch-track { margin-block-start: var(--gap-2); }
-.srn-toast:has(.srn-toast-desc) { border-radius: var(--radius-container-m); padding: var(--gap-10) var(--gap-16); }
+.srn-toast:has(.srn-toast-desc) { padding: var(--gap-10) var(--gap-16); }
 @media (max-width: 767px) { .srn-dl--columns .srn-dl-item { grid-template-columns: var(--size-80) minmax(0, 1fr); } }
 input[type="search"]::-webkit-search-cancel-button { appearance: none; }
 
-@media (max-width: 599px) { .srn-toast-region { top: var(--gap-16); } }
+@media (max-width: 767px) { .srn-toast-region { top: var(--gap-16); } }
 
 /* Dialog footer (Figma Dialog): the actions hug their labels at the trailing edge, at 390 too; a Dialog: Confirmation keeps
    its equal buttons side by side (.srn-button-row). */
