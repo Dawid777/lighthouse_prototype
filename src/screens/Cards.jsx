@@ -12,6 +12,7 @@ import { useStore } from '../data.js';
 import { useWide } from '../hooks.js';
 import { CARD_DESIGNS } from '../seed.js';
 import { fmt, signed } from '../format.js';
+import { FilterBar } from '../serenity/FilterBar.jsx';
 import { IOS, stepUp } from '../platform.js';
 
 // Cards (Figma 25:7122), frame by frame:
@@ -66,7 +67,7 @@ function exportCsv(cards) {
   toast(`${cards.length} ${cards.length === 1 ? 'card' : 'cards'} exported`, 'success', { description: 'lighthouse-cards.csv' });
 }
 
-// 1.0 Default · 1.0.b Card cancelled
+// 1.0 Default · 1.0.b Card cancelled · 1.0.f Filtered: Suspended (cards-suspended)
 function CardList({ preset = {} }) {
   const { state } = useStore();
   const [load, setLoad] = useState(preset.list || 'ready');
@@ -74,7 +75,7 @@ function CardList({ preset = {} }) {
   const [view, setView] = useState('manage');
   const [searching, setSearching] = useState(false);
   const [query, setQuery] = useState('');
-  const [status, setStatus] = useState('all');
+  const [status, setStatus] = useState(preset.status || 'all');
   const [selected, setSelected] = useState(new Set());
   const listed = load === 'empty' ? [] : state.cards.filter((c) => c.listed !== false);
   const cards = listed.filter((c) => (status === 'all' || c.status === status) && (!query.trim() || `${c.name} ${c.holder} ${c.last4}`.toLowerCase().includes(query.trim().toLowerCase())));
@@ -136,6 +137,13 @@ function CardList({ preset = {} }) {
               <Input placeholder="Search by card, cardholder or last 4 digits" className="srn-input text-body-large" />
             </Group>
           </SearchField>
+        </div>
+      )}
+      {/* FilterBar (SR-189): "Status is Suspended" with Clear all and the result count, only while a status filter applies. */}
+      {status !== 'all' && view === 'manage' && load !== 'error' && (
+        <div className="lh-section">
+          <FilterBar filters={[{ id: 'status', field: 'Status', operator: 'is', value: status }]} onRemove={() => setStatus('all')} onClearAll={() => setStatus('all')}
+            count={`${cards.length} ${cards.length === 1 ? 'result' : 'results'}`} />
         </div>
       )}
       <div className="lh-section">
