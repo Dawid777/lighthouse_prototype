@@ -9,7 +9,11 @@ import { SearchField, Input, Group } from 'react-aria-components';
 import { Icon } from '../icons.jsx';
 import { useStore } from '../data.js';
 import { IOS, stepUp } from '../platform.js';
-import { usePreset, useWide } from '../hooks.js';
+import { usePreset, useWide, useMedia } from '../hooks.js';
+import { TableBar } from '../serenity/TableBar.jsx';
+
+// Saved views of the web list (Tables B2 bottom bar): every transaction, money in, money out.
+const DIRECTIONS = [{ id: 'all', label: 'All' }, { id: 'in', label: 'Money in' }, { id: 'out', label: 'Money out' }];
 import { GridList, GridListItem } from '../serenity/GridList.jsx';
 import { fmt, signed } from '../format.js';
 import { FilterBar } from '../serenity/FilterBar.jsx';
@@ -42,15 +46,18 @@ function TransactionList({ open, preset = {} }) {
   const { state } = useStore();
   const [load, setLoad] = useState(preset.state || 'ready');
   const [type, setType] = useState(preset.type || 'All types');
-  const list = type === 'All types' ? state.transactions : state.transactions.filter((t) => t.type === type);
+  const [dir, setDir] = useState('all');
+  const byType = type === 'All types' ? state.transactions : state.transactions.filter((t) => t.type === type);
+  const list = dir === 'all' ? byType : byType.filter((t) => (dir === 'in' ? t.amount > 0 : t.amount < 0));
   const card = type === 'Card payment';
   const inSum = list.filter((t) => t.amount > 0).reduce((s, t) => s + t.amount, 0);
   const outSum = list.filter((t) => t.amount < 0).reduce((s, t) => s - t.amount, 0);
   const pending = list.filter((t) => t.amount < 0 && t.status === 'Pending').reduce((s, t) => s - t.amount, 0);
-  const wide = useWide();
+  const roomy = useMedia('(min-width: 768px)') && !IOS;
+  const desktop = useWide();
   // Figma Transactions 1.0.e and iOS 1.3.a Bank transfer pending (decision 1A, Dec 2, 2026): the transfer in progress sits on
   // top until the money is added, and opens its status (Add money 2.3); it is not counted in the sums or the balance.
-  const bank = (state.bankPending || preset.bankPending) && !card ? BANK_PENDING : null;
+  const bank = (state.bankPending || preset.bankPending) && !card && dir !== 'out' ? BANK_PENDING : null;
   const shown = bank ? [bank, ...list] : list;
   const openRow = (k) => (k === BANK_PENDING.id ? open({ kind: 'add-money', step: 'status', preset: { method: 'bank', stage: 'waiting' } }) : go(`#/transactions/${k}`));
   const rows = shown.map((t) => ({ id: t.id, Merchant: t.name, Type: card ? (t.card || '—') : t.type, Date: t.date, Amount: `${signed(t.amount)} USDC`, Status: <Tone tone={statusTone[t.status] || 'neutral'}>{t.status}</Tone> }));
@@ -93,8 +100,9 @@ function TransactionList({ open, preset = {} }) {
             ? <><Stat value={`−${fmt(outSum - pending)}`}>Spent, USDC</Stat><Stat value={`−${fmt(pending)}`}>Pending, USDC</Stat></>
             : <><Stat value={`+${fmt(inSum)}`}>Money in, USDC</Stat><Stat value={`−${fmt(outSum)}`}>Money out, USDC</Stat></>}
         </div>
-        {wide
-          ? <Table label="Transactions" columns={[{ label: 'Merchant', strong: true }, { label: card ? 'Card' : 'Type', id: 'Type' }, { label: 'Date' }, { label: 'Amount', align: 'end' }, { label: 'Status' }]} rows={rows} onAction={openRow} />
+        {/* Tables B2: a table from 768 (Status after the merchant, SR-205; below 1024 without the Type column), a list by day on a phone. */}
+        {roomy
+          ? <Table label="Transactions" columns={[{ label: 'Merchant', strong: true }, { label: 'Status' }, (card || desktop) && { label: card ? 'Card' : 'Type', id: 'Type' }, { label: 'Date' }, { label: 'Amount', align: 'end' }].filter(Boolean)} rows={rows} onAction={openRow} />
           : days.map((day) => (
             <GridList key={day} id={`day-${day.replace(/\W+/g, '-')}`} header={day} onAction={openRow} className="lh-grouped">
               {shown.filter((t) => dayOf(t) === day).map((t) => <GridListItem key={t.id} id={t.id} description={t.id === BANK_PENDING.id ? BANK_PENDING.sub : describe(t, card)} value={`${signed(t.amount)} USDC`}>{t.name}</GridListItem>)}
@@ -102,6 +110,7 @@ function TransactionList({ open, preset = {} }) {
           ))}
       </div>
       )}
+      {!IOS && <div className="lh-section lh-table-bar"><TableBar views={DIRECTIONS} value={dir} onChange={setDir} showPages={load === 'ready'} /></div>}
     </>
   );
 }

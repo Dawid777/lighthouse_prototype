@@ -44,11 +44,11 @@ export function Table({ label, columns, rows, onAction, selectionMode, selectedK
 }
 
 // Serenity Pagination (pageSize off): Previous, "Page [n] of N", Next, at the trailing edge under a Table.
-export function Pagination({ page = 1, pages = 1, onChange }) {
+export function Pagination({ page = 1, pages = 1, onChange, compact }) {
   return (
     <nav className="srn-pagination text-body-medium" aria-label="Pagination">
       <AriaButton aria-label="Previous page" isDisabled={page <= 1} onPress={() => onChange && onChange(page - 1)} className={({ isFocusVisible }) => cx('srn-button-icon', 'srn-button-icon--ghost-secondary', 'srn-size-xs', 'motion-feedback-press', isFocusVisible && 'effect-focus-neutral')}><Icon name="chevron-left" size={16} /></AriaButton>
-      <span className="srn-pagination-page">Page <span className="srn-pagination-current num" aria-current="page">{page}</span> of {pages}</span>
+      <span className="srn-pagination-page">{compact ? <span className="lh-visually-hidden">Page </span> : 'Page '}<span className="srn-pagination-current num" aria-current="page">{page}</span> of {pages}</span>
       <AriaButton aria-label="Next page" isDisabled={page >= pages} onPress={() => onChange && onChange(page + 1)} className={({ isFocusVisible }) => cx('srn-button-icon', 'srn-button-icon--ghost-secondary', 'srn-size-xs', 'motion-feedback-press', isFocusVisible && 'effect-focus-neutral')}><Icon name="chevron-right" size={16} /></AriaButton>
     </nav>
   );

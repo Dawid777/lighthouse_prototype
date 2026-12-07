@@ -18,7 +18,12 @@
 }
 .lh-app.is-rail .lh-sidebar { width: var(--size-64); }
 .lh-main { flex: 1 1 0; min-width: var(--size-0); padding: var(--gap-8) var(--gap-8) var(--gap-8) var(--gap-0); outline: none; }
-.lh-pane { min-height: calc(100dvh - var(--gap-8) * 2); background: var(--color-surface-default); border-radius: var(--radius-container-m); }
+.lh-pane { min-height: calc(100dvh - var(--gap-8) * 2); background: var(--color-surface-default); border-radius: var(--radius-container-m); display: flex; flex-direction: column; }
+.lh-pane > .lh-page { flex: 1 1 auto; }
+/* A table page ends with its bottom bar Gap/16 above the bottom edge, at the bottom of the viewport when the content is
+   shorter (SR-203). */
+.lh-page:has(> .lh-table-bar) { padding-bottom: var(--gap-16); }
+.lh-table-bar { margin-top: auto; }
 .lh-page { display: flex; flex-direction: column; gap: var(--gap-40); padding: var(--gap-8) var(--gap-16) var(--gap-128); }
 .lh-drawer { height: 100%; outline: none; }
 
@@ -175,10 +180,10 @@
 .lh-payment-card.is-light { color: var(--color-text-staticblack-default); box-shadow: inset 0 0 0 var(--stroke-default) rgb(255 255 255 / 0.6); }
 .lh-payment-card-top, .lh-payment-card-bottom { display: flex; align-items: center; justify-content: space-between; gap: var(--gap-8); }
 .lh-payment-card-owner { display: inline-flex; align-items: center; gap: var(--gap-6); }
-/* The type is a Badge subtle, size s: staticColor=white on the dark designs, tone neutral on the light ones (as the Figma
-   component). The edge strokes and the artwork stay the card's own image. */
+/* The type is a Badge subtle, size s: staticColor=white on the dark designs, staticColor=black on the light ones (as the
+   Figma component). The edge strokes and the artwork stay the card's own image. */
 .lh-payment-card-type { padding: 0 var(--gap-4); border-radius: var(--radius-control-s); background: var(--color-fill-staticwhite-secondary-default); color: var(--color-text-staticwhite-default); line-height: var(--size-16); }
-.lh-payment-card.is-light .lh-payment-card-type { background: var(--color-fill-neutral-subtle); color: var(--color-text-onneutral); }
+.lh-payment-card.is-light .lh-payment-card-type { background: var(--color-fill-staticblack-secondary-default); color: var(--color-text-staticblack-default); }
 .lh-payment-card-number { font-size: var(--type-size-20); line-height: var(--size-24); letter-spacing: 0.04em; white-space: pre; }
 .lh-payment-card-expiry { color: var(--color-text-staticwhite-subtle); }
 .lh-payment-card.is-light .lh-payment-card-expiry { color: var(--color-text-staticblack-subtle); }
@@ -296,7 +301,4 @@
   .lh-console .srn-page-header--inline .srn-page-bar { flex-wrap: wrap; row-gap: var(--gap-8); }
   .lh-console .srn-page-header--inline .srn-page-toggles { order: 3; flex: 1 1 100%; justify-content: flex-start; }
 }
-@media (min-width: 1024px) {
-  .lh-console .srn-table :is(.srn-table-col, .srn-table-cell) { white-space: nowrap; }
-  .lh-console .srn-table :is(.srn-table-col, .srn-table-cell):not(:last-child) { width: 1%; }
-}
+/* Console tables fit their columns by SR-207, as every Table (components.css). */
