@@ -15,9 +15,11 @@ export function PageControl({ count, current }) {
   );
 }
 
-// Serenity MediaFrame, media on: the brand photo (the template's glassRibbon photo, a placeholder until the Lighthouse brand
-// image arrives), Corner radius/Container/L, ratio 4:5 beside the form and 16:9 under it.
-export function MediaFrame({ src = '/brand-glass-ribbon.jpg', ratio = '4:5', className }) {
+// Serenity MediaFrame, media on: the Lighthouse brand image (30.6 in Figma, a lighthouse whose tower is a rolled banknote),
+// Corner radius/Container/L, ratio 4:5 beside the form and 16:9 under it; 16:9 has its own landscape crop so the lantern stays in.
+const BRAND_SRC = { '4:5': '/brand-coin-banknote-lighthouse.jpg', '16:9': '/brand-coin-banknote-lighthouse-wide.jpg' };
+export function MediaFrame({ src, ratio = '4:5', className }) {
+  src = src || BRAND_SRC[ratio] || BRAND_SRC['4:5'];
   return (
     <div className={cx('srn-media-frame', `srn-media-frame--${ratio.replace(':', '-')}`, className)}>
       <img src={src} alt="" className="srn-media-img" />
