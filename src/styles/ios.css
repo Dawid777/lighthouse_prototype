@@ -131,7 +131,7 @@ html.is-framed #root::-webkit-scrollbar { display: none; width: 0; height: 0; }
 html[data-platform="ios"] .srn-modal-overlay:not(.ios-alert-overlay) { align-items: flex-end; padding: var(--gap-6); }
 html[data-platform="ios"] .srn-modal {
   max-width: none; max-height: calc(100dvh - var(--ios-status) - var(--gap-6));
-  border-radius: var(--radius-container-sheet-top);
+  border-radius: var(--radius-container-sheet-top) var(--radius-container-sheet-top) var(--radius-container-sheet-bottom) var(--radius-container-sheet-bottom);
   background: var(--color-surface-floating);
 }
 html[data-platform="ios"] .srn-modal::before { content: ''; display: block; width: var(--size-60); height: var(--size-4); margin: var(--gap-6) auto var(--gap-0); border-radius: var(--radius-control-full); background: var(--color-icon-tertiary); }
