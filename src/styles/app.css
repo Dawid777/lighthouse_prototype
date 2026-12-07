@@ -302,3 +302,32 @@
   .lh-console .srn-page-header--inline .srn-page-toggles { order: 3; flex: 1 1 100%; justify-content: flex-start; }
 }
 /* Console tables fit their columns by SR-207, as every Table (components.css). */
+
+/* ---------- Home on the iPhone (Figma iOS 1.0 Home, variant K) ---------- */
+.lh-home-ios { display: flex; flex-direction: column; gap: var(--gap-40); padding-block-end: var(--gap-24); }
+.lh-home-ios--error { flex: 1 0 auto; justify-content: center; min-height: 60dvh; }
+.lh-home-actions { display: flex; flex-wrap: wrap; gap: var(--gap-8); padding-inline: var(--gap-12); }
+.lh-home-actions .srn-button-label { display: inline-flex; align-items: center; gap: var(--gap-8); }
+.lh-home-accounts { display: flex; flex-direction: column; gap: var(--gap-8); }
+.lh-home-accounts .srn-gridlist-header { padding-block: var(--gap-0); }
+.lh-account-carousel { display: flex; align-items: stretch; gap: var(--gap-12); overflow-x: auto; padding-inline: var(--gap-12); scroll-snap-type: x mandatory; scroll-padding-inline: var(--gap-12); scrollbar-width: none; }
+.lh-account-carousel::-webkit-scrollbar { display: none; }
+.lh-account-tile { flex: none; width: var(--size-160); display: flex; flex-direction: column; gap: var(--gap-16); padding: var(--gap-16); border: none; border-radius: var(--radius-container-l); background: var(--color-surface-sunken); color: var(--color-text-primary); text-align: start; font: inherit; scroll-snap-align: start; cursor: pointer; outline: none; }
+.lh-account-tile--new { align-items: center; justify-content: center; gap: var(--gap-12); background: transparent; border: var(--stroke-default) dashed var(--color-stroke-default); text-align: center; }
+.lh-account-head { display: flex; align-items: center; justify-content: space-between; gap: var(--gap-8); }
+.lh-account-plate { display: inline-flex; align-items: center; justify-content: center; width: var(--size-40); height: var(--size-40); border-radius: var(--radius-control-full); background: var(--color-surface-default); color: var(--color-icon-primary); }
+.lh-account-plate--sunken { background: var(--color-surface-sunken); }
+.lh-account-name, .lh-account-new-text { display: flex; flex-direction: column; gap: var(--gap-4); }
+.lh-account-amount { display: flex; flex-direction: column; gap: var(--gap-8); }
+.lh-account-caption { color: var(--color-text-secondary); }
+.lh-account-meter { display: block; }
+.srn-avatar--m { width: var(--size-40); height: var(--size-40); }
+.srn-avatar--icon { display: inline-flex; align-items: center; justify-content: center; box-shadow: none; color: var(--color-icon-secondary); }
+.srn-gridlist-leading { display: inline-flex; flex: none; }
+.srn-skeleton { display: block; height: var(--component-height-control-xs); border-radius: var(--radius-control-s); background-color: var(--color-fill-foreground); }
+.srn-skeleton--avatar { width: var(--size-40); height: var(--size-40); }
+.lh-skeletons { display: flex; flex-direction: column; gap: var(--gap-12); }
+.lh-skeleton-rows { display: flex; flex-direction: column; }
+.lh-skeleton-row { display: flex; align-items: center; gap: var(--gap-12); padding: var(--gap-12); }
+.lh-skeleton-text { flex: 1 1 0; display: flex; flex-direction: column; gap: var(--gap-8); }
+.lh-contents { display: contents; }

@@ -1,6 +1,11 @@
-import React from 'react';
+import React, { useState } from 'react';
+import { Button as AriaButton, Meter as AriaMeter } from 'react-aria-components';
 import { Button, Link } from '../serenity/Button.jsx';
-import { Stat, EmptyState, PageHeader } from '../serenity/Content.jsx';
+import { Stat, EmptyState, PageHeader, Avatar, Badge } from '../serenity/Content.jsx';
+import { toast } from '../serenity/Overlays.jsx';
+import { Icon } from '../icons.jsx';
+import { IOS } from '../platform.js';
+import { cx } from '../serenity/Button.jsx';
 import { Chart, LinePlot, DonutPlot } from '../serenity/Chart.jsx';
 import { GridList, GridListItem } from '../serenity/GridList.jsx';
 import { useStore, total } from '../data.js';
@@ -17,6 +22,7 @@ export function Home({ open, preset: initial }) {
   const { month } = state;
   const openRow = (key) => open({ kind: 'detail', key: String(key) });
   if (preset.simple) return <HomeSimple open={open} op={op} month={month} />;
+  if (IOS) return <HomeIos open={open} openRow={openRow} preset={preset} />;
 
   return (
     <>
@@ -147,5 +153,148 @@ function HomeSimple({ open, op, month }) {
         </div>
       </div>
     </>
+  );
+}
+
+// Home on the iPhone (Figma iOS 1.0 Home, variant K of the Dec 7, 2026 exploration, after Wise): the total balance (Stat l),
+// Send, Add money and Move as pills with icons, the Accounts carousel of AccountTiles and the last Transactions with an
+// Avatar (content=icon) each. States (1.0.a–c): load = loading (Skeletons with Loop/Shimmer), empty (a new account with
+// no money and no transactions yet) and error (EmptyState m with Try again).
+const TX_ICON = (tx) => tx.amount > 0 ? 'arrow-down-left' : tx.category === 'Meals' ? 'store' : tx.type === 'Card payment' ? 'shopping-bag' : 'send';
+const ACCOUNT_ICON = { operating: 'wallet', reserve: 'vault' };
+
+function HomeIos({ open, openRow, preset }) {
+  const { state } = useStore();
+  const [load, setLoad] = useState(preset.load || 'ready');
+  const loading = load === 'loading';
+  const empty = load === 'empty';
+  const t = empty ? 0 : total(state);
+
+  if (load === 'error') {
+    return (
+      <>
+        <PageHeader>Home</PageHeader>
+        <div className="lh-home-ios lh-home-ios--error">
+          <EmptyState size="m" headingLevel={2} icon="cloud-off" title="We couldn’t load your accounts" description="Check your connection and try again."
+            action={<Button size="m" variant="outlined" tone="secondary" onPress={() => setLoad('ready')}>Try again</Button>} />
+        </div>
+      </>
+    );
+  }
+
+  return (
+    <>
+      <PageHeader>Home</PageHeader>
+      <div className="lh-home-ios" aria-busy={loading || undefined}>
+        <div className="lh-section">
+          {loading
+            ? <div className="lh-skeletons motion-loop-shimmer" aria-hidden="true"><Skeleton w={240} /><Skeleton w={160} /><Skeleton w={120} /></div>
+            : <Stat size="l" id="total-balance" value={fmt(t)} description="Operating and Reserve">Total balance, USDC</Stat>}
+          {loading && <span className="lh-visually-hidden" role="status">Loading</span>}
+        </div>
+
+        <div className="lh-home-actions">
+          <Button size="s" leading={<Icon name="send" size={16} />} onPress={() => open({ kind: 'send' })}>Send</Button>
+          <Button size="s" variant="outlined" tone="secondary" leading={<Icon name="plus" size={16} />} onPress={() => open({ kind: 'add-money' })}>Add money</Button>
+          <Button size="s" variant="outlined" tone="secondary" leading={<Icon name="switch-horizontal" size={16} />} href="#/move-money">Move</Button>
+        </div>
+
+        <section className="lh-home-accounts" aria-labelledby="accounts-title">
+          <h2 id="accounts-title" className="srn-gridlist-header text-label-strong-small">Accounts</h2>
+          <div className="lh-account-carousel">
+            {state.accounts.map((a) => loading
+              ? <AccountTile key={a.id} loading />
+              : <AccountTile key={a.id} icon={ACCOUNT_ICON[a.id] || 'wallet'} name={a.name} number={`••${a.last4}`}
+                  amount={fmt(empty ? 0 : a.balance)} share={empty ? null : Math.round((a.balance / t) * 100)}
+                  caption={empty ? 'No money yet' : `${Math.round((a.balance / t) * 100)}% of total`} onPress={() => openRow(`acc:${a.id}`)} />)}
+            <AccountTile isNew onPress={() => toast('Opening a new account is not in the prototype')} />
+          </div>
+        </section>
+
+        <div className="lh-list-block">
+          {loading ? (
+            <div className="srn-gridlist-wrap">
+              <h2 className="srn-gridlist-header text-label-strong-small">Transactions</h2>
+              <div className="lh-skeleton-rows motion-loop-shimmer" aria-hidden="true">
+                {[[120, 152], [96, 120], [136, 168]].map(([a, b], i) => (
+                  <div key={i} className="lh-skeleton-row"><Skeleton square /><span className="lh-skeleton-text"><Skeleton w={a} /><Skeleton w={b} /></span><Skeleton w={56} /></div>
+                ))}
+              </div>
+            </div>
+          ) : empty ? (
+            <div className="srn-gridlist-wrap">
+              <h2 className="srn-gridlist-header text-label-strong-small">Transactions</h2>
+              <EmptyState icon="receipt" title="No transactions yet" description="Add money to make your first payment."
+                action={<Button size="s" variant="outlined" tone="secondary" onPress={() => open({ kind: 'add-money' })}>Add money</Button>} />
+            </div>
+          ) : (
+            <>
+              <GridList id="tx" header="Transactions" onAction={(k) => openRow(`tx:${k}`)}>
+                {state.transactions.slice(0, 3).map((tx) => (
+                  <GridListItem key={tx.id} id={tx.id} leading={<Avatar icon={TX_ICON(tx)} size="m" />} description={tx.sub} value={signed(tx.amount)} isNew={tx.isNew}>{tx.short || tx.name}</GridListItem>
+                ))}
+              </GridList>
+              <div className="lh-list-more"><Link href="#/transactions">All transactions</Link></div>
+            </>
+          )}
+        </div>
+      </div>
+    </>
+  );
+}
+
+// Serenity Skeleton: a Fill/Foreground bar, Component height/Control/XS high, Corner radius/Control/S; square = the
+// placeholder of a 40 px Avatar. The shimmer comes from motion-loop-shimmer on the group.
+function Skeleton({ w = 96, square = false }) {
+  return <span className={cx('srn-skeleton', square && 'srn-skeleton--avatar')} data-motion-part="skeleton" style={square ? undefined : { width: w }} />;
+}
+
+// AccountTile (local to Lighthouse, Figma 🔗 Components 833:8234): one account in the Home carousel. type=account: the icon
+// plate, the currency Badge, name and last 4 digits, the balance, a Meter of its share of the total and a caption;
+// type=new: the dashed tile that opens a new account; type=loading: Skeletons in their place. A press opens the account.
+function AccountTile({ icon, name, number, amount, share, caption, isNew, loading, onPress }) {
+  if (loading) {
+    return (
+      <div className="lh-account-tile" aria-hidden="true">
+        <span className="lh-contents motion-loop-shimmer" style={{ '--motion-shimmer-surface': 'var(--color-surface-sunken)' }}>
+          <span className="lh-account-head"><span className="lh-account-plate" /></span>
+          <span className="lh-account-name"><Skeleton w={80} /><Skeleton w={48} /></span>
+          <span className="lh-account-amount"><Skeleton w={104} /><Skeleton w={72} /></span>
+        </span>
+      </div>
+    );
+  }
+  if (isNew) {
+    return (
+      <AriaButton onPress={onPress} className={({ isFocusVisible }) => cx('lh-account-tile', 'lh-account-tile--new', 'motion-feedback-press', isFocusVisible && 'effect-focus-neutral')}>
+        <span className="lh-account-plate lh-account-plate--sunken" aria-hidden="true"><Icon name="plus" size={24} /></span>
+        <span className="lh-account-new-text">
+          <span className="text-body-strong-medium">New account</span>
+          <span className="text-caption-medium lh-account-caption">For tax, payroll or a project</span>
+        </span>
+      </AriaButton>
+    );
+  }
+  return (
+    <AriaButton onPress={onPress}
+      className={({ isFocusVisible }) => cx('lh-account-tile', 'motion-feedback-press', isFocusVisible && 'effect-focus-neutral')}>
+      <span className="lh-account-head" aria-hidden="true">
+        <span className="lh-account-plate"><Icon name={icon} size={24} /></span>
+        <Badge size="s">USDC</Badge>
+      </span>
+      <span className="lh-account-name">
+        <span className="text-body-strong-medium">{name}</span>
+        <span className="text-caption-medium lh-account-caption">{number}</span>
+      </span>
+      <span className="lh-account-amount">
+        <span className="text-number-strong-medium num">{amount}</span>
+        {share != null && (
+          <AriaMeter value={share} aria-label={`${name} share of total`} className="lh-account-meter">
+            {({ percentage }) => <span className="srn-progress-track"><span className="srn-meter-fill srn-meter-fill--neutral" style={{ width: `${percentage}%` }} /></span>}
+          </AriaMeter>
+        )}
+        <span className="text-caption-medium lh-account-caption">{caption}</span>
+      </span>
+    </AriaButton>
   );
 }

@@ -40,6 +40,10 @@ const IOS_EXTRA = {
   'face-id-check': { route: 'face-id', bio: 'checking' },
   'face-id-on': { route: 'face-id', bio: 'done' },
   more: { route: 'more' },
+  // Home 1.0.a–c (Dec 7, 2026): loading, a new account with nothing in it yet, couldn’t load.
+  'home-loading': { route: 'home', preset: { load: 'loading' } },
+  'home-empty': { route: 'home', preset: { load: 'empty' } },
+  'home-error': { route: 'home', preset: { load: 'error' } },
   'transfer-face-id': { route: 'transactions', overlay: { kind: 'transfer', step: 'review' }, bio: 'checking' },
   // Cards on the iPhone (2.1.j–2.1.x): Face ID before the details, hidden while recording, 3-D Secure, Apple Wallet.
   'card-details-face-id': { route: 'cards', step: 'c4', bio: 'checking' },

@@ -17,12 +17,14 @@ export function GridList({ id, header, label, children, onAction, className }) {
   );
 }
 
-// Serenity GridListItem, size l (44 high on touch): label, description, the value before the chevron (iconTrailing).
+// Serenity GridListItem, size l (44 high on touch): the leading slot (leading=on: an Avatar), label, description, the value
+// before the chevron (iconTrailing).
 // A row inserted by the person enters with Enter/Item.
-export function GridListItem({ id, children, description, value, isNew, ...props }) {
+export function GridListItem({ id, children, description, value, leading, isNew, ...props }) {
   return (
     <AriaGridListItem id={id} textValue={typeof children === 'string' ? children : undefined} {...props}
       className={({ isFocusVisible }) => cx('srn-gridlist-item', 'motion-feedback-hover', isNew && 'motion-enter-item', isFocusVisible && 'effect-focus-inset-neutral')}>
+      {leading && <span className="srn-gridlist-leading">{leading}</span>}
       <span className="srn-gridlist-text">
         <span className="srn-gridlist-label text-body-large">{children}</span>
         {description && <span className="srn-gridlist-desc text-body-medium">{description}</span>}
