@@ -9,7 +9,10 @@ import { Header, Table, Tone, SegmentedControl, TabNav, TabPanelOf, Switch, Paym
 import { GridList, GridListItem } from '../serenity/GridList.jsx';
 import { Icon } from '../icons.jsx';
 import { useStore } from '../data.js';
-import { useWide } from '../hooks.js';
+import { useWide, useMedia } from '../hooks.js';
+import { TableBar } from '../serenity/TableBar.jsx';
+
+const CARD_VIEWS = [{ id: 'all', label: 'All cards' }, { id: 'Physical', label: 'Physical' }, { id: 'Virtual', label: 'Virtual' }];
 import { CARD_DESIGNS } from '../seed.js';
 import { fmt, signed } from '../format.js';
 import { FilterBar } from '../serenity/FilterBar.jsx';
@@ -71,14 +74,16 @@ function exportCsv(cards) {
 function CardList({ preset = {} }) {
   const { state } = useStore();
   const [load, setLoad] = useState(preset.list || 'ready');
-  const wide = useWide();
+  // Tables B2: the table from 768, the list grouped by cardholder on a phone (SR-082).
+  const wide = useMedia('(min-width: 768px)') && !IOS;
+  const [saved, setSaved] = useState('all');
   const [view, setView] = useState('manage');
   const [searching, setSearching] = useState(false);
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState(preset.status || 'all');
   const [selected, setSelected] = useState(new Set());
   const listed = load === 'empty' ? [] : state.cards.filter((c) => c.listed !== false);
-  const cards = listed.filter((c) => (status === 'all' || c.status === status) && (!query.trim() || `${c.name} ${c.holder} ${c.last4}`.toLowerCase().includes(query.trim().toLowerCase())));
+  const cards = listed.filter((c) => (saved === 'all' || c.type === saved) && (status === 'all' || c.status === status) && (!query.trim() || `${c.name} ${c.holder} ${c.last4}`.toLowerCase().includes(query.trim().toLowerCase())));
   const chosen = selected === 'all' ? cards : cards.filter((c) => selected.has(c.id));
   const toExport = chosen.length ? chosen : cards;
   const [approving, setApproving] = useState(!!preset.approve);
@@ -157,10 +162,9 @@ function CardList({ preset = {} }) {
             ? (
               <>
                 <Table label="Cards" selectionMode="multiple" selectedKeys={selected} onSelectionChange={setSelected}
-                  columns={[{ label: 'Card' }, { label: 'Cardholder' }, { label: 'Type' }, { id: 'Spent', label: 'Spent this month' }, { label: 'Status' }]}
+                  columns={[{ label: 'Card' }, { label: 'Status' }, { label: 'Cardholder' }, { label: 'Type' }, { id: 'Spent', label: 'Spent this month', align: 'end' }]}
                   rows={cards.map((c) => ({ id: c.id, Card: c.name, Cardholder: c.holder, Type: `${c.type} ••${c.last4}`, Spent: `${fmt(c.spent)} USDC`, Status: <Tone tone={statusTone[c.status] || 'neutral'}>{c.status}</Tone> }))}
                   onAction={(k) => go(`#/cards/${k}`)} empty={empty} />
-                <div className="lh-table-foot"><Pagination page={1} pages={1} /></div>
               </>
             )
             : groups.length
@@ -171,6 +175,8 @@ function CardList({ preset = {} }) {
               ))
               : empty}
       </div>
+      {/* The bottom bar of the list (Tables B2, SR-203): saved views, Add view, Pagination; not on the iPhone (iOS 1.1). */}
+      {!IOS && view === 'manage' && load === 'ready' && <div className="lh-section lh-table-bar"><TableBar views={CARD_VIEWS} value={saved} onChange={setSaved} /></div>}
     </>
   );
 }

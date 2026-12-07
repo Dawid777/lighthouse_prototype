@@ -11,6 +11,10 @@ import { useStore } from '../data.js';
 import { GridList, GridListItem } from '../serenity/GridList.jsx';
 import { fmt } from '../format.js';
 import { IOS } from '../platform.js';
+import { useMedia } from '../hooks.js';
+import { TableBar } from '../serenity/TableBar.jsx';
+
+const LIST_VIEWS = [{ id: 'all', label: 'All' }, { id: 'unpaid', label: 'Unpaid' }, { id: 'paid', label: 'Paid' }, { id: 'drafts', label: 'Drafts' }];
 
 // Invoices (Figma 55:12505): 1.0 the list (All · Unpaid · Paid · Drafts) and its empty states, 1.1 New invoice (customer,
 // items, preview, sent, errors), 1.2 invoice details (unpaid, paid, overdue, draft, cancelled; More menu, payment link,
@@ -60,12 +64,13 @@ function InvoiceList() {
   const outstanding = state.invoices.filter((i) => i.status === 'unpaid' || i.status === 'overdue').reduce((s, i) => s + totalOf(i), 0);
   const overdue = state.invoices.filter((i) => i.status === 'overdue').reduce((s, i) => s + totalOf(i), 0);
   const rows = list.map((i) => ({ id: i.id, Customer: i.customer, Invoice: i.status === 'draft' ? 'Draft' : i.id, Due: i.due, Amount: `${fmt(totalOf(i))} USDC`, Status: <Tone tone={st(i).tone}>{st(i).label}</Tone> }));
+  const roomy = useMedia('(min-width: 768px)');
   const empty = view === 'drafts'
     ? <EmptyState title="No drafts" description="Invoices you start but don’t send are saved here automatically." />
     : <EmptyState title="No invoices yet" description="Create one in under a minute. Customers pay by card, bank transfer or USDC." action={<Button size="s" variant="outlined" tone="secondary" href="#/invoices/new">New invoice</Button>} />;
   return (
     <>
-      <Header inline togglesCentred title="Invoices" actions={IOS ? <>{subNav}<ButtonIcon size="s" isSquare={false} aria-label="New invoice" onPress={() => go('#/invoices/new')}><Icon name="plus" size={16} /></ButtonIcon></> : subNav} toggles={<SegmentedControl label="View" items={[{ id: 'all', label: 'All' }, { id: 'unpaid', label: 'Unpaid' }, { id: 'paid', label: 'Paid' }, { id: 'drafts', label: 'Drafts' }]} value={view} onChange={setView} />} />
+      <Header inline togglesCentred title="Invoices" actions={IOS ? <>{subNav}<ButtonIcon size="s" isSquare={false} aria-label="New invoice" onPress={() => go('#/invoices/new')}><Icon name="plus" size={16} /></ButtonIcon></> : subNav} toggles={IOS ? <SegmentedControl label="View" items={LIST_VIEWS} value={view} onChange={setView} /> : undefined} />
       {/* On the iPhone the create action is the + in the toolbar (iOS 2.4.a, SR-077); the web keeps the button. */}
       {!IOS && <div className="lh-actions"><Button size="l" href="#/invoices/new">New invoice</Button></div>}
       <div className="lh-section lh-stack">
@@ -75,8 +80,8 @@ function InvoiceList() {
             <Meter label="Overdue" value={outstanding ? (overdue / outstanding) * 100 : 0} valueLabel={`${fmt(overdue)} of ${fmt(outstanding)} USDC`} tone="neutral" />
           </div>
         )}
-        {IOS
-          // On the iPhone the table becomes a GridList grouped by status (iOS 2.4.a, SR-082).
+        {IOS || !roomy
+          // On a phone the table becomes a GridList grouped by status (iOS 2.4.a, web 390, SR-082).
           ? (list.length ? [['overdue', 'Overdue'], ['unpaid', 'Unpaid'], ['paid', 'Paid'], ['draft', 'Drafts']].map(([k, head]) => {
               const g = list.filter((i) => i.status === k); if (!g.length) return null;
               return (
@@ -85,8 +90,10 @@ function InvoiceList() {
                 </GridList>
               );
             }) : empty)
-          : <Table label="Invoices" columns={[{ label: 'Customer', strong: true }, { label: 'Invoice' }, { label: 'Due' }, { label: 'Amount', align: 'end' }, { label: 'Status' }]} rows={rows} onAction={(k) => go(`#/invoices/${k}`)} empty={empty} />}
+          : <Table label="Invoices" columns={[{ label: 'Customer', strong: true }, { label: 'Status' }, { label: 'Invoice' }, { label: 'Due' }, { label: 'Amount', align: 'end' }]} rows={rows} onAction={(k) => go(`#/invoices/${k}`)} empty={empty} />}
       </div>
+      {/* Web: the views and Pagination in the bottom bar (Tables B2, SR-203); none while there are no invoices at all. */}
+      {!IOS && state.invoices.length > 0 && <div className="lh-section lh-table-bar"><TableBar views={LIST_VIEWS} value={view} onChange={setView} showPages={list.length > 0} /></div>}
     </>
   );
 }

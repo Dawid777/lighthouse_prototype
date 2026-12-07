@@ -603,6 +603,11 @@ a.srn-button { text-decoration: none; }
 .srn-table-wrap { overflow-x: auto; margin-inline: calc(var(--gap-8) * -1); }
 .srn-table { width: 100%; border-collapse: collapse; }
 .srn-table-col { padding: var(--gap-6) var(--gap-8); text-align: start; color: var(--color-text-secondary); white-space: nowrap; border-bottom: var(--stroke-default) solid var(--color-stroke-subtle); }
+/* SR-207: a column is as wide as its content; no column grows into spare width, which stays empty after the last data
+   column while the header, the rows and their dividers keep the full width (an empty trailing cell drawn by CSS only,
+   so it adds no column for assistive technology). */
+.srn-table :is(.srn-table-col, .srn-table-cell) { width: 1%; white-space: nowrap; }
+.srn-table-head > tr::after, .srn-table-row::after { content: ''; display: table-cell; border-bottom: var(--stroke-default) solid var(--color-stroke-subtle); }
 .srn-table-col.is-end, .srn-table-cell.is-end { text-align: end; }
 .srn-table-row { outline: none; }
 .srn-table-row.is-action { cursor: pointer; }
@@ -772,3 +777,12 @@ input[type="search"]::-webkit-search-cancel-button { appearance: none; }
 /* TextField disabled (Figma Settings Email): the sunken fill, the text stays readable. */
 .srn-field-group[data-disabled] { background: var(--color-surface-sunken); cursor: default; }
 .srn-field-group[data-disabled] .srn-input { color: var(--color-text-primary); cursor: default; }
+
+/* Table page bottom bar (Tables B2, SR-203): saved views and Add view at the start, Pagination at the end; at 390 the views
+   Menu button and Pagination under it, aligned to the end. */
+.srn-table-bar { display: flex; align-items: center; justify-content: space-between; gap: var(--gap-8); padding-block: var(--gap-8); }
+.srn-table-bar-views { display: flex; align-items: center; gap: var(--gap-8); }
+.srn-table-bar.is-narrow { flex-direction: column; align-items: stretch; }
+.srn-table-bar.is-narrow > .srn-button { align-self: flex-start; }
+.lh-table-bar > .srn-table-bar { flex: 1 1 auto; width: 100%; }
+.srn-table-bar.is-narrow > .srn-pagination { align-self: flex-end; }

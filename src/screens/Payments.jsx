@@ -3,13 +3,15 @@ import { FileTrigger, MenuTrigger } from 'react-aria-components';
 import { Button, ButtonIcon } from '../serenity/Button.jsx';
 import { toast, Popover, Menu, MenuItem } from '../serenity/Overlays.jsx';
 import { Icon } from '../icons.jsx';
-import { useWide, usePreset } from '../hooks.js';
+import { useWide, usePreset, useMedia } from '../hooks.js';
+import { TableBar } from '../serenity/TableBar.jsx';
 import { Stat, EmptyState } from '../serenity/Content.jsx';
 import { Meter } from '../serenity/Status.jsx';
 import { Chart, BarPlot } from '../serenity/Chart.jsx';
 import { GridList, GridListItem } from '../serenity/GridList.jsx';
 import { Header, Table, Tone, SegmentedControl, H2 } from '../serenity/Data.jsx';
 import { useStore } from '../data.js';
+import { IOS } from '../platform.js';
 import { moneyMovement } from '../seed.js';
 import { fmt, signed, compactK } from '../format.js';
 
@@ -31,7 +33,7 @@ const GROUPS = [
 export function Payments({ preset: initial }) {
   const preset = usePreset('payments', initial);
   const { state } = useStore();
-  const wide = useWide();
+  const wide = useMedia('(min-width: 768px)') && !IOS;
   const [view, setView] = useState(preset.view || 'inbox');
   const [load, setLoad] = useState(preset.state || 'ready');
   const all = load === 'empty' ? [] : state.bills;
@@ -64,8 +66,9 @@ export function Payments({ preset: initial }) {
       : null;
   return (
     <>
+      {/* Web: the views sit in the bottom bar (Tables B2, SR-203); iPhone keeps them under the title. */}
       <Header inline togglesCentred title="Payments" actions={tools}
-        toggles={<SegmentedControl label="View" items={VIEWS} value={view} onChange={setView} />} />
+        toggles={IOS ? <SegmentedControl label="View" items={VIEWS} value={view} onChange={setView} /> : undefined} />
       <div className="lh-actions lh-actions--start">
         <Button size="m" onPress={() => go('#/transactions/send')}>Send money</Button>
         <FileTrigger onSelect={(f) => f && f[0] && toast(`${f[0].name} added to the Inbox`, 'success')}><Button size="m" variant="outlined" tone="secondary">Upload bill</Button></FileTrigger>
@@ -79,7 +82,7 @@ export function Payments({ preset: initial }) {
               <Stat value={fmt(soon.reduce((s, b) => s + b.amount, 0))} description={`${soon.length} bills, by Sep 5, 2026`}>Due this week, USDC</Stat>
             </div>
             {wide
-              ? <Table label={`Bills: ${VIEWS.find((v) => v.id === view).label}`} columns={[{ label: 'Vendor', strong: true }, { label: 'Invoice' }, { id: 'Due', label: view === 'paid' ? 'Paid on' : 'Due' }, { label: 'Amount', align: 'end' }, { label: 'Status' }]} rows={rows}
+              ? <Table label={`Bills: ${VIEWS.find((v) => v.id === view).label}`} columns={[{ label: 'Vendor', strong: true }, { label: 'Status' }, { label: 'Invoice' }, { id: 'Due', label: view === 'paid' ? 'Paid on' : 'Due' }, { label: 'Amount', align: 'end' }]} rows={rows}
                   onAction={openBill} empty={<EmptyState title={viewEmpty} description="Bills you upload or forward to bills@firefly.lighthouse.co land here." />} />
               : bills.length
                 ? GROUPS.map(([name, test, desc]) => {
@@ -94,6 +97,7 @@ export function Payments({ preset: initial }) {
           </>
         )}
       </div>
+      {!IOS && <div className="lh-section lh-table-bar"><TableBar views={VIEWS} value={view} onChange={setView} showPages={!nothing} /></div>}
     </>
   );
 }
