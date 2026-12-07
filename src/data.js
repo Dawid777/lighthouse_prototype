@@ -4,8 +4,8 @@ import * as seed from './seed.js';
 
 export const initialState = {
   accounts: [
-    { id: 'operating', name: 'Operating', balance: 345730.65, available: 11446.45, inFlight: 1284.2 },
-    { id: 'reserve', name: 'Reserve', balance: 1441630.65 },
+    { id: 'operating', name: 'Operating', last4: '4417', balance: 345730.65, available: 11446.45, inFlight: 1284.2 },
+    { id: 'reserve', name: 'Reserve', last4: '9021', balance: 1441630.65 },
   ],
   transactions: seed.transactions,
   cards: seed.cards,

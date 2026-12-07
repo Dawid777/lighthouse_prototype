@@ -36,7 +36,7 @@ export const cardTransactions = [
 // The transactions page list; the first three are the Home rows (t1–t3).
 export const transactions = [
   { id: 't1', name: 'Deli 77', sub: 'Card payment, today', type: 'Card payment', card: '••4928', amount: -63.53, method: 'Ops card ••6034', category: 'Meals', date: '12:41pm Aug 27, 2026', status: 'Completed', account: 'Operating ••4417', ref: 'TXN-4R8K2PLA' },
-  { id: 't2', name: 'Payment from Firefly', sub: 'Deposit, yesterday', type: 'Deposit', amount: 1200, method: 'Bank deposit', category: 'Income', date: '9:02am Aug 27, 2026', status: 'Completed', account: 'Operating ••4417', ref: 'TXN-7DPW1QXE' },
+  { id: 't2', name: 'Payment from Firefly', short: 'Firefly', sub: 'Deposit, yesterday', type: 'Deposit', amount: 1200, method: 'Bank deposit', category: 'Income', date: '9:02am Aug 27, 2026', status: 'Completed', account: 'Operating ••4417', ref: 'TXN-7DPW1QXE' },
   { id: 't3', name: 'Office Stop Co.', sub: 'Card payment, Oct 3, 2026', type: 'Card payment', card: '••1147', amount: -287.89, method: "Jane's card ••1147", category: 'Office supplies', date: '4:18pm Aug 26, 2026', status: 'Pending', account: 'Operating ••4417', ref: 'TXN-9MQ2H5DK', needsReceipt: true },
   { id: 't4', name: 'Cashback, August', sub: 'Reward', type: 'Reward', amount: 6.81, method: 'Lighthouse rewards', category: 'Income', date: '11:07am Aug 26, 2026', status: 'Pending', account: 'Operating ••4417', ref: 'TXN-2CB8AUGR' },
   { id: 't5', name: 'Withdrawal to DBS ••4417', sub: 'Withdrawal', type: 'Withdrawal', amount: -500, method: 'Bank withdrawal', category: 'Transfer', date: '7:55pm Aug 25, 2026', status: 'Failed', account: 'Operating ••4417', ref: 'TXN-5WD0FAIL' },

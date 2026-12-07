@@ -67,7 +67,9 @@ export function DescriptionList({ items, columns }) {
 }
 
 // Serenity Avatar: the person's photo, never initials (SR-291).
-export function Avatar({ src, size = 's', alt = '' }) {
+export function Avatar({ src, icon, size = 's', alt = '' }) {
+  // content=icon (SR-291, never initials): the icon alone on the Surface/Sunken plate, for an organisation without a photo.
+  if (icon) return <span className={cx('srn-avatar', 'srn-avatar--icon', `srn-avatar--${size}`)} aria-hidden="true"><Icon name={icon} size={24} /></span>;
   return <img className={cx('srn-avatar', `srn-avatar--${size}`)} src={src} alt={alt} />;
 }
 
