@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Form, MenuTrigger, SearchField, Input, Group } from 'react-aria-components';
-import { Button, ButtonIcon, Link, cx } from '../serenity/Button.jsx';
+import { Button, ButtonGroup, ButtonIcon, Link, cx } from '../serenity/Button.jsx';
 import { TextField, NumberField, Select } from '../serenity/Fields.jsx';
 import { Dialog, Modal, Popover, Menu, MenuItem, MenuSection, toast } from '../serenity/Overlays.jsx';
 import { DescriptionList, EmptyState, Stat } from '../serenity/Content.jsx';
@@ -19,7 +19,7 @@ import { FilterBar } from '../serenity/FilterBar.jsx';
 import { IOS, stepUp } from '../platform.js';
 
 // Cards (Figma 25:7122), frame by frame:
-// 1.0 list (Manage · Subscriptions; Table with select boxes and Pagination from 1024, a list below; one cardholder, so no Cardholder column and no groups, decision 1B, Dec 8, 2026),
+// 1.0 list (the saved views next to the title, no Subscriptions: comments #48 and #49, Dec 8, 2026; Table with select boxes and Pagination from 1024, a list below; one cardholder, so no Cardholder column and no groups, decision 1B, Dec 8, 2026),
 // 1.0.b Card cancelled (the row gone, Toast), 1.1 card (Overview) and its states, 1.2 Edit card, 1.3 New card, 1.4 Card
 // ready, 1.5 Transactions, 1.6 Spend controls. iOS adds Add to Apple Wallet and the 3-D Secure approval (2.1.t–2.1.w).
 // Routes: #/cards, #/cards/new, #/cards/<id>, #/cards/<id>/edit, #/cards/<id>/transactions, #/cards/<id>/ready.
@@ -76,7 +76,6 @@ function CardList({ preset = {} }) {
   // Tables B2: the table from 768, the list on a phone (SR-082).
   const wide = useMedia('(min-width: 768px)') && !IOS;
   const [saved, setSaved] = useState('all');
-  const [view, setView] = useState('manage');
   const [searching, setSearching] = useState(false);
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState(preset.status || 'all');
@@ -121,9 +120,7 @@ function CardList({ preset = {} }) {
   return (
     <>
       <Header inline title="Cards" actions={actions}
-        toggles={<SegmentedControl label="View" items={[{ id: 'manage', label: 'Manage' }, { id: 'subs', label: 'Subscriptions' }]} value={view} onChange={setView} />} />
-      {/* Saved views under the header (designer's choice of Dec 8, 2026, a departure from SR-203 sent to Adam as a request), as in Transactions, Payments and Invoices. */}
-      {!IOS && view === 'manage' && load === 'ready' && <div className="lh-section lh-views-row"><TableBar part="views" views={CARD_VIEWS} value={saved} onChange={setSaved} /></div>}
+        toggles={!IOS && load === 'ready' ? <TableBar part="views" views={CARD_VIEWS} value={saved} onChange={setSaved} /> : undefined} />
       {IOS && state.approval && (
         <div className="lh-section">
           <Banner tone="info" title={`${state.approval.merchant} is waiting for your approval`} action={<Link onPress={() => setApproving(true)}>Review</Link>}>{`${fmt(state.approval.amount)} USDC on AWS billing ••0330, ${clock(state.approval.left || 252)} left`}</Banner>
@@ -141,7 +138,7 @@ function CardList({ preset = {} }) {
         </div>
       )}
       {/* FilterBar (SR-189): "Status is Suspended" with Clear all and the result count, only while a status filter applies. */}
-      {status !== 'all' && view === 'manage' && load !== 'error' && (
+      {status !== 'all' && load !== 'error' && (
         <div className="lh-section">
           <FilterBar filters={[{ id: 'status', field: 'Status', operator: 'is', value: status }]} onRemove={() => setStatus('all')} onClearAll={() => setStatus('all')}
             count={`${cards.length} ${cards.length === 1 ? 'result' : 'results'}`} />
@@ -150,10 +147,8 @@ function CardList({ preset = {} }) {
       <div className="lh-section">
         {load === 'error'
           ? <EmptyState size="m" headingLevel={2} icon="cloud-off" title="We couldn’t load cards" description="Check your connection and try again." action={<Button size="s" variant="outlined" tone="secondary" onPress={() => setLoad('ready')}>Try again</Button>} />
-          : load === 'empty' && view === 'manage'
+          : load === 'empty'
           ? <EmptyState size="l" headingLevel={2} icon="credit-card" title="No cards yet" description="Add your first card to see it here." action={<Button size="s" variant="outlined" tone="secondary" onPress={() => go('#/cards/new')}>Add card</Button>} />
-          : view === 'subs'
-          ? <EmptyState size="m" headingLevel={2} icon="credit-card" title="No subscriptions yet" description="Recurring payments on your cards (AWS, Figma, Slack) will show up here, grouped by merchant." />
           : wide
             ? (
               <>
@@ -172,7 +167,7 @@ function CardList({ preset = {} }) {
               : empty}
       </div>
       {/* The bottom bar of the list keeps only Pagination; not on the iPhone (iOS 1.1). */}
-      {!IOS && view === 'manage' && load === 'ready' && <div className="lh-section lh-table-bar"><TableBar part="pages" views={CARD_VIEWS} value={saved} onChange={setSaved} /></div>}
+      {!IOS && load === 'ready' && <div className="lh-section lh-table-bar"><TableBar part="pages" views={CARD_VIEWS} value={saved} onChange={setSaved} /></div>}
     </>
   );
 }
@@ -204,12 +199,12 @@ function useConfirm(initial = null) {
   const ask = (run) => { if (IOS) { stepUp().then((ok) => ok && run()); } else setPending(() => run); };
   const dialog = (
     <Modal isOpen={!!pending} onOpenChange={(o) => !o && setPending(null)}>
-      <Dialog className="srn-dialog--confirm" title="Confirm it’s you" subtitle="Use your passkey to continue. It keeps your card safe if someone else has your laptop."
+      <Dialog title="Confirm it’s you" subtitle="Use your passkey to continue. It keeps your card safe if someone else has your laptop."
         footer={(
-          <div className="srn-button-row">
-            <Button slot="close" size="l" variant="outlined" tone="secondary">Cancel</Button>
-            <Button size="l" onPress={() => { const run = pending; setPending(null); setTimeout(run, 150); }}>Continue with passkey</Button>
-          </div>
+          <ButtonGroup>
+            <Button slot="close" size="m" variant="outlined" tone="secondary">Cancel</Button>
+            <Button size="m" onPress={() => { const run = pending; setPending(null); setTimeout(run, 150); }}>Continue with passkey</Button>
+          </ButtonGroup>
         )} />
     </Modal>
   );
@@ -270,28 +265,34 @@ function CardDetail({ id, tab, preset, open }) {
   );
   const meter = <Meter label="Spent this month" value={Math.min(100, (c.spent / c.limit) * 100)} valueLabel={`${fmt(c.spent)} of ${fmt(c.limit)} USDC`} tone="neutral" />;
 
+  const roomy = useMedia('(min-width: 768px)');
+  const freezeInstead = <Button size={roomy ? 'm' : 's'} variant="outlined" tone="secondary" onPress={() => { setDialog(null); if (!c.frozen) { dispatch({ type: 'toggle-freeze', id }); toast('Card frozen', 'success', { description: `${c.name} ••${c.last4}`, quiet: true }); } }}>Freeze instead</Button>;
   const dialogs = (
     <>
       {/* 1.1.b Report lost or stolen: irreversible, a replacement with a new number, subscriptions, disputes elsewhere */}
-      <Modal isOpen={dialog === 'report'} onOpenChange={(o) => !o && setDialog(null)}>
-        <Dialog className="srn-dialog--confirm" title={`Report ••${c.last4} lost or stolen?`} isDismissible
+      {/* SR-060: a centred Dialog with its buttons side by side (comments #50 and #51, Dec 8, 2026); below 768 Freeze instead sits under the text so the footer fits. */}
+      <Modal width={roomy ? 'm' : 's'} isOpen={dialog === 'report'} onOpenChange={(o) => !o && setDialog(null)}>
+        <Dialog title={`Report ••${c.last4} lost or stolen?`}
           subtitle={`We block this card for good and send a replacement with a new number. Subscriptions on ••${c.last4} will fail until you move them to the new card. To question a payment, use Report a problem in Transactions. Might you find the card? Freeze it instead.`}
           footer={(
-            <div className="srn-button-row">
-              <Button size="l" variant="outlined" tone="secondary" onPress={() => { setDialog(null); if (!c.frozen) { dispatch({ type: 'toggle-freeze', id }); toast('Card frozen', 'success', { description: `${c.name} ••${c.last4}`, quiet: true }); } }}>Freeze instead</Button>
-              <Button size="l" tone="danger" onPress={() => { setDialog(null); dispatch({ type: 'card-replace', id }); toast('Card blocked, replacement on its way', 'success', { description: `${c.name} ••7781`, quiet: true }); go(`#/cards/${id}r`); }}>Report and replace</Button>
-            </div>
-          )} />
+            <ButtonGroup>
+              <Button slot="close" size="m" variant="outlined" tone="secondary">Cancel</Button>
+              {roomy && freezeInstead}
+              <Button size="m" tone="danger" onPress={() => { setDialog(null); dispatch({ type: 'card-replace', id }); toast('Card blocked, replacement on its way', 'success', { description: `${c.name} ••7781`, quiet: true }); go(`#/cards/${id}r`); }}>Report and replace</Button>
+            </ButtonGroup>
+          )}>
+          {!roomy && <div>{freezeInstead}</div>}
+        </Dialog>
       </Modal>
       {/* 1.1.e Freeze card: where it stops working, and what may still go through */}
       <Modal isOpen={dialog === 'freeze'} onOpenChange={(o) => !o && setDialog(null)}>
-        <Dialog className="srn-dialog--confirm" title={`Freeze ••${c.last4}?`}
+        <Dialog title={`Freeze ••${c.last4}?`}
           subtitle={`New card payments are declined everywhere: online, in shops, at ATMs and in Apple Pay. Subscriptions on this card will fail.${c.reserved ? ` A ${fmt(c.reserved.amount)} USDC payment already approved may still complete.` : ''} You can unfreeze it any time.`}
           footer={(
-            <div className="srn-button-row">
-              <Button slot="close" size="l" variant="outlined" tone="secondary">Cancel</Button>
-              <Button size="l" onPress={() => { setDialog(null); dispatch({ type: 'toggle-freeze', id }); toast('Card frozen', 'success', { description: `${c.name} ••${c.last4}`, quiet: true }); }}>Freeze card</Button>
-            </div>
+            <ButtonGroup>
+              <Button slot="close" size="m" variant="outlined" tone="secondary">Cancel</Button>
+              <Button size="m" onPress={() => { setDialog(null); dispatch({ type: 'toggle-freeze', id }); toast('Card frozen', 'success', { description: `${c.name} ••${c.last4}`, quiet: true }); }}>Freeze card</Button>
+            </ButtonGroup>
           )} />
       </Modal>
       {/* 1.1.g Card details shown · 1.1.h hidden after 5 minutes; no copy (the partner frame); on iOS hidden while recording */}

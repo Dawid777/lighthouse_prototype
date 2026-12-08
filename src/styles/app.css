@@ -211,11 +211,12 @@
 @media (max-width: 1023px) {
   .lh-card-detail { grid-template-columns: minmax(0, 1fr); gap: var(--gap-32); }
   .lh-card-cancel { justify-content: center; }
-  .lh-form--centred { max-width: none; padding-block-start: var(--gap-24); }
-  .lh-card-visual { justify-content: flex-start; }
+  .lh-form--centred { padding-block-start: var(--gap-24); }
 }
 @media (max-width: 767px) {
-  .lh-form--centred { padding-block-start: var(--gap-16); }
+  /* Below 768 the form takes the whole width; from 768 it stays the 480 column of the desktop (comments #52 to #55, Dec 8, 2026). */
+  .lh-form--centred { max-width: none; padding-block-start: var(--gap-16); }
+  .lh-card-visual { justify-content: flex-start; }
   .lh-card-detail-main .lh-payment-card, .lh-card-visual .lh-payment-card { max-width: none; }
 }
 .lh-invoice-paper { display: flex; flex-direction: column; gap: var(--gap-16); padding: var(--gap-24); border: var(--stroke-default) solid var(--color-stroke-subtle); border-radius: var(--radius-container-m); }
