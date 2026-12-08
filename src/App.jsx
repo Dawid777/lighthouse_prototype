@@ -140,6 +140,8 @@ export const SCREENS = {
   reminders: { route: 'invoices', step: 'reminders' },
   tasks: { route: 'tasks' },
   'task-request': { route: 'tasks', step: 'k1' },
+  'task-decline': { route: 'tasks', step: 'k1/decline' },
+  'tasks-completed': { route: 'tasks', preset: { view: 'done' } },
   'tasks-done': { route: 'tasks', seed: [{ type: 'tasks-clear' }] },
   settings: { route: 'settings' },
   'settings-preferences': { route: 'settings', step: 'preferences' },
@@ -346,7 +348,7 @@ export function App({ initial, initialTheme }) {
                 : route === 'money-movement' ? <MoneyMovement parts={rest} />
                 : route === 'move-money' ? <MoveMoney open={open} />
                 : route === 'invoices' ? <Invoices parts={rest} />
-                : route === 'tasks' ? <Tasks parts={rest} />
+                : route === 'tasks' ? <Tasks parts={rest} preset={preset && preset.route === 'tasks' ? preset.preset : undefined} />
                 : route === 'settings' ? <Settings parts={rest} theme={theme} onTheme={chooseTheme} />
                 : route === 'help' ? <Help parts={rest} preset={preset && preset.route === 'help' ? preset.preset || {} : {}} />
                 : <Placeholder title={ROUTES[route] || 'Not found'} />}

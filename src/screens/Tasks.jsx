@@ -1,60 +1,174 @@
 import React, { useState } from 'react';
-import { Form, MenuTrigger } from 'react-aria-components';
-import { Button, ButtonGroup, ButtonIcon } from '../serenity/Button.jsx';
+import { Form, MenuTrigger, Button as AriaButton } from 'react-aria-components';
+import { Button, ButtonGroup, ButtonIcon, cx } from '../serenity/Button.jsx';
 import { TextField, Select } from '../serenity/Fields.jsx';
-import { Dialog, Modal, toast, Popover, Menu, MenuItem } from '../serenity/Overlays.jsx';
+import { Dialog, Modal, Sheet, toast, Popover, Menu, MenuItem } from '../serenity/Overlays.jsx';
 import { Icon } from '../icons.jsx';
-import { Stat, DescriptionList, EmptyState, Avatar } from '../serenity/Content.jsx';
-import { Header, Table, Tone, SegmentedControl, Switch, H2, Item } from '../serenity/Data.jsx';
+import { Stat, DescriptionList, EmptyState, Avatar, Badge } from '../serenity/Content.jsx';
+import { Header, Tone, SegmentedControl, Switch, H2, Item } from '../serenity/Data.jsx';
 import { useStore } from '../data.js';
 import { fmt } from '../format.js';
+import { useWide, useMedia, usePreset } from '../hooks.js';
+import { IOS } from '../platform.js';
 
 const go = (h) => { location.hash = h; };
 
-// Tasks (Figma 63:5057): 1.0 Incomplete · Completed with approve and decline, 1.0.d all caught up, 1.1 payment request
-// (approve, decline with a reason). Routes: #/tasks, #/tasks/<id>.
-export function Tasks({ parts = [] }) {
-  if (parts[0]) return <TaskDetail id={parts[0]} />;
-  return <TaskList />;
+// Tasks (Figma 63:5057, rebuilt Dec 8, 2026 on the card board 885:13514): 1.0 Incomplete · Completed as TaskCards grouped by
+// status (a board of three columns from 1024, the groups one under another below it), 1.0.d all caught up, and 1.1 the task
+// in a Sheet from the end edge (position=end, Dialog inside) from 768; on a phone and on iOS the task opens as its own page.
+// Routes: #/tasks, #/tasks/<id>, #/tasks/<id>/decline.
+export function Tasks({ parts = [], preset }) {
+  const sheet = useMedia('(min-width: 768px)') && !IOS;
+  if (parts[0] && !sheet) return <TaskDetail id={parts[0]} declining={parts[1] === 'decline'} />;
+  return (
+    <>
+      <TaskList preset={preset} />
+      {sheet && <TaskSheet key={parts[0] || 'none'} id={parts[0]} declining={parts[1] === 'decline'} />}
+    </>
+  );
 }
 
-function TaskList() {
+const GROUPS = {
+  open: [['Needs approval', 'azure'], ['Needs review', 'amber'], ['Scheduled', 'neutral']],
+  done: [['Approved', 'green'], ['Declined', 'red'], ['Done', 'neutral']],
+};
+const doneGroup = (t) => (t.status === 'Approved' || t.status === 'Declined' ? t.status : 'Done');
+// Library portraits (SR-291), the same person everywhere: person4 Darrell, person5 Alice, person6 Landon, person7 Kristin.
+const PORTRAIT = { 'Darrell Steward': 'darrell', 'Alice Cooper': 'alice', 'Landon Shepherd': 'landon', 'Kristin Watson': 'kristin' };
+
+function TaskList({ preset }) {
   const { state } = useStore();
-  const [view, setView] = useState('open');
+  const p = usePreset('tasks', preset);
+  const [view, setView] = useState(p.view || 'open');
+  const wide = useWide();
   const open = view === 'open';
-  const rows = open
-    ? state.tasks.map((t) => ({ id: t.id, Task: t.title, Type: t.type, By: t.by, Amount: t.amount == null ? '—' : `${fmt(t.amount)} USDC`, Status: <Tone tone={t.tone}>{t.status}</Tone> }))
-    : state.completedTasks.map((t) => ({ id: t.id, Task: t.title, Type: t.result, By: t.date, Amount: t.amount == null ? '—' : `${fmt(t.amount)} USDC`, Status: <Tone tone={t.tone}>{t.status}</Tone> }));
+  const list = open ? state.tasks : state.completedTasks;
   const caption = open ? (state.tasks.length ? `${state.tasks.length} open` : 'No open tasks') : `${state.completedTasks.length} completed this month`;
   return (
     <>
       <Header inline title="Tasks" description={caption} toggles={<SegmentedControl label="View" items={[{ id: 'open', label: 'Incomplete' }, { id: 'done', label: 'Completed' }]} value={view} onChange={setView} />} />
       <div className="lh-section">
-        <Table label={open ? 'Open tasks' : 'Completed tasks'} rows={rows} onAction={open ? (k) => go(`#/tasks/${k}`) : undefined}
-          columns={[{ label: 'Task', strong: true }, { id: 'Type', label: open ? 'Type' : 'Result' }, { id: 'By', label: open ? 'Requested by' : 'Date' }, { label: 'Amount', align: 'end' }, { label: 'Status' }]}
-          empty={<EmptyState icon="check-circle" title="You’re all caught up" description="New approvals and reviews will show up here." />} />
+        {!list.length
+          ? <EmptyState icon="check-circle" title="You’re all caught up" description="New approvals and reviews will show up here." />
+          : (
+            <div className={cx('lh-task-board', wide && 'lh-task-board--columns')}>
+              {GROUPS[view].map(([label, tone]) => {
+                const items = list.filter((t) => (open ? t.status : doneGroup(t)) === label);
+                if (!items.length && !wide) return null;
+                const hid = `tg-${label.replace(/\s/g, '')}`;
+                return (
+                  <section key={label} className="lh-task-col" aria-labelledby={hid}>
+                    <h2 id={hid} className="lh-task-col-head"><Badge tone={tone}>{label}</Badge><span className="text-body-medium lh-secondary num">{items.length}</span></h2>
+                    <div className="lh-task-cards">
+                      {items.map((t) => <TaskCard key={t.id} t={t} done={!open} onPress={open ? () => go(`#/tasks/${t.id}`) : undefined} />)}
+                    </div>
+                  </section>
+                );
+              })}
+            </div>
+          )}
       </div>
     </>
   );
 }
 
-function TaskDetail({ id }) {
-  const { state, dispatch } = useStore();
-  const t = state.tasks.find((x) => x.id === id);
-  const [decline, setDecline] = useState(false);
-  const [reason, setReason] = useState('');
+// TaskCard (local to Lighthouse, Figma 🔗 Components 883:8954): the kind of task as an Entity on a round plate, the title and
+// its type, the amount (Subtitle/Medium), and a footer with who asked (Avatar xs, portrait) and a meta line; a deadline in
+// Text/Warning. On the board the card is Surface/Default in a Surface/Sunken column; below 1024 it is Surface/Sunken.
+function TaskCard({ t, done, onPress }) {
+  const person = !done && t.person;
+  const meta = done ? t.date : t.meta;
+  const body = (
+    <>
+      <span className="lh-task-icon" aria-hidden="true"><Icon name={t.icon || 'check-circle'} size={20} /></span>
+      <span className="lh-task-text">
+        <span className="text-body-strong-medium">{t.title}</span>
+        <span className="text-caption-medium lh-secondary">{done ? t.result : t.type}</span>
+      </span>
+      {t.amount != null && <span className="text-subtitle-medium num">{fmt(t.amount)} USDC</span>}
+      {(person || meta) && (
+        <span className="lh-task-foot">
+          {person && <span className="lh-task-person"><Avatar src={`/assets/portrait-${PORTRAIT[person]}.jpg`} size="xs" /><span className="text-caption-medium lh-secondary">{person}</span></span>}
+          {meta && <span className={cx('text-caption-medium num', t.warn ? 'lh-warning' : 'lh-secondary')}>{meta}</span>}
+        </span>
+      )}
+    </>
+  );
+  if (!onPress) return <div className="lh-task-card">{body}</div>;
+  return <AriaButton onPress={onPress} className={({ isFocusVisible }) => cx('lh-task-card', 'motion-feedback-press', isFocusVisible && 'effect-focus-neutral')}>{body}</AriaButton>;
+}
+
+// Shared by the Sheet and the phone page: what the task is, approve, decline with a reason.
+function useTaskActions(t) {
+  const { dispatch } = useStore();
   const [pending, setPending] = useState(false);
-  if (!t) return <div className="lh-section"><EmptyState size="m" headingLevel={1} icon="check-circle" title="This task is done" description="Someone approved or declined it." action={<Button size="s" variant="outlined" tone="secondary" href="#/tasks">Back to Tasks</Button>} /></div>;
-  const isPayment = t.request || /Payment|transfer|monthly/i.test(t.type);
-  // The Toasts of Figma 1.0.b Approved and 1.0.e Declined: what happened, the amount and the payee, and Undo.
-  const sub = t.amount != null ? `${fmt(t.amount)} USDC${t.request ? ' to Meridian' : ''}` : t.title;
+  const isPayment = t && (t.request || /Payment|transfer|monthly/i.test(t.type));
+  const sub = t ? (t.amount != null ? `${fmt(t.amount)} USDC${t.request ? ' to Meridian' : ''}` : t.title) : '';
   const noun = isPayment ? 'Payment' : 'Request';
-  const undo = { label: 'Undo', onPress: () => dispatch({ type: 'task-undo', id }) };
-  const approve = () => { setPending(true); setTimeout(() => { dispatch({ type: 'task-resolve', id, result: 'Approved by you', status: 'Approved', tone: 'green' }); toast(`${noun} approved`, 'success', { description: sub, action: undo }); go('#/tasks'); }, 600); };
-  const doDecline = (e) => { e.preventDefault(); dispatch({ type: 'task-resolve', id, result: reason.trim() ? `Declined: ${reason.trim()}` : 'Declined by you', status: 'Declined', tone: 'red' }); toast(`${noun} declined`, 'neutral', { description: sub, icon: 'notifications', action: undo }); go('#/tasks'); };
+  const undo = t && { label: 'Undo', onPress: () => dispatch({ type: 'task-undo', id: t.id }) };
+  const approve = () => { setPending(true); setTimeout(() => { dispatch({ type: 'task-resolve', id: t.id, result: 'Approved by you', status: 'Approved', tone: 'green' }); toast(`${noun} approved`, 'success', { description: sub, action: undo }); go('#/tasks'); }, 600); };
+  const decline = (reason) => { dispatch({ type: 'task-resolve', id: t.id, result: reason.trim() ? `Declined: ${reason.trim()}` : 'Declined by you', status: 'Declined', tone: 'red' }); toast(`${noun} declined`, 'neutral', { description: sub, icon: 'notifications', action: undo }); go('#/tasks'); };
+  const approveLabel = !t ? '' : t.status === 'Needs review' ? 'Mark as reviewed' : t.amount != null ? `Approve ${fmt(t.amount)} USDC` : 'Approve';
+  const requester = !t ? '' : t.request ? 'Kristin Watson' : t.by === '—' ? 'The requester' : t.by;
+  return { isPayment, pending, approve, decline, approveLabel, requester };
+}
+
+function TaskFacts({ t }) {
+  const { state } = useStore();
   return (
     <>
-      <Header inline title={isPayment ? 'Payment request' : t.type} crumbs={[{ label: 'Tasks', href: '#/tasks' }, { label: isPayment ? 'Payment request' : t.type }]} badges={<Tone tone={t.request ? 'amber' : t.tone}>{t.request ? 'Expires in 6 hours' : t.status}</Tone>}
+      {t.amount != null && <Stat value={fmt(t.amount)} description={`Requested by ${t.request ? 'Kristin Watson · Sep 2, 2026' : t.by}`}>Amount, USDC</Stat>}
+      <DescriptionList items={t.request
+        ? [['From', 'Operating account'], ['Balance', `${fmt(state.accounts[0].balance)} USDC`], ['To', 'Meridian Health Supplies'], ['Invoice', '#MH-2291']]
+        : [['Task', t.title], ['Type', t.type], ['Requested by', t.by], ['Status', t.status]]} />
+    </>
+  );
+}
+
+// Figma 1.1.a and 1.1.b at 1440 and 768: the board stays under the Scrim, the task slides in from the end edge. Decline turns
+// the same Sheet into "Decline this payment?" with the optional reason; Cancel goes back to the task.
+function TaskSheet({ id, declining }) {
+  const { state } = useStore();
+  const t = id && state.tasks.find((x) => x.id === id);
+  const [mode, setMode] = useState(declining ? 'decline' : 'task');
+  const [reason, setReason] = useState('');
+  const a = useTaskActions(t);
+  const close = () => go('#/tasks');
+  return (
+    <Sheet position="end" isOpen={!!t} onOpenChange={(o) => !o && close()}>
+      {t && (mode === 'task'
+        ? (
+          <Dialog isDismissible title={a.isPayment ? 'Payment request' : t.type}
+            footer={<ButtonGroup><Button variant="outlined" tone="secondary" size="m" onPress={() => setMode('decline')} isDisabled={a.pending}>Decline</Button><Button size="m" onPress={a.approve} isPending={a.pending} pendingLabel="Approving">{a.approveLabel}</Button></ButtonGroup>}>
+            <div><Tone tone={t.request ? 'amber' : t.tone}>{t.request ? 'Expires in 6 hours' : t.status}</Tone></div>
+            <TaskFacts t={t} />
+          </Dialog>
+        )
+        : (
+          <Form onSubmit={(e) => { e.preventDefault(); a.decline(reason); }} validationBehavior="aria" className="lh-sheet-form">
+            <Dialog isDismissible title={a.isPayment ? 'Decline this payment?' : 'Decline this request?'}
+              footer={<ButtonGroup><Button variant="outlined" tone="secondary" size="m" onPress={() => setMode('task')}>Cancel</Button><Button type="submit" size="m" tone="danger">Decline</Button></ButtonGroup>}>
+              <TaskFacts t={t} />
+              <TextField label="Reason" optional size="l" autoFocus placeholder="Duplicate invoice" value={reason} onChange={setReason} description={`${a.requester} will see this with the declined request.`} />
+            </Dialog>
+          </Form>
+        ))}
+    </Sheet>
+  );
+}
+
+// Phone (390) and iOS: the task as its own page, Approve and Decline one under the other; Decline asks for the reason in a
+// Modal (a bottom Sheet on iOS).
+function TaskDetail({ id, declining }) {
+  const { state } = useStore();
+  const t = state.tasks.find((x) => x.id === id);
+  const [decline, setDecline] = useState(!!declining);
+  const [reason, setReason] = useState('');
+  const a = useTaskActions(t);
+  if (!t) return <div className="lh-section"><EmptyState size="m" headingLevel={1} icon="check-circle" title="This task is done" description="Someone approved or declined it." action={<Button size="s" variant="outlined" tone="secondary" href="#/tasks">Back to Tasks</Button>} /></div>;
+  return (
+    <>
+      <Header inline title={a.isPayment ? 'Payment request' : t.type} crumbs={[{ label: 'Tasks', href: '#/tasks' }, { label: a.isPayment ? 'Payment request' : t.type }]} badges={<Tone tone={t.request ? 'amber' : t.tone}>{t.request ? 'Expires in 6 hours' : t.status}</Tone>}
         actions={(
           <MenuTrigger>
             <ButtonIcon size="s" isSquare={false} aria-label="More"><Icon name="more" size={16} /></ButtonIcon>
@@ -75,16 +189,16 @@ function TaskDetail({ id }) {
               : [['Task', t.title], ['Type', t.type], ['Requested by', t.by], ['Status', t.status]]} />
           </section>
           <div className="lh-stack lh-stack--tight lh-draft-actions">
-            <Button size="l" onPress={approve} isPending={pending} pendingLabel="Approving">{t.status === 'Needs review' ? 'Mark as reviewed' : t.amount != null ? `Approve ${fmt(t.amount)} USDC` : 'Approve'}</Button>
-            <Button size="l" variant="outlined" tone="secondary" onPress={() => setDecline(true)} isDisabled={pending}>Decline</Button>
+            <Button size="l" onPress={a.approve} isPending={a.pending} pendingLabel="Approving">{a.approveLabel}</Button>
+            <Button size="l" variant="outlined" tone="secondary" onPress={() => setDecline(true)} isDisabled={a.pending}>Decline</Button>
           </div>
         </div>
       </div>
       <Modal isOpen={decline} onOpenChange={setDecline}>
-        <Form onSubmit={doDecline} validationBehavior="aria">
-          <Dialog title={isPayment ? 'Decline this payment?' : 'Decline this request?'}
+        <Form onSubmit={(e) => { e.preventDefault(); a.decline(reason); }} validationBehavior="aria">
+          <Dialog title={a.isPayment ? 'Decline this payment?' : 'Decline this request?'}
             footer={<ButtonGroup><Button slot="close" variant="outlined" tone="secondary" size="m">Cancel</Button><Button type="submit" size="m" tone="danger">Decline</Button></ButtonGroup>}>
-            <TextField label="Reason" optional size="l" autoFocus placeholder="Duplicate invoice" value={reason} onChange={setReason} description={`${t.request ? 'Kristin Watson' : t.by === '—' ? 'The requester' : t.by} will see this with the declined request.`} />
+            <TextField label="Reason" optional size="l" autoFocus placeholder="Duplicate invoice" value={reason} onChange={setReason} description={`${a.requester} will see this with the declined request.`} />
           </Dialog>
         </Form>
       </Modal>
