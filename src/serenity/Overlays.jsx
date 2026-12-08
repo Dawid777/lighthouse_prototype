@@ -30,7 +30,7 @@ export function Dialog({ title, subtitle, isDismissible: dismissible = false, fo
     <AriaDialog {...props} className={cx('srn-dialog', className)}>
       <div className="srn-dialog-head">
         <div className="srn-dialog-titles">
-          <Heading slot="title" className="text-subtitle-small srn-dialog-title">{title}</Heading>
+          <Heading slot="title" className={cx(IOS ? 'text-label-strong-medium' : 'text-subtitle-small', 'srn-dialog-title')}>{title}</Heading>
           {subtitle && !IOS && <Text slot="description" className="text-body-medium srn-dialog-subtitle">{subtitle}</Text>}
         </div>
         {isDismissible && <ButtonIcon slot="close" size="s" isSquare={false} aria-label="Close"><Icon name="close" size={20} /></ButtonIcon>}
