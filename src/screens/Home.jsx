@@ -12,8 +12,7 @@ import { useStore, total } from '../data.js';
 import { usePreset } from '../hooks.js';
 import { fmt, signed, compactK, pct } from '../format.js';
 
-// Home (Figma 1.0.a Home): the Operating balance (Stat size l), Send and Add money, the Balance chart, the month's Stats,
-// Spending by category; on the right the GridLists of Transactions, Cards and Accounts, then Expenses and Recent recipients.
+// Home (Figma 1.0 Home: one column, Dec 8, 2026): see the comment above the return of Home.
 export function Home({ open, preset: initial }) {
   const preset = usePreset('home', initial);
   const { state } = useStore();
@@ -24,89 +23,95 @@ export function Home({ open, preset: initial }) {
   if (preset.simple) return <HomeSimple open={open} op={op} month={month} />;
   if (IOS) return <HomeIos open={open} openRow={openRow} preset={preset} />;
 
+  // Figma 1.0 Home: one column (Dec 8, 2026, chosen, section 938:24888): one centred column like the phone, Send and Add
+  // money in the PageHeader (top right), the total balance and the AccountTiles first, then Transactions, Cards, the
+  // Operating balance chart, the month, spending, Expenses and Recent recipients.
   return (
     <>
-      <PageHeader>Home</PageHeader>
-      <div className="lh-columns">
-        <div className="lh-column">
-          <div className="lh-section">
-            <Stat size="l" id="op-balance" value={fmt(op.balance)} description={`${fmt(op.available)} available · ${fmt(op.inFlight)} in flight`}>Operating account, USDC</Stat>
-          </div>
-          <div className="lh-actions">
-            <Button size="l" onPress={() => open({ kind: 'send' })}>Send</Button>
-            <Button size="l" variant="outlined" tone="secondary" onPress={() => open({ kind: 'add-money' })}>Add money</Button>
-          </div>
-          <div className="lh-section">
-            <Chart id="balance" label="Balance" value={`${compactK(op.balance)} USDC`} description="Last 30 days, +4.5%">
-              <LinePlot series={state.balanceSeries} min={320000} max={360000} format={(v, full) => (full ? `${compactK(v)} USDC` : `${v / 1000}K`)}
-                ariaLabel={`Balance over the last 30 days, from ${compactK(state.balanceSeries[0].value)} to ${compactK(state.balanceSeries.at(-1).value)} USDC`} />
-            </Chart>
-          </div>
-          <section className="lh-section lh-stack" aria-labelledby="month-title">
-            <h2 className="text-subtitle-small" id="month-title">{month.label}</h2>
-            <div className="lh-stat-row">
-              <Stat value={`+${fmt(month.moneyIn)}`}>Money in, USDC</Stat>
-              <Stat value={`−${fmt(month.moneyOut)}`} description={`Net ${signed(month.moneyIn - month.moneyOut)}`}>Money spent, USDC</Stat>
-            </div>
-            <div><Link href="#/money-movement">Money movement</Link></div>
-          </section>
-          <div className="lh-section">
-            <Chart id="spend" label="Spending by category" value={`${compactK(state.spendingTotal)} USDC`} description={month.label}>
-              <DonutPlot data={state.spending} total={state.spendingTotal} format={compactK} />
-            </Chart>
-          </div>
+      <PageHeader toolbar={(
+        <div className="lh-header-actions">
+          <Button size="m" onPress={() => open({ kind: 'send' })}>Send</Button>
+          <Button size="m" variant="outlined" tone="secondary" onPress={() => open({ kind: 'add-money' })}>Add money</Button>
+        </div>
+      )}>Home</PageHeader>
+      <div className="lh-home-column">
+        <div className="lh-section">
+          <Stat size="l" id="total-balance" value={fmt(t)} description="Operating and Reserve">Total balance, USDC</Stat>
         </div>
 
-        <div className="lh-column">
-          <div className="lh-list-block">
-            <GridList id="tx" header="Transactions" onAction={(k) => openRow(`tx:${k}`)}>
-              {state.transactions.slice(0, 3).map((tx) => <GridListItem key={tx.id} id={tx.id} description={tx.sub} value={`${signed(tx.amount)} USDC`} isNew={tx.isNew}>{tx.name}</GridListItem>)}
-            </GridList>
-            <div className="lh-list-more"><Link href="#/transactions">All transactions</Link></div>
+        <section className="lh-home-accounts" aria-labelledby="accounts-title">
+          <h2 id="accounts-title" className="srn-gridlist-header text-label-strong-small">Accounts</h2>
+          <div className="lh-account-carousel">
+            {state.accounts.map((a) => (
+              <AccountTile key={a.id} icon={ACCOUNT_ICON[a.id] || 'wallet'} name={a.name} number={`••${a.last4}`} amount={fmt(a.balance)}
+                share={Math.round((a.balance / t) * 100)} caption={`${Math.round((a.balance / t) * 100)}% of total`} onPress={() => openRow(`acc:${a.id}`)} />
+            ))}
+            <AccountTile isNew onPress={() => toast('Opening a new account is not in the prototype')} />
           </div>
-          <div className="lh-list-block">
-            <GridList id="cards" header="Cards" onAction={(k) => openRow(`card:${k}`)}>
-              {state.cards.slice(0, 2).map((c) => <GridListItem key={c.id} id={c.id} description={`${c.type} · ••${c.last4}${c.frozen ? ' · Frozen' : ''}`} value={`${fmt(c.balance)} USDC`}>{c.name}</GridListItem>)}
-            </GridList>
-            <div className="lh-list-more"><Link href="#/cards">All cards</Link></div>
-          </div>
-          <div className="lh-list-block">
-            <GridList id="accounts" header={`Accounts · ${fmt(t)} USDC`} onAction={(k) => openRow(`acc:${k}`)}>
-              {state.accounts.map((a) => <GridListItem key={a.id} id={a.id} description={`${pct(a.balance, t)} of total`} value={`${fmt(a.balance)} USDC`}>{a.name}</GridListItem>)}
-            </GridList>
-            <div className="lh-list-more"><Link onPress={() => openRow('acc:operating')}>All accounts</Link></div>
-          </div>
+        </section>
 
-          <section className="lh-section lh-stack lh-stack--tight" aria-labelledby="exp-title">
-            <h2 className="text-subtitle-small" id="exp-title">Expenses</h2>
-            {state.expenses.length ? (
-              <>
-                <div className="lh-bleed">
-                  <GridList id="expenses" onAction={(k) => openRow(`exp:${k}`)}>
-                    {state.expenses.map((e) => <GridListItem key={e.id} id={e.id} description={`${e.category} · In review`} value={`${fmt(e.amount)} USDC`} isNew={e.isNew}>{e.merchant}</GridListItem>)}
-                  </GridList>
-                </div>
-                <div><Link onPress={() => open({ kind: 'expense' })}>Submit another expense</Link></div>
-              </>
-            ) : (
-              <EmptyState icon="inbox" title="No expenses in progress" description="Submit an expense to get paid back."
-                action={<Button size="s" variant="outlined" tone="secondary" onPress={() => open({ kind: 'expense' })}>Submit an expense</Button>} />
-            )}
-          </section>
+        <div className="lh-list-block">
+          <GridList id="tx" header="Transactions" onAction={(k) => openRow(`tx:${k}`)}>
+            {state.transactions.slice(0, 3).map((tx) => <GridListItem key={tx.id} id={tx.id} description={tx.sub} value={`${signed(tx.amount)} USDC`} isNew={tx.isNew}>{tx.name}</GridListItem>)}
+          </GridList>
+          <div className="lh-list-more"><Link href="#/transactions">All transactions</Link></div>
+        </div>
+        <div className="lh-list-block">
+          <GridList id="cards" header="Cards" onAction={(k) => openRow(`card:${k}`)}>
+            {state.cards.slice(0, 2).map((c) => <GridListItem key={c.id} id={c.id} description={`${c.type} · ••${c.last4}${c.frozen ? ' · Frozen' : ''}`} value={`${fmt(c.balance)} USDC`}>{c.name}</GridListItem>)}
+          </GridList>
+          <div className="lh-list-more"><Link href="#/cards">All cards</Link></div>
+        </div>
 
-          <section className="lh-section lh-stack lh-stack--tight" aria-labelledby="rec-title">
-            <h2 className="text-subtitle-small" id="rec-title">Recent recipients</h2>
-            {state.recipients.length ? (
+        <div className="lh-section">
+          <Chart id="balance" label="Balance" value={`${compactK(op.balance)} USDC`} description="Last 30 days, +4.5%">
+            <LinePlot series={state.balanceSeries} min={320000} max={360000} format={(v, full) => (full ? `${compactK(v)} USDC` : `${v / 1000}K`)}
+              ariaLabel={`Balance over the last 30 days, from ${compactK(state.balanceSeries[0].value)} to ${compactK(state.balanceSeries.at(-1).value)} USDC`} />
+          </Chart>
+        </div>
+        <section className="lh-section lh-stack" aria-labelledby="month-title">
+          <h2 className="text-subtitle-small" id="month-title">{month.label}</h2>
+          <div className="lh-stat-row">
+            <Stat value={`+${fmt(month.moneyIn)}`}>Money in, USDC</Stat>
+            <Stat value={`−${fmt(month.moneyOut)}`} description={`Net ${signed(month.moneyIn - month.moneyOut)}`}>Money spent, USDC</Stat>
+          </div>
+          <div><Link href="#/money-movement">Money movement</Link></div>
+        </section>
+        <div className="lh-section">
+          <Chart id="spend" label="Spending by category" value={`${compactK(state.spendingTotal)} USDC`} description={month.label}>
+            <DonutPlot data={state.spending} total={state.spendingTotal} format={compactK} />
+          </Chart>
+        </div>
+
+        <section className="lh-section lh-stack lh-stack--tight" aria-labelledby="exp-title">
+          <h2 className="text-subtitle-small" id="exp-title">Expenses</h2>
+          {state.expenses.length ? (
+            <>
               <div className="lh-bleed">
-                <GridList id="recipients" onAction={(k) => openRow(`rec:${k}`)}>
-                  {state.recipients.map((r) => <GridListItem key={r.id} id={r.id} description={`Paid ${r.when}`} value={`${fmt(r.amount)} USDC`} isNew={r.isNew}>{r.name}</GridListItem>)}
+                <GridList id="expenses" onAction={(k) => openRow(`exp:${k}`)}>
+                  {state.expenses.map((e) => <GridListItem key={e.id} id={e.id} description={`${e.category} · In review`} value={`${fmt(e.amount)} USDC`} isNew={e.isNew}>{e.merchant}</GridListItem>)}
                 </GridList>
               </div>
-            ) : (
-              <EmptyState icon="users" title="No one paid yet" description="Recipients you pay will show up here." />
-            )}
-          </section>
-        </div>
+              <div><Link onPress={() => open({ kind: 'expense' })}>Submit another expense</Link></div>
+            </>
+          ) : (
+            <EmptyState icon="inbox" title="No expenses in progress" description="Submit an expense to get paid back."
+              action={<Button size="s" variant="outlined" tone="secondary" onPress={() => open({ kind: 'expense' })}>Submit an expense</Button>} />
+          )}
+        </section>
+
+        <section className="lh-section lh-stack lh-stack--tight" aria-labelledby="rec-title">
+          <h2 className="text-subtitle-small" id="rec-title">Recent recipients</h2>
+          {state.recipients.length ? (
+            <div className="lh-bleed">
+              <GridList id="recipients" onAction={(k) => openRow(`rec:${k}`)}>
+                {state.recipients.map((r) => <GridListItem key={r.id} id={r.id} description={`Paid ${r.when}`} value={`${fmt(r.amount)} USDC`} isNew={r.isNew}>{r.name}</GridListItem>)}
+              </GridList>
+            </div>
+          ) : (
+            <EmptyState icon="users" title="No one paid yet" description="Recipients you pay will show up here." />
+          )}
+        </section>
       </div>
     </>
   );
