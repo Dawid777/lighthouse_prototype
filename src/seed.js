@@ -115,6 +115,6 @@ export const completedTasks = [
 export const moneyMovement = {
   in: { total: 14067.2, avg: 11400, items: [['Northwind Ltd', 'Customer payment', 3150], ['Meridian Health', 'Customer payment', 1975], ['Acme Corp', 'Customer payment', 1450], ['Stripe payout', 'Payout', 8450]],
     max: 15000, series: [{ label: 'Sep', value: 12375 }, { label: 'Oct', value: 14067.2 }] },
-  spent: { total: 89003.37, avg: 82600, items: [['Payroll, August', 'Payroll', -78900], ['DBS ••4417', 'Withdrawal', -3000], ['AWS', 'Card payment', -412.6], ['Apple', 'Card payment', -1299]],
+  spent: { total: 89003.37, avg: 82600, items: [['DBS ••4417, August', 'Withdrawal', -78900], ['DBS ••4417', 'Withdrawal', -3000], ['AWS', 'Card payment', -412.6], ['Apple', 'Card payment', -1299]],
     max: 100000, series: [{ label: 'Sep', value: 76196.63 }, { label: 'Oct', value: 89003.37 }] },
 };

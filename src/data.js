@@ -23,7 +23,7 @@ export const initialState = {
     { label: 'Oct 21', value: 342730.65 }, { label: 'Oct 26', value: 339730.65 }, { label: 'Oct 31', value: 345730.65 },
   ],
   spending: [
-    { name: 'Payroll', pct: 46, color: 'var(--color-chart-categorical-1-default)' },
+    { name: 'Withdrawals', pct: 46, color: 'var(--color-chart-categorical-1-default)' },
     { name: 'Other', pct: 23, color: 'var(--color-chart-categorical-2-default)' },
     { name: 'Contractors', pct: 17, color: 'var(--color-chart-categorical-3-default)' },
     { name: 'Software & SaaS', pct: 14, color: 'var(--color-chart-categorical-4-default)' },

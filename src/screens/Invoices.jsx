@@ -30,7 +30,8 @@ const STATUS = {
   cancelled: () => ({ label: 'Cancelled', tone: 'neutral', badge: ['Cancelled', 'neutral'] }),
 };
 const st = (i) => STATUS[i.status](i);
-// Figma 1.0: Customers and More (Reminders) as icon buttons in the PageHeader, New invoice under it.
+// Figma 1.0: Customers and More (Reminders) as icon buttons in the PageHeader and New invoice next to them, top right on every
+// width (comment #47, Dec 8, 2026).
 const subNav = (
   <>
     <ButtonIcon size="s" isSquare={false} aria-label="Customers" onPress={() => go('#/invoices/customers')}><Icon name="users" size={16} /></ButtonIcon>
@@ -70,10 +71,9 @@ function InvoiceList() {
     : <EmptyState title="No invoices yet" description="Create one in under a minute. Customers pay by card, bank transfer or USDC." action={<Button size="s" variant="outlined" tone="secondary" href="#/invoices/new">New invoice</Button>} />;
   return (
     <>
-      <Header inline togglesCentred title="Invoices" actions={IOS ? <>{subNav}<ButtonIcon size="s" isSquare={false} aria-label="New invoice" onPress={() => go('#/invoices/new')}><Icon name="plus" size={16} /></ButtonIcon></> : subNav} toggles={IOS ? <SegmentedControl label="View" items={LIST_VIEWS} value={view} onChange={setView} /> : undefined} />
+      <Header inline togglesCentred title="Invoices" actions={IOS ? <>{subNav}<ButtonIcon size="s" isSquare={false} aria-label="New invoice" onPress={() => go('#/invoices/new')}><Icon name="plus" size={16} /></ButtonIcon></> : <>{subNav}<Button size={roomy ? 'm' : 's'} href="#/invoices/new">New invoice</Button></>} toggles={IOS ? <SegmentedControl label="View" items={LIST_VIEWS} value={view} onChange={setView} /> : undefined} />
       {!IOS && state.invoices.length > 0 && <div className="lh-section lh-views-row"><TableBar part="views" views={LIST_VIEWS} value={view} onChange={setView} /></div>}
       {/* On the iPhone the create action is the + in the toolbar (iOS 2.4.a, SR-077); the web keeps the button. */}
-      {!IOS && <div className="lh-actions"><Button size="l" href="#/invoices/new">New invoice</Button></div>}
       <div className="lh-section lh-stack">
         {state.invoices.length > 0 && (
           <div className="lh-pay-summary">
@@ -326,6 +326,7 @@ function NewCustomerDialog({ isOpen, onOpenChange, initialName = '', onAdded }) 
 
 // 1.3.a Customers: New customer, the search, the count and the Table.
 function Customers() {
+  const roomy = useMedia('(min-width: 768px)');
   const { state } = useStore();
   const [q, setQ] = useState('');
   const [adding, setAdding] = useState(false);
@@ -337,8 +338,7 @@ function Customers() {
   return (
     <>
       <Header title="Customers" crumbs={[{ label: 'Invoices', href: '#/invoices' }, { label: 'Customers' }]}
-        actions={IOS ? <ButtonIcon size="s" isSquare={false} aria-label="New customer" onPress={() => setAdding(true)}><Icon name="plus" size={16} /></ButtonIcon> : undefined} />
-      {!IOS && <div className="lh-actions"><Button size="l" onPress={() => setAdding(true)}>New customer</Button></div>}
+        actions={IOS ? <ButtonIcon size="s" isSquare={false} aria-label="New customer" onPress={() => setAdding(true)}><Icon name="plus" size={16} /></ButtonIcon> : <Button size={roomy ? 'm' : 's'} onPress={() => setAdding(true)}>New customer</Button>} />
       <div className="lh-section lh-stack">
         <TextField aria-label="Search customers" size="l" placeholder="Search by name or email" value={q} onChange={setQ} />
         <p className="text-body-small lh-secondary" aria-live="polite">{list.length} customers</p>
@@ -360,6 +360,7 @@ function Customers() {
 
 // 1.3.b Customer: what they owe, New invoice and Email, the Summary and their invoices.
 function Customer({ id }) {
+  const roomy = useMedia('(min-width: 768px)');
   const { state } = useStore();
   const c = state.customers.find((x) => x.id === id);
   if (!c) return null;
@@ -371,7 +372,8 @@ function Customer({ id }) {
     <MenuTrigger>
       <ButtonIcon size="s" isSquare={false} aria-label="More"><Icon name="more" size={16} /></ButtonIcon>
       <Popover placement="bottom end" className="srn-popover--menu">
-        <Menu aria-label="Customer actions" onAction={(k) => toast(k === 'edit' ? 'Customer details open here' : 'Customer archived')}>
+        <Menu aria-label="Customer actions" onAction={(k) => { if (k === 'email') { location.href = `mailto:${c.email}`; return; } toast(k === 'edit' ? 'Customer details open here' : 'Customer archived'); }}>
+          {!roomy && !IOS && <MenuItem id="email" leading={<Icon name="mail" size={16} />}>Email</MenuItem>}
           <MenuItem id="edit" leading={<Icon name="edit" size={16} />}>Edit customer</MenuItem>
           <MenuItem id="archive" leading={<Icon name="inbox" size={16} />}>Archive</MenuItem>
         </Menu>
@@ -380,11 +382,12 @@ function Customer({ id }) {
   );
   return (
     <>
-      <Header title={c.name} crumbs={[{ label: 'Customers', href: '#/invoices/customers' }, { label: c.name }]} actions={more} />
+      <Header title={c.name} crumbs={[{ label: 'Customers', href: '#/invoices/customers' }, { label: c.name }]}
+        actions={IOS ? more : <>{more}<Button size={roomy ? 'm' : 's'} href="#/invoices/new">New invoice</Button>{roomy && <Button size="m" variant="outlined" tone="secondary" href={`mailto:${c.email}`}>Email</Button>}</>} />
       <div className="lh-section lh-stack">
         <Stat size="l" value={fmt(invoiced - paid)} description={`${c.email} · ${c.place}`}>Owes you, USDC</Stat>
       </div>
-      <div className="lh-actions"><Button size="l" href="#/invoices/new">New invoice</Button><Button size="l" variant="outlined" tone="secondary" href={`mailto:${c.email}`}>Email</Button></div>
+      {IOS && <div className="lh-actions"><Button size="l" href="#/invoices/new">New invoice</Button><Button size="l" variant="outlined" tone="secondary" href={`mailto:${c.email}`}>Email</Button></div>}
       <section className="lh-section lh-stack" aria-labelledby="cs"><H2 id="cs">Summary</H2><DescriptionList items={[['Invoiced', `${fmt(invoiced)} USDC`], ['Paid', `${fmt(paid)} USDC`], ['Owes you', `${fmt(invoiced - paid)} USDC`]]} /></section>
       <GridList id="cust-invoices" header="Invoices" onAction={(k) => go(`#/invoices/${k}`)}>
         {list.map((i) => <GridListItem key={i.id} id={i.id} description={desc(i)} value={`${fmt(totalOf(i))} USDC`}>{i.id}</GridListItem>)}
