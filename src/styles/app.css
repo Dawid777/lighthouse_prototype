@@ -358,3 +358,13 @@ button.lh-task-card { cursor: pointer; }
 .lh-task-person { display: flex; align-items: center; gap: var(--gap-8); min-width: var(--size-0); }
 .lh-warning { color: var(--color-text-warning); margin: var(--gap-0); }
 .lh-sheet-form { display: flex; flex-direction: column; flex: 1 1 auto; }
+
+/* Home, one column (Figma 1.0 Home: one column, Dec 8, 2026): Layout/Container/Reading wide and centred; Send and Add
+   money at the end of the PageHeader. */
+.lh-home-column { width: 100%; max-width: var(--layout-container-reading); margin-inline: auto; display: flex; flex-direction: column; gap: var(--gap-40); }
+.lh-header-actions { margin-inline-start: auto; display: flex; align-items: center; gap: var(--gap-8); }
+/* In the 720 column the three tiles share the width from 768 up (Figma: 232 each, Gap/12); on a phone they scroll. */
+@media (min-width: 768px) {
+  .lh-home-column .lh-account-carousel { overflow-x: visible; }
+  .lh-home-column .lh-account-tile { flex: 1 1 0; width: auto; min-width: var(--size-0); }
+}
