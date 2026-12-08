@@ -311,6 +311,7 @@
 
 /* ---------- Avatar, Keyboard ---------- */
 .srn-avatar { display: block; object-fit: cover; border-radius: var(--radius-control-full); background: var(--color-surface-sunken); box-shadow: inset 0 0 0 var(--stroke-default) var(--color-stroke-subtle); }
+.srn-avatar--xs { width: var(--size-24); height: var(--size-24); }
 .srn-avatar--s { width: var(--size-32); height: var(--size-32); }
 .srn-keyboard { color: var(--color-text-secondary); white-space: nowrap; }
 

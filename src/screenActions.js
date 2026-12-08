@@ -551,7 +551,7 @@ const LISTS = [
   { path: 'tasks', title: 'Tasks', actions: [
     BACK,
     ['Incomplete or Completed', 'Switches the list.'],
-    ['A task', 'Opens it to approve or decline.'],
+    ['A task card', 'Opens it to approve or decline.'],
     TABS,
   ] },
   { path: 'settings/preferences', title: 'Preferences', actions: [

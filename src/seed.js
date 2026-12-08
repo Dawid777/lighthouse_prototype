@@ -96,28 +96,29 @@ export const invoices = [
 ];
 
 export const tasks = [
-  { id: 'k1', title: 'Meridian Health Supplies', type: 'Payment', by: 'Expires in 6 hours', amount: 12500, status: 'Needs approval', tone: 'azure', request: true },
-  { id: 'k2', title: 'Reserve → Operating', type: 'Internal transfer', by: 'Darrell Steward', amount: 50000, status: 'Needs approval', tone: 'azure' },
-  { id: 'k3', title: 'Jason Green', type: 'Recurring monthly', by: 'Alice C.', amount: 5000, status: 'Needs approval', tone: 'azure' },
-  { id: 'k4', title: 'Jason Green', type: 'Payment, due Sep 6, 2026', by: '—', amount: 1042.95, status: 'Needs approval', tone: 'azure' },
-  { id: 'k5', title: 'Jane Black', type: 'Budget overspend', by: '—', amount: 480, status: 'Needs approval', tone: 'azure' },
-  { id: 'k6', title: 'Bruce Collins', type: 'Team invite', by: 'Landon Shepherd', amount: null, status: 'Needs approval', tone: 'azure' },
-  { id: 'k7', title: 'New daily payment limit', type: 'Limit change', by: 'Landon Shepherd', amount: 100000, status: 'Needs approval', tone: 'azure' },
-  { id: 'k8', title: 'Dual admin approval', type: 'Policy change', by: 'Landon Shepherd', amount: null, status: 'Needs approval', tone: 'azure' },
-  { id: 'k9', title: 'Foodpanda', type: 'Uncategorised, Sep 4, 2026', by: '—', amount: 300.03, status: 'Needs review', tone: 'amber' },
-  { id: 'k10', title: 'Monarch Books', type: 'Receipt exemption', by: 'Landon Shepherd', amount: null, status: 'Needs review', tone: 'amber' },
-  { id: 'k11', title: 'Forwarded emails', type: 'Pending auto-forward', by: '—', amount: null, status: 'Needs review', tone: 'amber' },
-  { id: 'k12', title: 'Payroll, September', type: 'Runs Sep 1, 2026, 14 people', by: '—', amount: 82400, status: 'Scheduled', tone: 'neutral' },
+  // icon: the Entity on the TaskCard; person: the Avatar in its footer (library portraits, SR-291); meta: the footer line.
+  { id: 'k1', title: 'Meridian Health Supplies', type: 'Payment', by: 'Expires in 6 hours', amount: 12500, status: 'Needs approval', tone: 'azure', request: true, icon: 'send', person: 'Kristin Watson', meta: 'Expires in 6 hours', warn: true },
+  { id: 'k2', title: 'Reserve → Operating', type: 'Internal transfer', by: 'Darrell Steward', amount: 50000, status: 'Needs approval', tone: 'azure', icon: 'switch-horizontal', person: 'Darrell Steward' },
+  { id: 'k3', title: 'Jason Green', type: 'Recurring monthly', by: 'Alice Cooper', amount: 5000, status: 'Needs approval', tone: 'azure', icon: 'repeat', person: 'Alice Cooper' },
+  { id: 'k4', title: 'Jason Green', type: 'Payment', by: '—', amount: 1042.95, status: 'Needs approval', tone: 'azure', icon: 'calendar', meta: 'Due Sep 6, 2026' },
+  { id: 'k5', title: 'Jane Black', type: 'Budget overspend', by: '—', amount: 480, status: 'Needs approval', tone: 'azure', icon: 'wallet' },
+  { id: 'k6', title: 'Bruce Collins', type: 'Team invite', by: 'Landon Shepherd', amount: null, status: 'Needs approval', tone: 'azure', icon: 'user-add', person: 'Landon Shepherd' },
+  { id: 'k7', title: 'New daily payment limit', type: 'Limit change', by: 'Landon Shepherd', amount: 100000, status: 'Needs approval', tone: 'azure', icon: 'gauge', person: 'Landon Shepherd' },
+  { id: 'k8', title: 'Dual admin approval', type: 'Policy change', by: 'Landon Shepherd', amount: null, status: 'Needs approval', tone: 'azure', icon: 'shield', person: 'Landon Shepherd' },
+  { id: 'k9', title: 'Foodpanda', type: 'Uncategorised, Sep 4, 2026', by: '—', amount: 300.03, status: 'Needs review', tone: 'amber', icon: 'tag' },
+  { id: 'k10', title: 'Monarch Books', type: 'Receipt exemption', by: 'Landon Shepherd', amount: null, status: 'Needs review', tone: 'amber', icon: 'receipt', person: 'Landon Shepherd' },
+  { id: 'k11', title: 'Forwarded emails', type: 'Pending auto-forward', by: '—', amount: null, status: 'Needs review', tone: 'amber', icon: 'mail' },
+  { id: 'k12', title: 'Payroll, September', type: '14 people', by: '—', amount: 82400, status: 'Scheduled', tone: 'neutral', icon: 'users', meta: 'Runs Sep 1, 2026' },
 ];
 
 export const completedTasks = [
-  { id: 'd1', title: 'Northwind Traders', result: 'Payment approved by you', date: 'Sep 3, 2026', amount: 2300, status: 'Approved', tone: 'green' },
-  { id: 'd2', title: 'Alice Cooper', result: 'Team invite approved', date: 'Sep 2, 2026', amount: null, status: 'Approved', tone: 'green' },
-  { id: 'd3', title: 'Uber', result: 'Categorised as Travel', date: 'Sep 2, 2026', amount: 24.8, status: 'Done', tone: 'green' },
-  { id: 'd4', title: 'Landon Shepherd', result: 'Receipt exemption declined', date: 'Sep 1, 2026', amount: null, status: 'Declined', tone: 'red' },
-  { id: 'd5', title: 'Payroll, August', result: 'Released by you', date: 'Aug 1, 2026', amount: 79800, status: 'Released', tone: 'green' },
-  { id: 'd6', title: 'Jason Green', result: 'Payment approved by you', date: 'Jul 28, 2026', amount: 1042.95, status: 'Approved', tone: 'green' },
-  { id: 'd7', title: 'Single admin approval', result: 'Policy change declined', date: 'Jul 21, 2026', amount: null, status: 'Declined', tone: 'red' },
+  { id: 'd1', title: 'Northwind Traders', result: 'Payment approved by you', date: 'Sep 3, 2026', amount: 2300, status: 'Approved', tone: 'green', icon: 'send' },
+  { id: 'd2', title: 'Alice Cooper', result: 'Team invite approved', date: 'Sep 2, 2026', amount: null, status: 'Approved', tone: 'green', icon: 'user-add' },
+  { id: 'd3', title: 'Uber', result: 'Categorised as Travel', date: 'Sep 2, 2026', amount: 24.8, status: 'Done', tone: 'green', icon: 'tag' },
+  { id: 'd4', title: 'Landon Shepherd', result: 'Receipt exemption declined', date: 'Sep 1, 2026', amount: null, status: 'Declined', tone: 'red', icon: 'receipt' },
+  { id: 'd5', title: 'Payroll, August', result: 'Released by you', date: 'Aug 1, 2026', amount: 79800, status: 'Released', tone: 'green', icon: 'users' },
+  { id: 'd6', title: 'Jason Green', result: 'Payment approved by you', date: 'Jul 28, 2026', amount: 1042.95, status: 'Approved', tone: 'green', icon: 'send' },
+  { id: 'd7', title: 'Single admin approval', result: 'Policy change declined', date: 'Jul 21, 2026', amount: null, status: 'Declined', tone: 'red', icon: 'shield' },
 ];
 
 export const moneyMovement = {
