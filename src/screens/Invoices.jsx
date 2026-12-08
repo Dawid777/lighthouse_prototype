@@ -71,6 +71,7 @@ function InvoiceList() {
   return (
     <>
       <Header inline togglesCentred title="Invoices" actions={IOS ? <>{subNav}<ButtonIcon size="s" isSquare={false} aria-label="New invoice" onPress={() => go('#/invoices/new')}><Icon name="plus" size={16} /></ButtonIcon></> : subNav} toggles={IOS ? <SegmentedControl label="View" items={LIST_VIEWS} value={view} onChange={setView} /> : undefined} />
+      {!IOS && state.invoices.length > 0 && <div className="lh-section lh-views-row"><TableBar part="views" views={LIST_VIEWS} value={view} onChange={setView} /></div>}
       {/* On the iPhone the create action is the + in the toolbar (iOS 2.4.a, SR-077); the web keeps the button. */}
       {!IOS && <div className="lh-actions"><Button size="l" href="#/invoices/new">New invoice</Button></div>}
       <div className="lh-section lh-stack">
@@ -93,7 +94,7 @@ function InvoiceList() {
           : <Table label="Invoices" columns={[{ label: 'Customer', strong: true }, { label: 'Status' }, { label: 'Invoice' }, { label: 'Due' }, { label: 'Amount', align: 'end' }]} rows={rows} onAction={(k) => go(`#/invoices/${k}`)} empty={empty} />}
       </div>
       {/* Web: the views and Pagination in the bottom bar (Tables B2, SR-203); none while there are no invoices at all. */}
-      {!IOS && state.invoices.length > 0 && <div className="lh-section lh-table-bar"><TableBar views={LIST_VIEWS} value={view} onChange={setView} showPages={list.length > 0} /></div>}
+      {!IOS && state.invoices.length > 0 && list.length > 0 && <div className="lh-section lh-table-bar"><TableBar part="pages" views={LIST_VIEWS} value={view} onChange={setView} /></div>}
     </>
   );
 }
