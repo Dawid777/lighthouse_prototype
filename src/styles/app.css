@@ -30,7 +30,16 @@
 /* Home */
 .lh-columns { display: flex; gap: var(--gap-40); align-items: flex-start; }
 .lh-column { flex: 1 1 0; min-width: var(--size-0); display: flex; flex-direction: column; gap: var(--gap-40); }
-.lh-section { padding-inline: var(--gap-12); }
+.lh-section { padding-inline: var(--gap-16); }
+/* SR-285, one left edge under the PageHeader (decision 1B, Dec 8, 2026). A section's text starts where the title does
+   (Gap/16 in). A list with no surface at rest runs past that edge by its row inset (Gap/12), so its text keeps the edge
+   and only its hover fill reaches past it. A list straight in the page column starts Gap/4 in, the title's inset less
+   the row inset. */
+:is(.lh-section, .lh-settings) :is(.srn-gridlist-wrap, .srn-item.is-action):not(.srn-card *, .ios-app *, .lh-console *) { margin-inline: calc(var(--gap-12) * -1); }
+:is(.lh-home-column, .lh-column, .lh-page) > :is(.srn-gridlist-wrap, .lh-list-block):not(.ios-app *, .lh-console *), .lh-home-accounts:not(.ios-app *) { margin-inline: var(--gap-4); }
+/* The iPhone app and the consoles keep their own insets (Figma iOS and the consoles unchanged). */
+:is(.ios-app, .lh-console) .lh-section { padding-inline: var(--gap-12); }
+:is(.ios-app, .lh-console) .srn-gridlist-header { padding-inline: var(--gap-8); }
 .lh-stack { display: flex; flex-direction: column; gap: var(--gap-12); }
 .lh-stack--tight { gap: var(--gap-8); }
 .lh-stack h2 { margin: var(--gap-0); }
