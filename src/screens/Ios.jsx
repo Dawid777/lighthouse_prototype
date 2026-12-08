@@ -183,7 +183,7 @@ export function WelcomeBack({ onFaceId, busy }) {
 
 // 1.4 More: the person and company, then Business, Account and Support, and Log out (outlined). The prototype adds the map.
 const MORE = [
-  ['Business', [['Invoices', '#/invoices', '3 overdue'], ['Tasks', '#/tasks', '3 waiting'], ['Money movement', '#/money-movement']]],
+  ['Business', [['Invoices', '#/invoices', '3 overdue'], ['Tasks', '#/tasks', '4 waiting'], ['Money movement', '#/money-movement']]],
   ['Account', [['Settings', '#/settings'], ['Preferences', '#/settings/preferences'], ['Privacy and data', '#/settings/privacy']]],
   ['Support', [['Help', '#/help']]],
   ['Prototype', [['Prototype map', '#/map']]],
@@ -193,7 +193,7 @@ export function More({ onLogout }) {
     <div className="ios-more">
       <h1 className="text-subtitle-medium srn-page-title ios-more-title">More</h1>
       <FocusLink href="#/settings" className="ios-row motion-feedback-hover">
-        <span className="ios-row-text"><span className="text-body-large">Dawid</span><span className="text-body-medium lh-secondary">Firefly LLC · Admin</span></span>
+        <span className="ios-row-text"><span className="text-body-large">Dawid</span><span className="text-body-medium lh-secondary">Firefly LLC</span></span>
         <Icon name="chevron-right" size={20} />
       </FocusLink>
       {MORE.map(([group, rows]) => (

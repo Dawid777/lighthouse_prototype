@@ -15,7 +15,7 @@ export const initialState = {
   invoices: seed.invoices,
   tasks: seed.tasks,
   completedTasks: seed.completedTasks,
-  settings: { first: 'Andrew', last: 'Hale', email: 'andrew.hale@firefly.co', title: 'CEO', phone: '+56 4524 6553 45', country: null, city: null, language: 'English', timeZone: null, newsletter: true, analytics: true, marketing: false },
+  settings: { first: 'Dawid', last: 'Nowak', email: 'dawid@firefly.co', title: 'CEO', phone: '+56 4524 6553 45', country: null, city: null, language: 'English', timeZone: null, newsletter: true, analytics: true, marketing: false },
   month: { label: 'October 2026', moneyIn: 14067.2, moneyOut: 89003.37 },
   balanceSeries: [
     // ends at the Operating balance (345,730.65), as the Figma line since Dec 1, 2026; +4.5% over the 30 days
@@ -111,6 +111,9 @@ export function reducer(state, action) {
       const t = state.tasks.find((x) => x.id === action.id);
       return { ...state, tasks: state.tasks.filter((x) => x.id !== action.id), completedTasks: [{ id: id('d'), task: t, at: state.tasks.indexOf(t), title: t.title, result: action.result, date: 'Today', amount: t.amount, status: action.status, tone: action.tone }, ...state.completedTasks] };
     }
+    case 'task-move':
+      // Stage 1 tasks: what the owner sent goes to In review with the date we reply by (Figma Tasks 1.0.b Document sent).
+      return { ...state, tasks: state.tasks.map((x) => (x.id === action.id ? { ...x, status: 'In review', tone: 'neutral', meta: action.meta, warn: false, action: undefined, title: action.title || x.title } : x)) };
     case 'task-undo': {
       // Undo in the Toast (Figma Tasks 1.0.b Approved, 1.0.e Declined): the task goes back to its place in the open list.
       const d = state.completedTasks.find((x) => x.task && x.task.id === action.id);
