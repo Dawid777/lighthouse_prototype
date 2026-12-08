@@ -23,7 +23,8 @@ export function Home({ open, preset: initial }) {
   if (preset.simple) return <HomeSimple open={open} op={op} month={month} />;
   if (IOS) return <HomeIos open={open} openRow={openRow} preset={preset} />;
 
-  // Figma 1.0 Home: one column (Dec 8, 2026, chosen, section 938:24888): one centred column like the phone, Send and Add
+  // Figma 1.0 Home: one column (Dec 8, 2026, chosen, section 938:24888): one column like the phone, at the start
+  // of the Pane under the title (SR-019, SR-285; Dec 8, 2026, 1A 2A), Send and Add
   // money in the PageHeader (top right), the total balance and the AccountTiles first, then Transactions, Cards, the
   // Operating balance chart, the month, spending, Expenses and Recent recipients.
   return (

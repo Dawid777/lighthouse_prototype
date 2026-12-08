@@ -30,7 +30,16 @@
 /* Home */
 .lh-columns { display: flex; gap: var(--gap-40); align-items: flex-start; }
 .lh-column { flex: 1 1 0; min-width: var(--size-0); display: flex; flex-direction: column; gap: var(--gap-40); }
-.lh-section { padding-inline: var(--gap-12); }
+.lh-section { padding-inline: var(--gap-16); }
+/* SR-285, one left edge under the PageHeader (decision 1B, Dec 8, 2026). A section's text starts where the title does
+   (Gap/16 in). A list with no surface at rest runs past that edge by its row inset (Gap/12), so its text keeps the edge
+   and only its hover fill reaches past it. A list straight in the page column starts Gap/4 in, the title's inset less
+   the row inset. */
+:is(.lh-section, .lh-settings) :is(.srn-gridlist-wrap, .srn-item.is-action):not(.srn-card *, .ios-app *, .lh-console *) { margin-inline: calc(var(--gap-12) * -1); }
+:is(.lh-home-column, .lh-column, .lh-page) > :is(.srn-gridlist-wrap, .lh-list-block):not(.ios-app *, .lh-console *), .lh-home-accounts:not(.ios-app *) { margin-inline: var(--gap-4); }
+/* The iPhone app and the consoles keep their own insets (Figma iOS and the consoles unchanged). */
+:is(.ios-app, .lh-console) .lh-section { padding-inline: var(--gap-12); }
+:is(.ios-app, .lh-console) .srn-gridlist-header { padding-inline: var(--gap-8); }
 .lh-stack { display: flex; flex-direction: column; gap: var(--gap-12); }
 .lh-stack--tight { gap: var(--gap-8); }
 .lh-stack h2 { margin: var(--gap-0); }
@@ -360,9 +369,10 @@ button.lh-task-card { cursor: pointer; }
 .lh-warning { color: var(--color-text-warning); margin: var(--gap-0); }
 .lh-sheet-form { display: flex; flex-direction: column; flex: 1 1 auto; }
 
-/* Home, one column (Figma 1.0 Home: one column, Dec 8, 2026): Layout/Container/Reading wide and centred; Send and Add
-   money at the end of the PageHeader. */
-.lh-home-column { width: 100%; max-width: var(--layout-container-reading); margin-inline: auto; display: flex; flex-direction: column; gap: var(--gap-40); }
+/* Home, one column (Figma 1.0 Home: one column, Dec 8, 2026): Layout/Container/Reading wide, at the start of the Pane so
+   it shares the PageHeader's left edge (SR-019 a dashboard is not centred, SR-285; decision 1A 2A, Dec 8, 2026); Send
+   and Add money at the end of the PageHeader. */
+.lh-home-column { width: 100%; max-width: var(--layout-container-reading); margin-inline: 0; display: flex; flex-direction: column; gap: var(--gap-40); }
 .lh-header-actions { margin-inline-start: auto; display: flex; align-items: center; gap: var(--gap-8); }
 /* In the 720 column the three tiles share the width from 768 up (Figma: 232 each, Gap/12); on a phone they scroll. */
 @media (min-width: 768px) {
