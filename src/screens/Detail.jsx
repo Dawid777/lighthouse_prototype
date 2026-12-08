@@ -76,9 +76,11 @@ export function DetailPanel({ detail, isOpen, onClose, onAction, isCompact }) {
     } else {
       sub = `${t.status === 'Pending' ? 'Pending ' : ''}${t.status === 'Pending' ? t.type.toLowerCase() : t.type}, ${t.date}`;
       rows = [['Status', t.status === 'Pending' ? 'Pending, not yet complete. You can report a problem once it completes.' : <Badge key="b" tone={tone}>{t.status}</Badge>], ['Date', t.date], ['Type', t.type], ...cardRows];
+      // On the iPhone Close is the sheet's primary (Figma iOS 2.1.q); the web keeps it outlined (Figma 1.5.c).
+      const closeStyle = IOS ? {} : { variant: 'outlined', tone: 'secondary' };
       actions = (close) => (cleared
-        ? <><Button variant="ghost" tone="secondary" size="l" onPress={() => setStep('report')}>Report a problem</Button><Button variant="outlined" tone="secondary" size="l" onPress={close}>Close</Button></>
-        : <Button variant="outlined" tone="secondary" size="l" onPress={close}>Close</Button>);
+        ? <><Button variant="ghost" tone="secondary" size="l" onPress={() => setStep('report')}>Report a problem</Button><Button size="l" {...closeStyle} onPress={close}>Close</Button></>
+        : <Button size="l" {...closeStyle} onPress={close}>Close</Button>);
     }
   } else if (kind === 'acc') {
     const a = state.accounts.find((x) => x.id === id); if (!a) return null;
