@@ -83,6 +83,7 @@ function TransactionList({ open, preset = {} }) {
           </Popover>
         </MenuTrigger>
       </>} />
+      {!IOS && load === 'ready' && <div className="lh-section lh-views-row"><TableBar part="views" views={DIRECTIONS} value={dir} onChange={setDir} /></div>}
       {load !== 'ready' ? (
         <div className="lh-section">
           {load === 'error'
@@ -110,7 +111,7 @@ function TransactionList({ open, preset = {} }) {
           ))}
       </div>
       )}
-      {!IOS && <div className="lh-section lh-table-bar"><TableBar views={DIRECTIONS} value={dir} onChange={setDir} showPages={load === 'ready'} /></div>}
+      {!IOS && load === 'ready' && <div className="lh-section lh-table-bar"><TableBar part="pages" views={DIRECTIONS} value={dir} onChange={setDir} /></div>}
     </>
   );
 }

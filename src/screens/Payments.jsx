@@ -66,9 +66,10 @@ export function Payments({ preset: initial }) {
       : null;
   return (
     <>
-      {/* Web: the views sit in the bottom bar (Tables B2, SR-203); iPhone keeps them under the title. */}
+      {/* Web: the views under the PageHeader, Pagination at the end of the page (Dec 8, 2026); iPhone keeps them under the title. */}
       <Header inline togglesCentred title="Payments" actions={tools}
         toggles={IOS ? <SegmentedControl label="View" items={VIEWS} value={view} onChange={setView} /> : undefined} />
+      {!IOS && <div className="lh-section lh-views-row"><TableBar part="views" views={VIEWS} value={view} onChange={setView} /></div>}
       <div className="lh-actions lh-actions--start">
         <Button size="m" onPress={() => go('#/transactions/send')}>Send money</Button>
         <FileTrigger onSelect={(f) => f && f[0] && toast(`${f[0].name} added to the Inbox`, 'success')}><Button size="m" variant="outlined" tone="secondary">Upload bill</Button></FileTrigger>
@@ -97,7 +98,7 @@ export function Payments({ preset: initial }) {
           </>
         )}
       </div>
-      {!IOS && <div className="lh-section lh-table-bar"><TableBar views={VIEWS} value={view} onChange={setView} showPages={!nothing} /></div>}
+      {!IOS && !nothing && <div className="lh-section lh-table-bar"><TableBar part="pages" views={VIEWS} value={view} onChange={setView} /></div>}
     </>
   );
 }

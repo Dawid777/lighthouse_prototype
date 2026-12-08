@@ -787,3 +787,5 @@ input[type="search"]::-webkit-search-cancel-button { appearance: none; }
 .srn-table-bar.is-narrow > .srn-button { align-self: flex-start; }
 .lh-table-bar > .srn-table-bar { flex: 1 1 auto; width: 100%; }
 .srn-table-bar.is-narrow > .srn-pagination { align-self: flex-end; }
+.srn-table-bar.is-pages { justify-content: flex-end; }
+.lh-views-row > .srn-table-bar { padding-block: var(--gap-0); }
