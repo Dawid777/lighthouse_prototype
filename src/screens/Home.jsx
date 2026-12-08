@@ -9,7 +9,7 @@ import { cx } from '../serenity/Button.jsx';
 import { Chart, LinePlot, DonutPlot } from '../serenity/Chart.jsx';
 import { GridList, GridListItem } from '../serenity/GridList.jsx';
 import { useStore, total } from '../data.js';
-import { usePreset } from '../hooks.js';
+import { usePreset, useMedia } from '../hooks.js';
 import { fmt, signed, compactK, pct } from '../format.js';
 
 // Home (Figma 1.0 Home: one column, Dec 8, 2026): see the comment above the return of Home.
@@ -133,15 +133,16 @@ export function Placeholder({ title }) {
 // Home: simple (Figma 1.0.b): the greeting, the Operating balance with the runway, Send, this week in and out, and on the
 // right what needs the person.
 function HomeSimple({ open, op, month }) {
+  const roomy = useMedia('(min-width: 768px)');
   return (
     <>
-      <PageHeader>Morning, Dawid</PageHeader>
+      <PageHeader toolbar={IOS ? undefined : <div className="lh-header-actions"><Button size={roomy ? 'm' : 's'} onPress={() => open({ kind: 'send' })}>Send</Button></div>}>Morning, Dawid</PageHeader>
       <div className="lh-columns">
         <div className="lh-column">
           <div className="lh-section">
             <Stat size="l" id="op-balance" value={fmt(op.balance)} description={`${fmt(op.available)} available · 4 months of runway`}>Operating account, USDC</Stat>
           </div>
-          <div className="lh-actions"><Button size="l" onPress={() => open({ kind: 'send' })}>Send</Button></div>
+          {IOS && <div className="lh-actions"><Button size="l" onPress={() => open({ kind: 'send' })}>Send</Button></div>}
           <section className="lh-section lh-stack" aria-labelledby="week-title">
             <h2 className="text-subtitle-small" id="week-title">This week</h2>
             <div className="lh-stat-row">
@@ -275,7 +276,7 @@ function AccountTile({ icon, name, number, amount, share, caption, isNew, loadin
         <span className="lh-account-plate lh-account-plate--sunken" aria-hidden="true"><Icon name="plus" size={24} /></span>
         <span className="lh-account-new-text">
           <span className="text-body-strong-medium">New account</span>
-          <span className="text-caption-medium lh-account-caption">For tax, payroll or a project</span>
+          <span className="text-caption-medium lh-account-caption">For tax or a project</span>
         </span>
       </AriaButton>
     );

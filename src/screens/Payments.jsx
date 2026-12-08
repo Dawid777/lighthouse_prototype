@@ -46,17 +46,22 @@ export function Payments({ preset: initial }) {
   const openBill = (k) => { const b = state.bills.find((x) => x.id === k); toast(`${b.vendor}: bill details open here in the product`); };
   const rows = bills.map((b) => ({ id: b.id, Vendor: b.vendor, Invoice: b.invoice, Due: b.due, Amount: `${fmt(b.amount)} USDC`, Status: <Tone tone={b.tone}>{b.status}</Tone> }));
   const viewEmpty = { approval: 'No bills to pay', scheduled: 'Nothing scheduled', paid: 'No bills paid yet', inbox: 'Nothing to pay' }[view];
+  // Page actions at the top right in the PageHeader on every width (comment #47, Dec 8, 2026); below 768 Upload bill moves into More.
+  const upload = <FileTrigger onSelect={(f) => f && f[0] && toast(`${f[0].name} added to the Inbox`, 'success')}><Button size={wide || IOS ? 'm' : 's'} variant="outlined" tone="secondary">Upload bill</Button></FileTrigger>;
   const tools = (
     <>
       <ButtonIcon size="s" isSquare={false} aria-label="Recipients" onPress={() => toast('Recipients open here in the product')}><Icon name="users" size={16} /></ButtonIcon>
       <MenuTrigger>
         <ButtonIcon size="s" isSquare={false} aria-label="More"><Icon name="more" size={16} /></ButtonIcon>
         <Popover placement="bottom end" className="srn-popover--menu">
-          <Menu aria-label="More" onAction={() => { try { navigator.clipboard.writeText('bills@firefly.lighthouse.co'); } catch { /* */ } toast('Email address copied', 'success', { description: 'bills@firefly.lighthouse.co' }); }}>
+          <Menu aria-label="More" onAction={(k) => { if (k === 'upload') { toast('The file picker opens here'); return; } try { navigator.clipboard.writeText('bills@firefly.lighthouse.co'); } catch { /* */ } toast('Email address copied', 'success', { description: 'bills@firefly.lighthouse.co' }); }}>
+            {!wide && !IOS && <MenuItem id="upload" leading={<Icon name="download" size={16} />}>Upload bill</MenuItem>}
             <MenuItem id="email" leading={<Icon name="copy" size={16} />}>Copy the bills email address</MenuItem>
           </Menu>
         </Popover>
       </MenuTrigger>
+      {!IOS && <Button size={wide ? 'm' : 's'} onPress={() => go('#/transactions/send')}>Send money</Button>}
+      {!IOS && wide && upload}
     </>
   );
   const nothing = load === 'error'
@@ -70,10 +75,12 @@ export function Payments({ preset: initial }) {
       <Header inline togglesCentred title="Payments" actions={tools}
         toggles={IOS ? <SegmentedControl label="View" items={VIEWS} value={view} onChange={setView} /> : undefined} />
       {!IOS && <div className="lh-section lh-views-row"><TableBar part="views" views={VIEWS} value={view} onChange={setView} /></div>}
-      <div className="lh-actions lh-actions--start">
-        <Button size="m" onPress={() => go('#/transactions/send')}>Send money</Button>
-        <FileTrigger onSelect={(f) => f && f[0] && toast(`${f[0].name} added to the Inbox`, 'success')}><Button size="m" variant="outlined" tone="secondary">Upload bill</Button></FileTrigger>
-      </div>
+      {IOS && (
+        <div className="lh-actions lh-actions--start">
+          <Button size="m" onPress={() => go('#/transactions/send')}>Send money</Button>
+          {upload}
+        </div>
+      )}
       <div className="lh-section lh-stack">
         {nothing || (
           <>
