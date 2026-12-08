@@ -98,29 +98,49 @@ function TaskCard({ t, done, onPress }) {
   return <AriaButton onPress={onPress} className={({ isFocusVisible }) => cx('lh-task-card', 'motion-feedback-press', isFocusVisible && 'effect-focus-neutral')}>{body}</AriaButton>;
 }
 
-// Shared by the Sheet and the phone page: what the task is, approve, decline with a reason.
+// Shared by the Sheet and the phone page: what the task is, its main action, decline with a reason, skip for a scheduled run.
 function useTaskActions(t) {
-  const { dispatch } = useStore();
+  const { state, dispatch } = useStore();
   const [pending, setPending] = useState(false);
+  const d = t ? detailsOf(t, state) : {};
   const isPayment = t && (t.request || /Payment|transfer|monthly/i.test(t.type));
   const sub = t ? (t.amount != null ? `${fmt(t.amount)} USDC${t.request ? ' to Meridian' : ''}` : t.title) : '';
   const noun = isPayment ? 'Payment' : 'Request';
   const undo = t && { label: 'Undo', onPress: () => dispatch({ type: 'task-undo', id: t.id }) };
-  const approve = () => { setPending(true); setTimeout(() => { dispatch({ type: 'task-resolve', id: t.id, result: 'Approved by you', status: 'Approved', tone: 'green' }); toast(`${noun} approved`, 'success', { description: sub, action: undo }); go('#/tasks'); }, 600); };
+  const approve = () => { setPending(true); setTimeout(() => { dispatch({ type: 'task-resolve', id: t.id, result: d.done ? `${d.done} by you` : 'Approved by you', status: d.done ? 'Done' : 'Approved', tone: 'green' }); toast(d.done || `${noun} approved`, 'success', { description: sub, action: undo }); go('#/tasks'); }, 600); };
   const decline = (reason) => { dispatch({ type: 'task-resolve', id: t.id, result: reason.trim() ? `Declined: ${reason.trim()}` : 'Declined by you', status: 'Declined', tone: 'red' }); toast(`${noun} declined`, 'neutral', { description: sub, icon: 'notifications', action: undo }); go('#/tasks'); };
-  const approveLabel = !t ? '' : t.status === 'Needs review' ? 'Mark as reviewed' : t.amount != null ? `Approve ${fmt(t.amount)} USDC` : 'Approve';
-  const requester = !t ? '' : t.request ? 'Kristin Watson' : t.by === '—' ? 'The requester' : t.by;
-  return { isPayment, pending, approve, decline, approveLabel, requester };
+  const skip = () => { dispatch({ type: 'task-resolve', id: t.id, result: 'Run skipped by you', status: 'Done', tone: 'neutral' }); toast('Run skipped', 'neutral', { description: t.title, action: undo }); go('#/tasks'); };
+  const approveLabel = !t ? '' : d.approve || (t.amount != null ? `Approve ${fmt(t.amount)} USDC` : 'Approve');
+  const requester = !t ? '' : t.request ? 'Kristin Watson' : t.person || (t.by === '—' ? 'The requester' : t.by);
+  return { title: d.title, skipLabel: d.skip, isPayment, pending, approve, decline, skip, approveLabel, requester };
 }
 
-function TaskFacts({ t }) {
+// What each kind of task shows (Figma Tasks 1.1.a–1.1.l, Dec 8, 2026): the panel title, the Stat (or none), the details
+// and the main action. Some details are examples until product confirms them (annotated in Figma, decision 3A).
+const DETAILS = {
+  k1: (s) => ({ title: 'Payment request', stat: ['12,500.00', 'Amount, USDC', 'Requested by Kristin Watson · Sep 2, 2026'], rows: [['From', 'Operating account'], ['Balance', `${fmt(s.accounts[0].balance)} USDC`], ['To', 'Meridian Health Supplies'], ['Invoice', '#MH-2291']] }),
+  k2: (s) => ({ title: 'Internal transfer', stat: ['50,000.00', 'Amount, USDC', 'Requested by Darrell Steward · Sep 3, 2026'], rows: [['From', 'Reserve account'], ['To', 'Operating account'], ['Reserve balance', `${fmt(s.accounts[1].balance)} USDC`], ['Note', 'Payroll top-up']] }),
+  k3: () => ({ title: 'Recurring payment', stat: ['5,000.00', 'Every month, USDC', 'Requested by Alice Cooper · Sep 2, 2026'], rows: [['To', 'Jason Green'], ['From', 'Operating account'], ['Repeats', 'Monthly, on the 5th'], ['First payment', 'Oct 5, 2026']] }),
+  k4: () => ({ title: 'Payment request', stat: ['1,042.95', 'Amount, USDC', 'Due Sep 6, 2026'], rows: [['To', 'Jason Green'], ['From', 'Operating account'], ['Due', 'Sep 6, 2026']] }),
+  k5: () => ({ title: 'Budget overspend', stat: ['480.00', 'Over budget, USDC', 'Jane Black · Travel, September 2026'], rows: [['Budget', 'Travel, September 2026'], ['Limit', '2,000.00 USDC'], ['Spent', '2,480.00 USDC'], ['Last payment', 'Booking.com, Sep 4, 2026']] }),
+  k6: () => ({ title: 'Team invite', rows: [['Name', 'Bruce Collins'], ['Email', 'bruce.collins@firefly.com'], ['Role', 'Member'], ['Invited by', 'Landon Shepherd, Sep 2, 2026']], approve: 'Approve invite', done: 'Invite approved' }),
+  k7: () => ({ title: 'Limit change', stat: ['100,000.00', 'New daily payment limit, USDC', 'Requested by Landon Shepherd · Sep 1, 2026'], rows: [['Current limit', '50,000.00 USDC'], ['New limit', '100,000.00 USDC'], ['Applies to', 'Payments from Operating'], ['Starts', 'After approval']], approve: 'Approve limit', done: 'Limit approved' }),
+  k8: () => ({ title: 'Policy change', rows: [['Policy', 'Dual admin approval'], ['What changes', 'Payments over 25,000.00 USDC need two admins'], ['Requested by', 'Landon Shepherd, Aug 31, 2026'], ['Starts', 'After approval']], approve: 'Approve policy', done: 'Policy approved' }),
+  k9: () => ({ title: 'Transaction review', stat: ['300.03', 'Amount, USDC', 'Card payment · Sep 4, 2026'], rows: [['Merchant', 'Foodpanda'], ['Card', 'Ops card ••6034'], ['Category', 'Not set'], ['Receipt', 'Missing']], approve: 'Mark as reviewed', done: 'Marked as reviewed' }),
+  k10: () => ({ title: 'Receipt exemption', rows: [['Merchant', 'Monarch Books'], ['Requested by', 'Landon Shepherd, Sep 2, 2026'], ['Reason', 'The shop doesn’t issue receipts'], ['Applies to', 'Future payments to Monarch Books']], approve: 'Approve exemption', done: 'Exemption approved' }),
+  k11: () => ({ title: 'Forwarded emails', rows: [['Rule', 'Forward invoices to accounting'], ['To', 'accounting@firefly.com'], ['Waiting', '3 emails'], ['Since', 'Sep 1, 2026']], approve: 'Turn on forwarding', done: 'Forwarding is on' }),
+  k12: () => ({ title: 'Payroll, September', stat: ['82,400.00', 'Total, USDC', '14 people · Runs Sep 1, 2026'], rows: [['From', 'Operating account'], ['People', '14'], ['Runs', 'Sep 1, 2026'], ['Approved by', 'Landon Shepherd and you']], approve: 'Run now', done: 'Payroll sent', skip: 'Skip this run' }),
+};
+const detailsOf = (t, state) => (DETAILS[t.id] ? DETAILS[t.id](state) : { title: t.type, stat: t.amount != null ? [fmt(t.amount), 'Amount, USDC', t.by] : null, rows: [['Task', t.title], ['Type', t.type], ['Requested by', t.by], ['Status', t.status]] });
+
+function TaskFacts({ t, size = 'm', heading }) {
   const { state } = useStore();
+  const d = detailsOf(t, state);
+  const list = <DescriptionList items={d.rows} />;
   return (
     <>
-      {t.amount != null && <Stat value={fmt(t.amount)} description={`Requested by ${t.request ? 'Kristin Watson · Sep 2, 2026' : t.by}`}>Amount, USDC</Stat>}
-      <DescriptionList items={t.request
-        ? [['From', 'Operating account'], ['Balance', `${fmt(state.accounts[0].balance)} USDC`], ['To', 'Meridian Health Supplies'], ['Invoice', '#MH-2291']]
-        : [['Task', t.title], ['Type', t.type], ['Requested by', t.by], ['Status', t.status]]} />
+      {d.stat && <Stat size={size} value={d.stat[0]} description={d.stat[2]}>{d.stat[1]}</Stat>}
+      {heading ? <section className="lh-stack" aria-labelledby="td"><H2 id="td">Details</H2>{list}</section> : list}
     </>
   );
 }
@@ -138,8 +158,8 @@ function TaskSheet({ id, declining }) {
     <Sheet position="end" isOpen={!!t} onOpenChange={(o) => !o && close()}>
       {t && (mode === 'task'
         ? (
-          <Dialog isDismissible title={a.isPayment ? 'Payment request' : t.type}
-            footer={<ButtonGroup><Button variant="outlined" tone="secondary" size="m" onPress={() => setMode('decline')} isDisabled={a.pending}>Decline</Button><Button size="m" onPress={a.approve} isPending={a.pending} pendingLabel="Approving">{a.approveLabel}</Button></ButtonGroup>}>
+          <Dialog isDismissible title={a.title}
+            footer={<ButtonGroup><Button variant="outlined" tone="secondary" size="m" onPress={a.skipLabel ? a.skip : () => setMode('decline')} isDisabled={a.pending}>{a.skipLabel || 'Decline'}</Button><Button size="m" onPress={a.approve} isPending={a.pending} pendingLabel="Working">{a.approveLabel}</Button></ButtonGroup>}>
             <div><Tone tone={t.request ? 'amber' : t.tone}>{t.request ? 'Expires in 6 hours' : t.status}</Tone></div>
             <TaskFacts t={t} />
           </Dialog>
@@ -168,12 +188,12 @@ function TaskDetail({ id, declining }) {
   if (!t) return <div className="lh-section"><EmptyState size="m" headingLevel={1} icon="check-circle" title="This task is done" description="Someone approved or declined it." action={<Button size="s" variant="outlined" tone="secondary" href="#/tasks">Back to Tasks</Button>} /></div>;
   return (
     <>
-      <Header inline title={a.isPayment ? 'Payment request' : t.type} crumbs={[{ label: 'Tasks', href: '#/tasks' }, { label: a.isPayment ? 'Payment request' : t.type }]} badges={<Tone tone={t.request ? 'amber' : t.tone}>{t.request ? 'Expires in 6 hours' : t.status}</Tone>}
+      <Header inline title={a.title} crumbs={[{ label: 'Tasks', href: '#/tasks' }, { label: a.title }]} badges={<Tone tone={t.request ? 'amber' : t.tone}>{t.request ? 'Expires in 6 hours' : t.status}</Tone>}
         actions={(
           <MenuTrigger>
             <ButtonIcon size="s" isSquare={false} aria-label="More"><Icon name="more" size={16} /></ButtonIcon>
             <Popover placement="bottom end" className="srn-popover--menu">
-              <Menu aria-label="Task actions" onAction={(k) => toast(k === 'remind' ? 'Reminder sent to Kristin Watson' : 'Task link copied')}>
+              <Menu aria-label="Task actions" onAction={(k) => toast(k === 'remind' ? `Reminder sent to ${a.requester}` : 'Task link copied')}>
                 <MenuItem id="copy" leading={<Icon name="copy" size={16} />}>Copy link</MenuItem>
                 <MenuItem id="remind" leading={<Icon name="notifications" size={16} />}>Remind requester</MenuItem>
               </Menu>
@@ -182,15 +202,10 @@ function TaskDetail({ id, declining }) {
         )} />
       <div className="lh-section lh-stack lh-inv-detail">
         <div className="lh-detail-main lh-stack">
-          {t.amount != null && <Stat size="l" value={fmt(t.amount)} description={`Requested by ${t.request ? 'Kristin Watson · Sep 2, 2026' : t.by}`}>Amount, USDC</Stat>}
-          <section className="lh-stack" aria-labelledby="td"><H2 id="td">Details</H2>
-            <DescriptionList items={t.request
-              ? [['From', 'Operating account'], ['Balance', `${fmt(state.accounts[0].balance)} USDC`], ['To', 'Meridian Health Supplies'], ['Invoice', '#MH-2291']]
-              : [['Task', t.title], ['Type', t.type], ['Requested by', t.by], ['Status', t.status]]} />
-          </section>
+          <TaskFacts t={t} size="l" heading />
           <div className="lh-stack lh-stack--tight lh-draft-actions">
-            <Button size="l" onPress={a.approve} isPending={a.pending} pendingLabel="Approving">{a.approveLabel}</Button>
-            <Button size="l" variant="outlined" tone="secondary" onPress={() => setDecline(true)} isDisabled={a.pending}>Decline</Button>
+            <Button size="l" onPress={a.approve} isPending={a.pending} pendingLabel="Working">{a.approveLabel}</Button>
+            <Button size="l" variant="outlined" tone="secondary" onPress={a.skipLabel ? a.skip : () => setDecline(true)} isDisabled={a.pending}>{a.skipLabel || 'Decline'}</Button>
           </div>
         </div>
       </div>
