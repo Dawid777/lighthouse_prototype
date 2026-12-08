@@ -128,6 +128,8 @@ function CardList({ preset = {} }) {
     <>
       <Header inline title="Cards" actions={actions}
         toggles={<SegmentedControl label="View" items={[{ id: 'manage', label: 'Manage' }, { id: 'subs', label: 'Subscriptions' }]} value={view} onChange={setView} />} />
+      {/* Saved views under the header (designer's choice of Dec 8, 2026, a departure from SR-203 sent to Adam as a request), as in Transactions, Payments and Invoices. */}
+      {!IOS && view === 'manage' && load === 'ready' && <div className="lh-section lh-views-row"><TableBar part="views" views={CARD_VIEWS} value={saved} onChange={setSaved} /></div>}
       {IOS && state.approval && (
         <div className="lh-section">
           <Banner tone="info" title={`${state.approval.merchant} is waiting for your approval`} action={<Link onPress={() => setApproving(true)}>Review</Link>}>{`${fmt(state.approval.amount)} USDC on AWS billing ••0330, ${clock(state.approval.left || 252)} left`}</Banner>
@@ -175,8 +177,8 @@ function CardList({ preset = {} }) {
               ))
               : empty}
       </div>
-      {/* The bottom bar of the list (Tables B2, SR-203): saved views, Add view, Pagination; not on the iPhone (iOS 1.1). */}
-      {!IOS && view === 'manage' && load === 'ready' && <div className="lh-section lh-table-bar"><TableBar views={CARD_VIEWS} value={saved} onChange={setSaved} /></div>}
+      {/* The bottom bar of the list keeps only Pagination; not on the iPhone (iOS 1.1). */}
+      {!IOS && view === 'manage' && load === 'ready' && <div className="lh-section lh-table-bar"><TableBar part="pages" views={CARD_VIEWS} value={saved} onChange={setSaved} /></div>}
     </>
   );
 }
