@@ -15,7 +15,6 @@ export const NAV = [
   { id: 'payments', label: 'Payments', icon: 'send' },
   { id: 'invoices', label: 'Invoices', icon: 'file' },
   { id: 'tasks', label: 'Tasks', icon: 'check-circle' },
-  { id: 'team', label: 'Team', icon: 'user' },
 ];
 
 // Serenity NavigationTreeItem (expanded) and NavigationTreeItem: Icon (the rail) over the React Aria NavigationTreeItem: the

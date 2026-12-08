@@ -31,7 +31,7 @@ export function DetailPanel({ detail, isOpen, onClose, onAction, isCompact }) {
   } else if (kind === 'card') {
     const c = state.cards.find((x) => x.id === id); if (!c) return null;
     title = c.name; sub = `${c.type} card · ••${c.last4}`; amount = fmt(c.balance);
-    rows = [['Status', <Badge key="b">{c.frozen ? 'Frozen' : 'Active'}</Badge>], ['Cardholder', c.holder], ['Number', `•••• •••• •••• ${c.last4}`], ['Spent this month', `${fmt(c.spent)} USDC`]];
+    rows = [['Status', <Badge key="b">{c.frozen ? 'Frozen' : 'Active'}</Badge>], ['Number', `•••• •••• •••• ${c.last4}`], ['Spent this month', `${fmt(c.spent)} USDC`]];
     actions = () => <><Button variant="outlined" tone="secondary" size="l" onPress={() => { dispatch({ type: 'toggle-freeze', id: c.id }); toast(`${c.name} ${c.frozen ? 'unfrozen' : 'frozen'}`); }}>{c.frozen ? 'Unfreeze card' : 'Freeze card'}</Button><Button size="l" href="#/cards">Open in Cards</Button></>;
   } else if (kind === 'ctx') {
     // A card transaction (Cards 1.5): the row of the card's Transactions view. The key is ctx:<transaction>:<card>.
@@ -42,7 +42,7 @@ export function DetailPanel({ detail, isOpen, onClose, onAction, isCompact }) {
     const cat = t.category && CATEGORIES.find((k) => k.id === t.category);
     const allowed = cat && c && c.controls && c.controls.categories[cat.id];
     const cleared = t.amount < 0 && (t.status === 'Paid' || t.status === 'Receipt missing');
-    const cardRows = [c && ['Card', `${c.name} ••${c.last4}`], c && ['Cardholder', c.holder]];
+    const cardRows = [c && ['Card', `${c.name} ••${c.last4}`]];
     title = t.merchant; amount = signed(t.amount);
     if (step === 'report') {
       title = 'Report a problem'; amount = null; sub = `${t.merchant}, ${signed(t.amount)} USDC, ${t.date}. You have 179 days left of 180 to report this payment.`;

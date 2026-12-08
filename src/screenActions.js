@@ -195,11 +195,6 @@ const LISTS = [
   { dialog: 'Your transfer is done', title: 'Transfer done sheet', actions: [
     ['Done', 'Closes the sheet. Both balances are updated.'],
   ] },
-  { dialog: /^Decline this (payment|request)\?$/, title: 'Decline sheet', actions: [
-    ['Reason', 'Optional. The person who asked sees it.'],
-    ['Decline', 'Declines it. The Toast has Undo.'],
-    ['Cancel', 'Goes back to the task.'],
-  ] },
   { dialog: /^(Add|Edit) item$/, title: 'Invoice item sheet', actions: [
     ['Description, quantity and price', 'The line on the invoice.'],
     ['Save', 'Adds or updates the line. The total updates.'],
@@ -372,18 +367,17 @@ const LISTS = [
     ['Search', 'Opens search: go to any section, or start an action.'],
     ['Notifications', 'Shows what’s new. Nothing is waiting yet.'],
     ['Send', 'Sends USDC: the payment, the review, then Payment sent.'],
-    ['Needs you', '3 tasks waiting opens Tasks; 3 invoices overdue opens Invoices.'],
+    ['Needs you', '4 tasks waiting opens Tasks; 3 invoices overdue opens Invoices.'],
     TABS,
   ] },
 
   // ——— Cards
   { path: 'cards/new', title: 'New card', actions: [
     BACK,
-    ['Cardholder', 'Who gets the card.'],
     ['Card nickname', 'Required.'],
     ['Virtual or Physical', 'The kind of card. It spends the account balance; there’s no credit.'],
     ['Spend limit', 'Optional: per transaction, monthly, total or single use, and the amount.'],
-    ['Require a receipt above 75.00 USDC', 'The cardholder gets a prompt to add a receipt.'],
+    ['Require a receipt above 75.00 USDC', 'You get a prompt to add a receipt.'],
     ['Create card', 'Creates the card and shows it ready.'],
     TABS,
   ] },
@@ -425,7 +419,7 @@ const LISTS = [
   { path: 'cards', title: 'Cards', actions: [
     ['Review', 'When a shop asks to check it’s you, the banner opens the approval with the time left.'],
     ['Manage or Subscriptions', 'Switches between all cards and the cards that pay subscriptions.'],
-    ['Search cards', 'Finds a card by name, cardholder or last 4 digits.'],
+    ['Search cards', 'Finds a card by name or last 4 digits.'],
     ['Filters', 'Shows cards of one status: Active, Frozen or Suspended.'],
     ['More', 'Export as CSV downloads the cards shown.'],
     ['New card', 'Opens New card.'],
@@ -459,7 +453,7 @@ const LISTS = [
 
   // ——— Payments, money movement
   { path: 'payments', title: 'Payments', actions: [
-    ['Inbox, Needs approval, Scheduled, Paid', 'Switches the list of bills.'],
+    ['Inbox, To pay, Scheduled, Paid', 'Switches the list of bills.'],
     ['Recipients', 'Prototype only: a note says recipients open.'],
     ['More', 'Copies the email address that forwards bills to the Inbox.'],
     ['Send money', 'Opens Send money.'],
@@ -481,7 +475,7 @@ const LISTS = [
     ['Transfer', 'Opens Transfer funds between Operating and Reserve.'],
     ['Deposit', 'Opens Add money.'],
     ['Request', 'Opens New invoice, to ask someone to pay you.'],
-    ['Payments', 'Needs approval opens Tasks; the others open Payments.'],
+    ['Payments', 'Each line opens Payments.'],
     ['A request', 'Opens the invoice.'],
     TABS,
   ] },
@@ -544,14 +538,13 @@ const LISTS = [
   // ——— Tasks, Settings, Help, More, map
   { path: 'tasks/*', title: 'Task', actions: [
     BACK,
-    ['Approve', 'Approves it and goes back to Tasks. The Toast has Undo.'],
-    ['Decline', 'Opens a sheet for an optional reason, then declines it.'],
+    ['Upload document, Verify again, Activate card or Answer questions', 'Does the task. What you send moves to In review with the date we reply by; an activated card moves to Completed.'],
     TABS,
   ] },
   { path: 'tasks', title: 'Tasks', actions: [
     BACK,
     ['Incomplete or Completed', 'Switches the list.'],
-    ['A task card', 'Opens it to approve or decline.'],
+    ['A task card', 'Opens what we need from you and its one action.'],
     TABS,
   ] },
   { path: 'settings/preferences', title: 'Preferences', actions: [

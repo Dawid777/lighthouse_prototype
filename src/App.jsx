@@ -104,7 +104,7 @@ export const SCREENS = {
   'card-saved': { route: 'cards', step: 'c4', preset: { toast: ['Changes saved', 'success', { description: 'AWS billing ••0330', quiet: true }] } },
   'card-edit': { route: 'cards', step: 'c4/edit' },
   'card-new': { route: 'cards', step: 'new' },
-  'card-ready': { route: 'cards', step: 'cnew/ready', seed: [{ type: 'card-create', card: { id: 'cnew', name: 'Alan’s virtual card', last4: '4417', type: 'Virtual', kind: 'credit', holder: 'Alan Rutledge', balance: 2000, spent: 0, limit: 2000, period: 'Monthly', status: 'Active', account: 'Card float ••6034', created: 'Today', design: 'aurora' } }] },
+  'card-ready': { route: 'cards', step: 'cnew/ready', seed: [{ type: 'card-create', card: { id: 'cnew', name: 'Subscriptions', last4: '4417', type: 'Virtual', kind: 'credit', holder: 'Dawid', balance: 2000, spent: 0, limit: 2000, period: 'Monthly', status: 'Active', account: 'Card float ••6034', created: 'Today', design: 'aurora' } }] },
   'card-transactions': { route: 'cards', step: 'c4/transactions' },
   'card-tx-pending': { route: 'cards', step: 'c4/transactions', overlay: { kind: 'detail', key: 'ctx:ct1:c4' } },
   'card-tx-declined': { route: 'cards', step: 'c4/transactions', seed: [{ type: 'card-category', id: 'c4', category: 'software', on: false }], overlay: { kind: 'detail', key: 'ctx:ct2:c4' } },
@@ -140,11 +140,10 @@ export const SCREENS = {
   reminders: { route: 'invoices', step: 'reminders' },
   tasks: { route: 'tasks' },
   'task-request': { route: 'tasks', step: 'k1' },
-  'task-decline': { route: 'tasks', step: 'k1/decline' },
-  'task-transfer': { route: 'tasks', step: 'k2' },
-  'task-invite': { route: 'tasks', step: 'k6' },
-  'task-review': { route: 'tasks', step: 'k9' },
-  'task-payroll': { route: 'tasks', step: 'k12' },
+  'task-verify': { route: 'tasks', step: 'k2' },
+  'task-activate': { route: 'tasks', step: 'k3' },
+  'task-dispute': { route: 'tasks', step: 'k4' },
+  'task-review': { route: 'tasks', step: 'k5' },
   'tasks-completed': { route: 'tasks', preset: { view: 'done' } },
   'tasks-done': { route: 'tasks', seed: [{ type: 'tasks-clear' }] },
   settings: { route: 'settings' },
@@ -291,7 +290,7 @@ export function App({ initial, initialTheme }) {
       else if (k === 'help') location.hash = '#/help';
       else if (k === 'logout') { toast('Logged out'); location.hash = '#/signup'; }
     }}>
-      <MenuSection title={<span className="text-caption-strong-small">Firefly LLC · Admin</span>}>
+      <MenuSection title={<span className="text-caption-strong-small">Firefly LLC</span>}>
         <MenuItem id="settings">Settings</MenuItem>
         <MenuItem id="preferences">Preferences</MenuItem>
         <MenuItem id="privacy">Privacy and data</MenuItem>

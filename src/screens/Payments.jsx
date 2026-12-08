@@ -17,14 +17,14 @@ import { fmt, signed, compactK } from '../format.js';
 
 const go = (h) => { location.hash = h; };
 
-// Payments (Figma 51:5678): 1.0 Inbox, 1.0.a Needs approval, 1.0.b Scheduled, 1.0.c Paid (the SegmentedControl views),
+// Payments (Figma 51:5678): 1.0 Inbox, 1.0.a To pay (Stage 1 is one person, so nothing waits for someone's approval; decision 1B, Dec 8, 2026), 1.0.b Scheduled, 1.0.c Paid (the SegmentedControl views),
 // 1.0.d You’re all caught up and 1.0.e Couldn’t load. From 1024 up the bills are a Table; below it they are GridLists by
-// group (Overdue, Due soon, Needs approval, Scheduled, Drafts). preset: { view, state: 'empty' | 'error' }.
-const VIEWS = [{ id: 'inbox', label: 'Inbox' }, { id: 'approval', label: 'Needs approval' }, { id: 'scheduled', label: 'Scheduled' }, { id: 'paid', label: 'Paid' }];
+// group (Overdue, Due soon, To pay, Scheduled, Drafts). preset: { view, state: 'empty' | 'error' }.
+const VIEWS = [{ id: 'inbox', label: 'Inbox' }, { id: 'approval', label: 'To pay' }, { id: 'scheduled', label: 'Scheduled' }, { id: 'paid', label: 'Paid' }];
 const GROUPS = [
   ['Overdue', (b) => /late/.test(b.status), (b) => b.status],
   ['Due soon', (b) => /^Due/.test(b.status), (b) => b.status],
-  ['Needs approval', (b) => b.group === 'approval', (b) => `Needs you · ${b.due}`],
+  ['To pay', (b) => b.group === 'approval', (b) => `Due · ${b.due}`],
   ['Scheduled', (b) => b.group === 'scheduled', (b) => `Auto-pay, ${b.due}`],
   ['Drafts', (b) => b.status === 'Draft', (b) => (/^No /.test(b.invoice) ? 'Draft, no invoice no.' : `Draft, due ${b.due}`)],
   ['Paid', (b) => b.group === 'paid', (b) => `Paid · ${b.due}`],
@@ -43,9 +43,9 @@ export function Payments({ preset: initial }) {
   const toPay = inbox.reduce((s, b) => s + b.amount, 0);
   const overdue = inbox.filter((b) => /late/.test(b.status)).reduce((s, b) => s + b.amount, 0);
   const soon = inbox.filter((b) => /^Due/.test(b.status));
-  const openBill = (k) => { const b = state.bills.find((x) => x.id === k); if (b.group === 'approval') go('#/tasks/k1'); else toast(`${b.vendor}: bill details open here in the product`); };
+  const openBill = (k) => { const b = state.bills.find((x) => x.id === k); toast(`${b.vendor}: bill details open here in the product`); };
   const rows = bills.map((b) => ({ id: b.id, Vendor: b.vendor, Invoice: b.invoice, Due: b.due, Amount: `${fmt(b.amount)} USDC`, Status: <Tone tone={b.tone}>{b.status}</Tone> }));
-  const viewEmpty = { approval: 'Nothing needs approval', scheduled: 'Nothing scheduled', paid: 'No bills paid yet', inbox: 'Nothing to pay' }[view];
+  const viewEmpty = { approval: 'No bills to pay', scheduled: 'Nothing scheduled', paid: 'No bills paid yet', inbox: 'Nothing to pay' }[view];
   const tools = (
     <>
       <ButtonIcon size="s" isSquare={false} aria-label="Recipients" onPress={() => toast('Recipients open here in the product')}><Icon name="users" size={16} /></ButtonIcon>
@@ -145,7 +145,7 @@ export function MoneyMovement({ parts = [] }) {
 export function MoveMoney({ open }) {
   const { state } = useStore();
   const inbox = state.bills.filter((b) => b.group === 'inbox' && b.status !== 'Draft');
-  const approval = state.tasks.filter((t) => t.status === 'Needs approval');
+  const approval = state.bills.filter((b) => b.group === 'approval');
   const scheduled = state.bills.filter((b) => b.group === 'scheduled');
   const requests = state.invoices.filter((i) => i.status === 'unpaid' || i.status === 'overdue');
   return (
@@ -157,9 +157,9 @@ export function MoveMoney({ open }) {
       </>} />
       <div className="lh-section lh-columns">
         <div className="lh-column">
-          <GridList id="mm-payments" header="Payments" onAction={(k) => go(k === 'approval' ? '#/tasks' : '#/payments')}>
+          <GridList id="mm-payments" header="Payments" onAction={() => go('#/payments')}>
             <GridListItem id="inbox" description={inbox.length ? `${inbox.length} bills` : 'Nothing to pay'} value={`${fmt(inbox.reduce((s, b) => s + b.amount, 0))} USDC`}>Inbox</GridListItem>
-            <GridListItem id="approval" description={approval.length ? `${approval.length} payments` : 'No payments waiting'} value={`${fmt(approval.reduce((s, t) => s + (t.amount || 0), 0))} USDC`}>Needs approval</GridListItem>
+            <GridListItem id="approval" description={approval.length ? `${approval.length} payments` : 'No payments waiting'} value={`${fmt(approval.reduce((s, b) => s + b.amount, 0))} USDC`}>To pay</GridListItem>
             <GridListItem id="scheduled" description={scheduled.length ? `${scheduled.length} payments` : 'Nothing scheduled'} value={`${fmt(scheduled.reduce((s, b) => s + b.amount, 0))} USDC`}>Scheduled</GridListItem>
           </GridList>
         </div>

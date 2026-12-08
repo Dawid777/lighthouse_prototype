@@ -19,7 +19,7 @@ import { FilterBar } from '../serenity/FilterBar.jsx';
 import { IOS, stepUp } from '../platform.js';
 
 // Cards (Figma 25:7122), frame by frame:
-// 1.0 list (Manage · Subscriptions; Table with select boxes and Pagination from 1024, a list grouped by cardholder below),
+// 1.0 list (Manage · Subscriptions; Table with select boxes and Pagination from 1024, a list below; one cardholder, so no Cardholder column and no groups, decision 1B, Dec 8, 2026),
 // 1.0.b Card cancelled (the row gone, Toast), 1.1 card (Overview) and its states, 1.2 Edit card, 1.3 New card, 1.4 Card
 // ready, 1.5 Transactions, 1.6 Spend controls. iOS adds Add to Apple Wallet and the 3-D Secure approval (2.1.t–2.1.w).
 // Routes: #/cards, #/cards/new, #/cards/<id>, #/cards/<id>/edit, #/cards/<id>/transactions, #/cards/<id>/ready.
@@ -33,7 +33,6 @@ export const LIMIT_TYPES = [
   { id: 'Single use', label: 'Single use', phrase: 'for a single use' },
 ];
 const ACCOUNTS = [{ id: 'Card float ••6034', label: 'Card float ••6034' }, { id: 'Operating ••4417', label: 'Operating ••4417' }, { id: 'Reserve ••1794', label: 'Reserve ••1794' }];
-const HOLDERS = [{ id: 'Alan Rutledge', label: 'Alan Rutledge' }, { id: 'Dawid', label: 'Dawid' }, { id: 'Kristin Watson', label: 'Kristin Watson' }, { id: 'Sofia Lindström', label: 'Sofia Lindström' }];
 const limitText = (c) => `${fmt(c.limit)} USDC ${(LIMIT_TYPES.find((l) => l.id === (c.period || 'Monthly')) || LIMIT_TYPES[1]).phrase}`;
 
 
@@ -60,7 +59,7 @@ export function Cards({ parts = [], preset, open }) {
 const iconButton = (label, icon, props = {}) => <ButtonIcon size="s" isSquare={false} aria-label={label} {...props}><Icon name={icon} size={16} /></ButtonIcon>;
 
 function exportCsv(cards) {
-  const rows = [['Card', 'Cardholder', 'Type', 'Spent this month (USDC)', 'Status'], ...cards.map((c) => [c.name, c.holder, `${c.type} ••${c.last4}`, c.spent.toFixed(2), c.status])];
+  const rows = [['Card', 'Type', 'Spent this month (USDC)', 'Status'], ...cards.map((c) => [c.name, `${c.type} ••${c.last4}`, c.spent.toFixed(2), c.status])];
   const csv = rows.map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
   try {
     const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
@@ -74,9 +73,8 @@ function exportCsv(cards) {
 function CardList({ preset = {} }) {
   const { state } = useStore();
   const [load, setLoad] = useState(preset.list || 'ready');
-  // Tables B2: the table from 768, the list grouped by cardholder on a phone (SR-082).
+  // Tables B2: the table from 768, the list on a phone (SR-082).
   const wide = useMedia('(min-width: 768px)') && !IOS;
-  const desktop = useMedia('(min-width: 1024px)');
   const [saved, setSaved] = useState('all');
   const [view, setView] = useState('manage');
   const [searching, setSearching] = useState(false);
@@ -84,7 +82,7 @@ function CardList({ preset = {} }) {
   const [status, setStatus] = useState(preset.status || 'all');
   const [selected, setSelected] = useState(new Set());
   const listed = load === 'empty' ? [] : state.cards.filter((c) => c.listed !== false);
-  const cards = listed.filter((c) => (saved === 'all' || c.type === saved) && (status === 'all' || c.status === status) && (!query.trim() || `${c.name} ${c.holder} ${c.last4}`.toLowerCase().includes(query.trim().toLowerCase())));
+  const cards = listed.filter((c) => (saved === 'all' || c.type === saved) && (status === 'all' || c.status === status) && (!query.trim() || `${c.name} ${c.last4}`.toLowerCase().includes(query.trim().toLowerCase())));
   const chosen = selected === 'all' ? cards : cards.filter((c) => selected.has(c.id));
   const toExport = chosen.length ? chosen : cards;
   const [approving, setApproving] = useState(!!preset.approve);
@@ -118,11 +116,6 @@ function CardList({ preset = {} }) {
       {iconButton('New card', 'plus', { onPress: () => go('#/cards/new') })}
     </>
   );
-  const groups = useMemo(() => {
-    const m = new Map();
-    cards.forEach((c) => { if (!m.has(c.holder)) m.set(c.holder, []); m.get(c.holder).push(c); });
-    return [...m.entries()];
-  }, [cards]);
   const empty = <EmptyState size="s" headingLevel={2} icon="credit-card" title="No cards match" description="Try another name or status." action={<Button size="s" variant="outlined" tone="secondary" onPress={() => { setQuery(''); setStatus('all'); }}>Clear filters</Button>} />;
 
   return (
@@ -142,7 +135,7 @@ function CardList({ preset = {} }) {
           <SearchField aria-label="Search cards" value={query} onChange={setQuery} onEscape={() => setSearching(false)} autoFocus className="srn-field">
             <Group className={({ isFocusWithin }) => cx('srn-field-group', 'srn-size-l', isFocusWithin ? 'effect-focus-neutral' : 'effect-field-default')}>
               <span className="lh-muted" aria-hidden="true"><Icon name="search-s" size={16} /></span>
-              <Input placeholder="Search by card, cardholder or last 4 digits" className="srn-input text-body-large" />
+              <Input placeholder="Search by card or last 4 digits" className="srn-input text-body-large" />
             </Group>
           </SearchField>
         </div>
@@ -164,19 +157,18 @@ function CardList({ preset = {} }) {
           : wide
             ? (
               <>
-                {/* Below 1024 without the Cardholder column, so card names show in full (decision 1A, Dec 8, 2026), as Transactions drops Type. */}
                 <Table label="Cards" selectionMode="multiple" selectedKeys={selected} onSelectionChange={setSelected}
-                  columns={[{ label: 'Card' }, { label: 'Status' }, desktop && { label: 'Cardholder' }, { label: 'Type' }, { id: 'Spent', label: 'Spent this month', align: 'end' }].filter(Boolean)}
-                  rows={cards.map((c) => ({ id: c.id, Card: <span className="lh-card-name"><CardThumb design={c.design} frozen={c.frozen} />{c.name}</span>, CardText: c.name, Cardholder: c.holder, Type: `${c.type} ••${c.last4}`, Spent: `${fmt(c.spent)} USDC`, Status: <Tone tone={statusTone[c.status] || 'neutral'}>{c.status}</Tone> }))}
+                  columns={[{ label: 'Card' }, { label: 'Status' }, { label: 'Type' }, { id: 'Spent', label: 'Spent this month', align: 'end' }]}
+                  rows={cards.map((c) => ({ id: c.id, Card: <span className="lh-card-name"><CardThumb design={c.design} frozen={c.frozen} />{c.name}</span>, CardText: c.name, Type: `${c.type} ••${c.last4}`, Spent: `${fmt(c.spent)} USDC`, Status: <Tone tone={statusTone[c.status] || 'neutral'}>{c.status}</Tone> }))}
                   onAction={(k) => go(`#/cards/${k}`)} empty={empty} />
               </>
             )
-            : groups.length
-              ? groups.map(([holder, list]) => (
-                <GridList key={holder} id={`cards-${holder.replace(/\W+/g, '-')}`} header={holder} onAction={(k) => go(`#/cards/${k}`)} className="lh-grouped">
-                  {list.map((c) => <GridListItem key={c.id} id={c.id} leading={<CardThumb design={c.design} frozen={c.frozen} />} description={`${c.type} ••${c.last4}`} value={c.status === 'Active' ? `${fmt(c.spent)} USDC` : c.status} isNew={c.isNew}>{c.name}</GridListItem>)}
+            : cards.length
+              ? (
+                <GridList id="cards-list" label="Cards" onAction={(k) => go(`#/cards/${k}`)}>
+                  {cards.map((c) => <GridListItem key={c.id} id={c.id} leading={<CardThumb design={c.design} frozen={c.frozen} />} description={`${c.type} ••${c.last4}`} value={c.status === 'Active' ? `${fmt(c.spent)} USDC` : c.status} isNew={c.isNew}>{c.name}</GridListItem>)}
                 </GridList>
-              ))
+              )
               : empty}
       </div>
       {/* The bottom bar of the list keeps only Pagination; not on the iPhone (iOS 1.1). */}
@@ -475,7 +467,7 @@ function EditCard({ id }) {
 // 1.3 New card
 function NewCard() {
   const { dispatch } = useStore();
-  const [v, setV] = useState({ holder: 'Alan Rutledge', name: 'Alan’s virtual card', format: 'Virtual', design: 'aurora', period: 'Monthly', limit: 2000, receipts: false });
+  const [v, setV] = useState({ holder: 'Dawid', name: 'Subscriptions', format: 'Virtual', design: 'aurora', period: 'Monthly', limit: 2000, receipts: false });
   const [err, setErr] = useState('');
   const create = (e) => {
     e.preventDefault();
@@ -491,14 +483,13 @@ function NewCard() {
       <Header inline title="New card" crumbs={[{ label: 'Cards', href: '#/cards' }, { label: 'New card' }]} />
       <Form onSubmit={create} className="lh-section lh-form lh-form--centred">
         <div className="lh-card-visual"><PaymentCard name={v.name || 'New card'} last4="4417" design={v.design} format={v.format} /></div>
-        <Select label="Cardholder" size="l" items={HOLDERS} selectedKey={v.holder} onSelectionChange={(x) => setV({ ...v, holder: x })} />
         <TextField label="Card nickname" size="l" value={v.name} onChange={(x) => { setV({ ...v, name: x }); setErr(''); }} isInvalid={!!err} errorMessage={err} />
         <div className="srn-field"><span className="text-label-medium">Format</span><SegmentedControl label="Format" items={['Virtual', 'Physical']} value={v.format} onChange={(x) => setV({ ...v, format: x })} /></div>
         <SwatchPicker label="Design" designs={CARD_DESIGNS} value={v.design} onChange={(x) => setV({ ...v, design: x })} />
         <Select label="Spend limit" optional size="l" items={LIMIT_TYPES} selectedKey={v.period} onSelectionChange={(x) => setV({ ...v, period: x })} description="A limit only lowers what the card can spend; the account balance is always the most it can spend." />
         <NumberField label="Limit, USDC" optional size="l" value={v.limit ?? NaN} placeholder="No limit" onChange={(x) => setV({ ...v, limit: x })} formatOptions={{ minimumFractionDigits: 2 }} minValue={0}
           description={v.period === 'Monthly' ? 'Resets on the 1st of each month' : undefined} />
-        <Switch leading isSelected={v.receipts} onChange={(x) => setV({ ...v, receipts: x })} description={`${v.holder.split(' ')[0]} gets a prompt to attach a receipt after each payment above this amount.`}>Require a receipt above 75.00 USDC</Switch>
+        <Switch leading isSelected={v.receipts} onChange={(x) => setV({ ...v, receipts: x })} description="You get a prompt to attach a receipt after each payment above this amount.">Require a receipt above 75.00 USDC</Switch>
         <Button type="submit" size="l" className="lh-wide-button">Create card</Button>
       </Form>
     </>
