@@ -111,11 +111,10 @@
   .lh-auth-logo-inline { display: inline-flex; }
   .lh-auth-main { align-items: flex-start; padding: var(--gap-40) var(--gap-16) var(--gap-24); flex: 0 0 auto; }
   .lh-auth-form { flex: 1 0 auto; }
-  .lh-auth.has-media-below .lh-auth-media-below { display: block; padding: var(--gap-16) var(--gap-24) var(--gap-24); }
+  /* No brand image under the form below 1024 (Figma Sign up 768, comment Dec 8, 2026): the form stands alone, as on a phone. */
   .lh-auth-footer { margin-block-start: auto; }
 }
 @media (max-width: 767px) {
-  .lh-auth.has-media-below .lh-auth-media-below { display: none; }
   .lh-auth-content { max-width: none; }
 }
 
