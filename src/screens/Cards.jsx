@@ -5,7 +5,7 @@ import { TextField, NumberField, Select } from '../serenity/Fields.jsx';
 import { Dialog, Modal, Popover, Menu, MenuItem, MenuSection, toast } from '../serenity/Overlays.jsx';
 import { DescriptionList, EmptyState, Stat } from '../serenity/Content.jsx';
 import { Meter, Banner } from '../serenity/Status.jsx';
-import { Header, Table, Tone, SegmentedControl, TabNav, TabPanelOf, Switch, PaymentCard, SwatchPicker, Pagination, H2 } from '../serenity/Data.jsx';
+import { Header, Table, Tone, SegmentedControl, TabNav, TabPanelOf, Switch, PaymentCard, CardThumb, SwatchPicker, Pagination, H2 } from '../serenity/Data.jsx';
 import { GridList, GridListItem } from '../serenity/GridList.jsx';
 import { Icon } from '../icons.jsx';
 import { useStore } from '../data.js';
@@ -163,14 +163,14 @@ function CardList({ preset = {} }) {
               <>
                 <Table label="Cards" selectionMode="multiple" selectedKeys={selected} onSelectionChange={setSelected}
                   columns={[{ label: 'Card' }, { label: 'Status' }, { label: 'Cardholder' }, { label: 'Type' }, { id: 'Spent', label: 'Spent this month', align: 'end' }]}
-                  rows={cards.map((c) => ({ id: c.id, Card: c.name, Cardholder: c.holder, Type: `${c.type} ••${c.last4}`, Spent: `${fmt(c.spent)} USDC`, Status: <Tone tone={statusTone[c.status] || 'neutral'}>{c.status}</Tone> }))}
+                  rows={cards.map((c) => ({ id: c.id, Card: <span className="lh-card-name"><CardThumb design={c.design} frozen={c.frozen} />{c.name}</span>, CardText: c.name, Cardholder: c.holder, Type: `${c.type} ••${c.last4}`, Spent: `${fmt(c.spent)} USDC`, Status: <Tone tone={statusTone[c.status] || 'neutral'}>{c.status}</Tone> }))}
                   onAction={(k) => go(`#/cards/${k}`)} empty={empty} />
               </>
             )
             : groups.length
               ? groups.map(([holder, list]) => (
                 <GridList key={holder} id={`cards-${holder.replace(/\W+/g, '-')}`} header={holder} onAction={(k) => go(`#/cards/${k}`)} className="lh-grouped">
-                  {list.map((c) => <GridListItem key={c.id} id={c.id} description={`${c.type} ••${c.last4}`} value={c.status === 'Active' ? `${fmt(c.spent)} USDC` : c.status} isNew={c.isNew}>{c.name}</GridListItem>)}
+                  {list.map((c) => <GridListItem key={c.id} id={c.id} leading={<CardThumb design={c.design} frozen={c.frozen} />} description={`${c.type} ••${c.last4}`} value={c.status === 'Active' ? `${fmt(c.spent)} USDC` : c.status} isNew={c.isNew}>{c.name}</GridListItem>)}
                 </GridList>
               ))
               : empty}
