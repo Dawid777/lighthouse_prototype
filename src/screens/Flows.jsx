@@ -230,7 +230,7 @@ export function AddMoneyDialog({ isOpen, onClose, initialStep = 'method', preset
   } else if (step === 'terms') {
     body = (
       <Dialog title="Before your first bank transfer" subtitle="Here’s how money from your bank reaches your Lighthouse account."
-        footer={<ButtonGroup>{secondary('Not now', () => go('method', 'back'))}<Button size="m" autoFocus onPress={() => { termsAccepted = true; go('bank'); }}>Accept and continue</Button></ButtonGroup>}>
+        footer={<ButtonGroup>{/* On iPhone the sheet's X closes it, so no Not now beside it (SR-059; Figma iOS 2.0.e, comment Dec 8, 2026). */}{!IOS && secondary('Not now', () => go('method', 'back'))}<Button size="m" autoFocus onPress={() => { termsAccepted = true; go('bank'); }}>Accept and continue</Button></ButtonGroup>}>
         <DescriptionList items={[['1. Your bank', 'You send AED from an account in your own name.'], ['2. Exchange partner', '[Partner name] converts it to USDC.'], ['3. Your account', 'The USDC arrives in your Lighthouse account.']]} />
         <p className="text-body-medium lh-muted">Lighthouse doesn’t hold your money on the way. [Partner name] does the conversion under its own terms. You don’t need an account with them.</p>
         {/* The partner's terms as a document row (Figma 2.0 and iOS 2.0.e, variant A of Dec 3, 2026), then the consent line. */}

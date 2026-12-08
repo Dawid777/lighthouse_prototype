@@ -77,7 +77,7 @@ const LISTS = [
   { dialog: 'Before your first bank transfer', title: 'Bank transfer terms sheet', actions: [
     ['[Partner name] terms', 'The row opens the partner’s terms, version 1.0.'],
     ['Accept and continue', 'Accepts once. Next time the sheet starts at the amount.'],
-    ['Not now', 'Closes the sheet.'],
+    ['Close', 'The X closes the sheet.'],
   ] },
   { dialog: 'Bank transfer', title: 'Bank transfer sheet', actions: [
     ['Currency', 'AED or USD.'],
