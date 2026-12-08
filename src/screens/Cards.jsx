@@ -76,6 +76,7 @@ function CardList({ preset = {} }) {
   const [load, setLoad] = useState(preset.list || 'ready');
   // Tables B2: the table from 768, the list grouped by cardholder on a phone (SR-082).
   const wide = useMedia('(min-width: 768px)') && !IOS;
+  const desktop = useMedia('(min-width: 1024px)');
   const [saved, setSaved] = useState('all');
   const [view, setView] = useState('manage');
   const [searching, setSearching] = useState(false);
@@ -163,8 +164,9 @@ function CardList({ preset = {} }) {
           : wide
             ? (
               <>
+                {/* Below 1024 without the Cardholder column, so card names show in full (decision 1A, Dec 8, 2026), as Transactions drops Type. */}
                 <Table label="Cards" selectionMode="multiple" selectedKeys={selected} onSelectionChange={setSelected}
-                  columns={[{ label: 'Card' }, { label: 'Status' }, { label: 'Cardholder' }, { label: 'Type' }, { id: 'Spent', label: 'Spent this month', align: 'end' }]}
+                  columns={[{ label: 'Card' }, { label: 'Status' }, desktop && { label: 'Cardholder' }, { label: 'Type' }, { id: 'Spent', label: 'Spent this month', align: 'end' }].filter(Boolean)}
                   rows={cards.map((c) => ({ id: c.id, Card: <span className="lh-card-name"><CardThumb design={c.design} frozen={c.frozen} />{c.name}</span>, CardText: c.name, Cardholder: c.holder, Type: `${c.type} ••${c.last4}`, Spent: `${fmt(c.spent)} USDC`, Status: <Tone tone={statusTone[c.status] || 'neutral'}>{c.status}</Tone> }))}
                   onAction={(k) => go(`#/cards/${k}`)} empty={empty} />
               </>
