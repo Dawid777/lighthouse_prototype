@@ -150,14 +150,19 @@ html[data-platform="ios"] .srn-modal-overlay.motion-exit-scrim:not(.ios-alert-ov
   html[data-platform="ios"] .srn-modal.motion-enter-dialog { animation-name: motion-enter-fade; }
   html[data-platform="ios"] .srn-modal.motion-exit-dialog:is([data-exiting], .is-exiting) { animation-name: motion-exit-fade; }
 }
-html[data-platform="ios"] .srn-modal .srn-dialog-head { flex-direction: row-reverse; align-items: center; padding: var(--gap-4) var(--gap-12) var(--gap-4); min-height: var(--size-56); }
+html[data-platform="ios"] .srn-modal .srn-dialog-head { flex-direction: row-reverse; align-items: center; padding: var(--gap-6) var(--gap-16) var(--gap-0); min-height: var(--size-44); }
 html[data-platform="ios"] .srn-modal .srn-dialog-titles { text-align: center; padding-block-start: var(--gap-0); gap: var(--gap-4); }
 html[data-platform="ios"] .srn-modal .srn-dialog-head:has(.srn-button-icon) .srn-dialog-titles { padding-inline-end: var(--size-44); }
 html[data-platform="ios"] .srn-modal .srn-dialog-head .srn-button-icon { background: var(--color-surface-frosted); border: var(--stroke-default) solid var(--color-stroke-subtle); width: var(--size-44); height: var(--size-44); }
-html[data-platform="ios"] .srn-modal .srn-dialog-body { padding: var(--gap-8) var(--gap-16); }
-html[data-platform="ios"] .srn-modal .srn-dialog-foot { padding: var(--gap-12) var(--gap-16) var(--gap-16); }
-html[data-platform="ios"] .srn-modal .srn-dialog-foot .srn-button-group { flex-direction: column; flex-wrap: nowrap; gap: var(--gap-8); }
-html[data-platform="ios"] .srn-modal .srn-dialog-foot .srn-button-group > * { flex: 1 1 auto; width: 100%; min-height: var(--component-height-control-l); }
+html[data-platform="ios"] .srn-modal .srn-dialog-body { padding: var(--gap-16) var(--gap-16) var(--gap-0); }
+/* SheetContent (Serenity, Dec 8, 2026): the header Gap/16 under the top of the sheet (the Grabber takes Gap/6 + Size/4,
+   then Gap/6), the close X Gap/16 from the leading edge, the body Gap/16 under the header, the Footer Gap/24 under the body
+   and Gap/24 above the bottom; the Footer is a vertical ButtonGroup: Buttons size l (Height/Field/L) at full width,
+   Gap/12 apart, the primary first (the markup keeps the web order, Cancel first, so the column is reversed). */
+html[data-platform="ios"] .srn-modal .srn-dialog-foot { padding: var(--gap-24) var(--gap-16) var(--gap-24); }
+html[data-platform="ios"] .srn-modal .srn-dialog-foot .srn-button-group { flex-direction: column; flex-wrap: nowrap; gap: var(--gap-12); }
+html[data-platform="ios"] .srn-modal-overlay:not(.ios-alert-overlay) .srn-modal .srn-dialog-foot .srn-button-group { flex-direction: column-reverse; }
+html[data-platform="ios"] .srn-modal .srn-dialog-foot .srn-button-group > * { flex: 0 0 auto; width: 100%; min-height: var(--component-height-field-l); }
 
 /* Toasts sit under the status bar. */
 html[data-platform="ios"] .srn-toast-region { top: calc(var(--ios-status) + var(--gap-4)); }

@@ -266,22 +266,22 @@ function CardDetail({ id, tab, preset, open }) {
   const meter = <Meter label="Spent this month" value={Math.min(100, (c.spent / c.limit) * 100)} valueLabel={`${fmt(c.spent)} of ${fmt(c.limit)} USDC`} tone="neutral" />;
 
   const roomy = useMedia('(min-width: 768px)');
-  const freezeInstead = <Button size={roomy ? 'm' : 's'} variant="outlined" tone="secondary" onPress={() => { setDialog(null); if (!c.frozen) { dispatch({ type: 'toggle-freeze', id }); toast('Card frozen', 'success', { description: `${c.name} ••${c.last4}`, quiet: true }); } }}>Freeze instead</Button>;
+  const freezeInstead = <Button size={IOS ? 'l' : roomy ? 'm' : 's'} variant="outlined" tone="secondary" onPress={() => { setDialog(null); if (!c.frozen) { dispatch({ type: 'toggle-freeze', id }); toast('Card frozen', 'success', { description: `${c.name} ••${c.last4}`, quiet: true }); } }}>Freeze instead</Button>;
   const dialogs = (
     <>
       {/* 1.1.b Report lost or stolen: irreversible, a replacement with a new number, subscriptions, disputes elsewhere */}
-      {/* SR-060: a centred Dialog with its buttons side by side (comments #50 and #51, Dec 8, 2026); below 768 Freeze instead sits under the text so the footer fits. */}
+      {/* SR-060: a centred Dialog with its buttons side by side (comments #50 and #51, Dec 8, 2026); below 768 on the web Freeze instead sits under the text so the footer fits; on the iPhone it is the second Button of the sheet's footer (Figma iOS 2.1.g). */}
       <Modal width={roomy ? 'm' : 's'} isOpen={dialog === 'report'} onOpenChange={(o) => !o && setDialog(null)}>
         <Dialog title={`Report ••${c.last4} lost or stolen?`}
           subtitle={`We block this card for good and send a replacement with a new number. Subscriptions on ••${c.last4} will fail until you move them to the new card. To question a payment, use Report a problem in Transactions. Might you find the card? Freeze it instead.`}
           footer={(
             <ButtonGroup>
               <Button slot="close" size="m" variant="outlined" tone="secondary">Cancel</Button>
-              {roomy && freezeInstead}
+              {(roomy || IOS) && freezeInstead}
               <Button size="m" tone="danger" onPress={() => { setDialog(null); dispatch({ type: 'card-replace', id }); toast('Card blocked, replacement on its way', 'success', { description: `${c.name} ••7781`, quiet: true }); go(`#/cards/${id}r`); }}>Report and replace</Button>
             </ButtonGroup>
           )}>
-          {!roomy && <div>{freezeInstead}</div>}
+          {!roomy && !IOS && <div>{freezeInstead}</div>}
         </Dialog>
       </Modal>
       {/* 1.1.e Freeze card: where it stops working, and what may still go through */}

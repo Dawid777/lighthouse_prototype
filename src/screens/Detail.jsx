@@ -8,6 +8,7 @@ import { RadioGroup } from '../serenity/Data.jsx';
 import { CATEGORIES } from './Cards.jsx';
 import { Icon } from '../icons.jsx';
 import { useStore, total } from '../data.js';
+import { IOS } from '../platform.js';
 import { fmt, signed, pct } from '../format.js';
 
 // The detail of a row on Home: a Sheet from the end edge on desktop (Dialog in the Sheet, isDismissible), a centred Modal
@@ -105,12 +106,13 @@ export function DetailPanel({ detail, isOpen, onClose, onAction, isCompact }) {
         <>
           <div className="srn-dialog-head">
             <div className="srn-dialog-titles">
-              <Heading slot="title" id="detail-title" className="text-subtitle-small srn-dialog-title">{title}</Heading>
-              <Text className="text-body-medium srn-dialog-subtitle">{sub}</Text>
+              <Heading slot="title" id="detail-title" className={IOS ? 'text-label-strong-medium srn-dialog-title' : 'text-subtitle-small srn-dialog-title'}>{title}</Heading>
+              {!IOS && <Text className="text-body-medium srn-dialog-subtitle">{sub}</Text>}
             </div>
             <ButtonIcon slot="close" size="s" isSquare={false} aria-label="Close"><Icon name="close" size={20} /></ButtonIcon>
           </div>
           <div className="srn-dialog-body">
+            {IOS && sub && <Text className="text-body-medium srn-dialog-subtitle">{sub}</Text>}
             {amount && <p className="text-web-display-small num"><Value>{amount}</Value> <span className="text-subtitle-small lh-amount-code">USDC</span></p>}
             {body || <DescriptionList items={rows.filter(Boolean)} />}
           </div>
