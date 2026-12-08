@@ -331,3 +331,7 @@
 .lh-skeleton-row { display: flex; align-items: center; gap: var(--gap-12); padding: var(--gap-12); }
 .lh-skeleton-text { flex: 1 1 0; display: flex; flex-direction: column; gap: var(--gap-8); }
 .lh-contents { display: contents; }
+
+/* PaymentCard: Thumbnail next to a card name (Figma 920:143406): Size/32 × Size/20, Corner radius/Control/S, Stroke/Subtle edge. */
+.lh-card-thumb { flex: none; display: inline-block; width: var(--size-32); height: var(--size-20); border-radius: var(--radius-control-s); box-shadow: inset 0 0 0 var(--stroke-default) var(--color-stroke-subtle); }
+.lh-card-name { display: flex; align-items: center; gap: var(--gap-8); }

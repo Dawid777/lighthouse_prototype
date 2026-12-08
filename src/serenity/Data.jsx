@@ -33,7 +33,7 @@ export function Table({ label, columns, rows, onAction, selectionMode, selectedK
             <Row id={r.id} className={({ isFocusVisible, isHovered, isSelected }) => cx('srn-table-row', onAction && 'is-action', isHovered && 'is-hovered', isSelected && 'is-selected', isFocusVisible && 'effect-focus-inset-neutral')}>
               {select && <Cell className="srn-table-cell srn-table-cell--select"><Checkbox slot="selection" className="srn-checkbox--quiet" /></Cell>}
               {columns.map((c) => (
-                <Cell key={c.id || c.label} className={cx('srn-table-cell', 'text-body-medium', c.align === 'end' && 'is-end num', c.strong && 'text-body-strong-medium')}>{r[c.id || c.label]}</Cell>
+                <Cell key={c.id || c.label} textValue={typeof r[c.id || c.label] === 'string' ? undefined : r[`${c.id || c.label}Text`]} className={cx('srn-table-cell', 'text-body-medium', c.align === 'end' && 'is-end num', c.strong && 'text-body-strong-medium')}>{r[c.id || c.label]}</Cell>
               ))}
             </Row>
           )}
@@ -280,6 +280,14 @@ export const DESIGN_BG = {
   forest: `${SHEEN}, radial-gradient(60% 79% at 90% 19%, rgba(31,122,85,.90), rgba(31,122,85,0)), rgb(15,61,46)`,
   frozen: 'radial-gradient(56% 36% at -6% 89%, rgba(255,255,255,.45), rgba(255,255,255,0)), linear-gradient(140deg, rgba(255,255,255,.60) 0%, rgba(255,255,255,0) 40%, rgba(51,56,66,.08) 72%), rgb(229,229,229)',
 };
+// PaymentCard: Thumbnail (Figma, local, Dec 8, 2026): the card design at Size/32 × Size/20 next to the card name in a
+// Table cell or a list row, so people find a card by its colour. Decorative: the name next to it is the accessible text.
+// Frozen Graphite and Sand turn silver, as the PaymentCard does.
+export function CardThumb({ design = 'graphite', frozen }) {
+  const d = frozen && (design === 'graphite' || design === 'sand') ? 'frozen' : design;
+  return <span className="lh-card-thumb" aria-hidden="true" style={{ background: DESIGN_BG[d] }} />;
+}
+
 const SWATCH_HEX = { graphite: '#1a1a1a', sand: '#fef3c7', aurora: '#2b1065', photo: '#2f8f9d', forest: '#0f3d2e' };
 
 // Serenity ColorSwatchPicker: the card designs, each swatch drawn with its design; the design's name is the description.
