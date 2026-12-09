@@ -255,7 +255,7 @@ function Skeleton({ w = 96, square = false }) {
 // AccountTile (local to Lighthouse, Figma 🔗 Components 833:8234): one account in the Home carousel. type=account: the icon
 // plate, the currency Badge, name and last 4 digits, the balance, a Meter of its share of the total and a caption;
 // type=new: the dashed tile that opens a new account; type=loading: Skeletons in their place. A press opens the account.
-function AccountTile({ icon, name, number, amount, share, caption, isNew, loading, onPress }) {
+export function AccountTile({ icon, name, number, amount, share, caption, isNew, loading, onPress }) {
   if (loading) {
     return (
       <div className="lh-account-tile" aria-hidden="true">

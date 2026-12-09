@@ -6,6 +6,7 @@ import { Sidebar, TopBar, AccountTrigger, NotificationsTrigger, NAV } from './se
 import { GlobalSearch } from './serenity/GlobalSearch.jsx';
 import { EmptyState } from './serenity/Content.jsx';
 import { Home, Placeholder } from './screens/Home.jsx';
+import { HomeLab } from './screens/HomeLab.jsx';
 import { SendDialog, AddMoneyDialog, ExpenseDialog } from './screens/Flows.jsx';
 import { DetailPanel } from './screens/Detail.jsx';
 import { SignUp } from './screens/SignUp.jsx';
@@ -201,7 +202,7 @@ function applyTheme(theme) {
   } else set();
 }
 
-export function App({ initial, initialTheme }) {
+export function App({ initial, initialTheme, lab = false }) {
   const preset = SCREENS[initial] || null;
   const [state, dispatch] = useReducer(reducer, initialState, (s) => (preset?.seed || []).reduce(reducer, s));
   // A preset writes its route and step into the hash once, so the flows read their step from one place.
@@ -235,7 +236,9 @@ export function App({ initial, initialTheme }) {
     window.addEventListener('hashchange', onHash);
     return () => window.removeEventListener('hashchange', onHash);
   }, []);
-  useEffect(() => { document.title = `${FOCUS_ROUTES[route] || ROUTES[route] || 'Not found'} · Lighthouse`; }, [route]);
+  useEffect(() => { if (!lab) document.title = `${FOCUS_ROUTES[route] || ROUTES[route] || 'Not found'} · Lighthouse`; }, [route, lab]);
+  // The Home lab (/home-lab/) holds only the dashboard: every other page opens in the web app at /.
+  useEffect(() => { if (lab && route !== 'home') location.replace(`/${location.hash}`); }, [lab, route]);
   const goStep = useCallback((r) => (s) => { location.hash = `#/${r}${s && s !== 'start' ? `/${s}` : ''}`; }, []);
   const goSignup = useCallback((s) => goStep('signup')(s), [goStep]);
   const goVerify = useCallback((s) => goStep('verify')(s), [goStep]);
@@ -344,7 +347,7 @@ export function App({ initial, initialTheme }) {
         <main id="main" ref={mainRef} tabIndex={-1} className="lh-main">
           <div className="lh-pane">
             <div key={`${route}/${rest.join('/')}`} className="lh-page motion-navigate-fade">
-              {route === 'home' ? <Home open={open} preset={preset && preset.route === 'home' ? preset.preset : undefined} />
+              {route === 'home' ? (lab ? <HomeLab open={open} /> : <Home open={open} preset={preset && preset.route === 'home' ? preset.preset : undefined} />)
                 : route === 'cards' ? <Cards parts={rest} preset={preset && preset.route === 'cards' ? preset.preset : undefined} open={open} />
                 : route === 'transactions' ? <Transactions parts={rest} open={open} preset={preset && preset.route === 'transactions' ? preset.preset : undefined} />
                 : route === 'payments' ? <Payments preset={preset && preset.route === 'payments' ? preset.preset : undefined} />
