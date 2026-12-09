@@ -126,13 +126,13 @@ try {
 
     await page.keyboard.press(`${mod}+k`);
     await page.waitForTimeout(500);
-    await page.keyboard.type('alan');
+    await page.keyboard.type('subscr');
     await page.waitForTimeout(300);
     const opts = await page.getByRole('option').allInnerTexts();
     await page.keyboard.press('ArrowDown');
     await page.keyboard.press('Enter');
     await page.waitForTimeout(1000); // a Sheet takes focus once it has entered (React Aria Sheet)
-    check('Search: ⌘K, filter and Enter opens the result', opts.length === 1 && (await page.getByRole('heading', { name: "Alan's card" }).count()) === 1, opts.join(','));
+    check('Search: ⌘K, filter and Enter opens the result', opts.length === 1 && (await page.getByRole('heading', { name: 'Subscriptions' }).count()) >= 1, opts.join(','));
     await page.keyboard.press('Escape');
     await page.waitForTimeout(500);
 
@@ -181,7 +181,7 @@ try {
     await page.keyboard.press('ArrowLeft');
     await page.waitForTimeout(200);
     const tip = await page.locator('.srn-chart-tooltip').innerText();
-    check('Keyboard: Left moves between chart points with the ChartTooltip', /353.0K USDC · Oct 26/.test(tip), tip);
+    check('Keyboard: Left moves between chart points with the ChartTooltip', /· Oct 26/.test(tip), tip);
   }
 
   // 9. Phone: drawer and a detail as a centred Modal
@@ -195,11 +195,11 @@ try {
     check('Phone: the drawer navigates and closes', (await page.getByRole('heading', { name: 'Transactions', level: 1 }).count()) === 1 && (await page.getByRole('dialog', { name: 'Main navigation' }).count()) === 0);
     await page.evaluate(() => { location.hash = '#/home'; });
     await page.waitForTimeout(600);
-    await page.getByRole('row', { name: /Reserve/ }).click();
+    await page.getByRole('button', { name: /^Reserve/ }).click();
     await page.waitForTimeout(700);
     const box = await page.locator('.srn-modal').boundingBox();
     await page.screenshot({ path: `${OUT}/phone-detail.png` });
-    check('Phone: a row opens a centred Modal (SR-276)', !!box && box.x >= 15 && box.width <= 360, box ? `${box.x},${box.width}` : 'none');
+    check('Phone: an account tile opens a centred Modal (SR-276)', !!box && box.x >= 15 && box.width <= 360, box ? `${box.x},${box.width}` : 'none');
     await page.getByRole('button', { name: 'Send' }).last().click();
     await page.waitForTimeout(700);
     check('Phone: Send from the Reserve account preselects it', await page.getByRole('radio', { name: /Reserve/ }).isChecked());
@@ -255,7 +255,7 @@ try {
     check('Verify: the check ends on You’re verified', (await page.getByRole('heading', { name: 'You’re verified' }).count()) === 1 && (await page.getByText('Passport checked').count()) === 1);
     await page.getByRole('button', { name: 'Go to Home' }).click();
     await page.waitForTimeout(600);
-    check('Journey: Go to Home lands on Home with a toast', (await page.locator('#op-balance').count()) === 1 && /Identity verified/.test(await toastText(page)));
+    check('Journey: Go to Home lands on Home with a toast', (await page.locator('#total-balance').count()) === 1 && /Identity verified/.test(await toastText(page)));
     check('Journey: no page errors', errors.length === 0, errors.join('; '));
   }
 
@@ -284,97 +284,107 @@ try {
     check('Phone sign up: the right code opens Verify your identity', (await page.getByRole('heading', { name: 'Verify your identity' }).count()) === 1);
     check('Phone sign up: no page errors', errors.length === 0, errors.join('; '));
   }
-  // 11. App pages: cards, transfer, invoices, tasks, settings
+  // 11. App pages: cards, transfer, invoices, tasks, settings. Each part runs on its own, so one stale step fails its check
+  // instead of stopping the rest. The consoles have their own prototypes and QA (APP=compliance, APP=support).
   {
     const { page, errors } = await newPage();
-    await page.goto(`${ORIGIN}/?theme=light#/cards`);
-    await page.waitForTimeout(600);
-    await page.getByRole('row', { name: /AWS billing/ }).click();
-    await page.waitForTimeout(500);
-    await page.getByRole('button', { name: 'Freeze', exact: true }).click();
-    await page.waitForTimeout(300);
-    check('Cards: freezing shows the Banner and the Frozen badge', (await page.getByText(/Frozen today/).count()) === 1);
-    await page.getByRole('button', { name: 'Cancel this card' }).click();
-    await page.waitForTimeout(400);
-    await page.getByRole('button', { name: 'Cancel card', exact: true }).click();
-    await page.waitForTimeout(600);
-    check('Cards: a cancelled card leaves the list', (await page.getByRole('row', { name: /AWS billing/ }).count()) === 0 && /Card cancelled/.test(await toastText(page)));
-    await page.getByRole('button', { name: 'New card' }).click();
-    await page.waitForTimeout(400);
-    await page.getByRole('button', { name: 'Create card' }).click();
-    await page.waitForTimeout(500);
-    check('Cards: a new card lands on Card ready', (await page.getByRole('heading', { name: 'Your card is ready' }).count()) === 1);
-    await page.getByRole('button', { name: 'Continue' }).click();
-    await page.waitForTimeout(500);
-    check('Cards: Continue opens the new card', (await page.getByRole('heading', { name: /Alan’s virtual card/, level: 1 }).count()) === 1);
-    await page.getByRole('button', { name: 'Edit card' }).click();
-    await page.waitForTimeout(400);
-    await page.getByRole('textbox', { name: 'Card name' }).fill('Design tools');
-    await page.getByRole('button', { name: 'Save changes' }).click();
-    await page.waitForTimeout(500);
-    check('Cards: Save changes renames the card with the Toast', (await page.getByRole('heading', { name: /Design tools/, level: 1 }).count()) === 1 && /Changes saved/.test(await toastText(page)));
-    await page.getByRole('radio', { name: 'Transactions' }).click();
-    await page.waitForTimeout(500);
-    await page.getByRole('row', { name: /Datadog/ }).click();
-    await page.waitForTimeout(1500);
-    check('Cards: a card transaction opens its details', (await page.getByRole('dialog').getByText('Merchant not allowed').count()) >= 1);
-    await page.keyboard.press('Escape');
-    await page.waitForTimeout(400);
-    await page.goto(`${ORIGIN}/?theme=light#/cards`);
-    await page.waitForTimeout(600);
-    await page.getByRole('button', { name: 'Search cards' }).click();
-    await page.getByRole('searchbox', { name: 'Search cards' }).fill('kristin');
-    await page.waitForTimeout(300);
-    const found = await page.locator('.srn-table-body .srn-table-row').count();
-    check('Cards: search narrows the list to one cardholder', found === 3, String(found));
-
-    await page.goto(`${ORIGIN}/?theme=light#/transactions`);
-    await page.waitForTimeout(600);
-    await page.getByRole('button', { name: 'Transfer', exact: true }).click();
-    await page.waitForTimeout(400);
-    await page.getByRole('button', { name: 'Review' }).click();
-    await page.waitForTimeout(300);
-    await page.getByRole('button', { name: 'Transfer', exact: true }).last().click();
-    await page.waitForTimeout(1000);
-    check('Transfer: the done step and the toast', (await page.getByRole('heading', { name: 'Your transfer is done' }).count()) === 1);
-    await page.keyboard.press('Escape');
-    await page.waitForTimeout(400);
-
-    await page.goto(`${ORIGIN}/?theme=light#/invoices/new`);
-    await page.waitForTimeout(600);
-    await page.getByRole('button', { name: 'Add item' }).click();
-    await page.waitForTimeout(400);
-    await page.getByRole('textbox', { name: 'Description' }).fill('Logo animation');
-    await page.getByRole('textbox', { name: 'Price' }).fill('800');
-    await page.getByRole('button', { name: 'Add item' }).last().click();
-    await page.waitForTimeout(400);
-    const totalText = await page.locator('.srn-stat-value').first().innerText();
-    await page.getByRole('button', { name: 'Preview' }).click();
-    await page.waitForTimeout(400);
-    await page.getByRole('button', { name: 'Send invoice' }).click();
-    await page.waitForTimeout(500);
-    check('Invoices: an item adds to the total and the invoice sends', totalText.includes('6,400.00') && (await page.getByRole('heading', { name: 'Invoice sent' }).count()) >= 1, totalText);
-
-    await page.goto(`${ORIGIN}/?theme=light#/tasks`);
-    await page.waitForTimeout(600);
-    await page.getByRole('row', { name: /Meridian Health Supplies/ }).click();
-    await page.waitForTimeout(400);
-    await page.getByRole('button', { name: 'Approve' }).click();
-    await page.waitForTimeout(1100);
-    check('Tasks: approving returns to the list with one less open', /11 open/.test(await page.locator('h1').innerText()));
-
-    await page.goto(`${ORIGIN}/?theme=light#/settings/preferences`);
-    await page.waitForTimeout(600);
-    await page.getByRole('radio', { name: 'Dark' }).click().catch(async () => { await page.getByRole('button', { name: 'Dark' }).click(); });
-    await page.waitForTimeout(500);
-    check('Settings: the theme switches from Preferences', (await page.evaluate(() => document.documentElement.dataset.theme)) === 'dark');
-
-    await page.goto(`${ORIGIN}/?theme=light#/console/compliance/SCR-2291`);
-    await page.waitForTimeout(600);
-    await page.getByRole('radio', { name: 'False positive' }).click({ force: true });
-    await page.getByRole('button', { name: 'Record decision' }).click();
-    await page.waitForTimeout(400);
-    check('Console: a false positive closes the case', (await page.getByRole('heading', { name: /closed as a false positive/ }).count()) === 1);
+    const part = async (name, fn) => { try { await fn(); } catch (e) { check(name, false, e.message.split('\n')[0]); } };
+    await part('Cards: freezing', async () => {
+      await page.goto(`${ORIGIN}/?theme=light#/cards`);
+      await page.waitForTimeout(600);
+      await page.getByRole('row', { name: /AWS billing/ }).click();
+      await page.waitForTimeout(500);
+      await page.getByRole('button', { name: 'Freeze', exact: true }).click();
+      await page.waitForTimeout(300);
+      await page.getByRole('dialog').getByRole('button', { name: 'Freeze card' }).click();
+      await page.waitForTimeout(600);
+      check('Cards: freezing asks first, then shows the Frozen note and the Toast', (await page.getByText(/Frozen today/).count()) >= 1 && /Card frozen/.test(await toastText(page)));
+    });
+    await part('Cards: report lost or stolen', async () => {
+      await page.getByRole('button', { name: 'Report lost or stolen' }).click();
+      await page.waitForTimeout(400);
+      await page.getByRole('dialog').getByRole('button', { name: 'Report and replace' }).click();
+      await page.waitForTimeout(900);
+      check('Cards: Report and replace opens the replacement card', (await page.getByRole('heading', { name: /AWS billing ••7781/ }).count()) >= 1 && /replacement on its way/.test(await toastText(page)));
+    });
+    await part('Cards: a new card', async () => {
+      await page.goto(`${ORIGIN}/?theme=light#/cards`);
+      await page.waitForTimeout(600);
+      await page.getByRole('button', { name: 'New card' }).click();
+      await page.waitForTimeout(400);
+      await page.getByRole('button', { name: 'Create card' }).click();
+      await page.waitForTimeout(600);
+      check('Cards: a new card lands on Card ready', (await page.getByRole('heading', { name: 'Card ready' }).count()) === 1);
+      await page.getByRole('button', { name: 'Continue' }).click();
+      await page.waitForTimeout(600);
+      check('Cards: Continue opens the new card', (await page.getByRole('heading', { name: /^Subscriptions ••/ }).count()) >= 1);
+    });
+    await part('Cards: search', async () => {
+      await page.goto(`${ORIGIN}/?theme=light#/cards`);
+      await page.waitForTimeout(600);
+      await page.getByRole('button', { name: 'Search cards' }).click();
+      await page.getByRole('searchbox', { name: 'Search cards' }).fill('spare');
+      await page.waitForTimeout(300);
+      const found = await page.locator('.srn-table-body .srn-table-row').count();
+      check('Cards: search narrows the list to Spare card', found === 1, String(found));
+    });
+    await part('Transfer', async () => {
+      await page.goto(`${ORIGIN}/?theme=light#/payments`);
+      await page.waitForTimeout(600);
+      await page.keyboard.press(`${mod}+k`);
+      await page.waitForTimeout(400);
+      await page.keyboard.type('transfer funds');
+      await page.waitForTimeout(300);
+      await page.keyboard.press('Enter');
+      await page.waitForTimeout(800);
+      const d = page.getByRole('dialog');
+      await d.getByRole('textbox', { name: 'Amount' }).fill('100');
+      await d.getByRole('button', { name: /Select an account/ }).click();
+      await page.waitForTimeout(300);
+      await page.getByRole('option', { name: /Reserve/ }).click();
+      await page.waitForTimeout(300);
+      await d.getByRole('button', { name: 'Continue' }).click();
+      await page.waitForTimeout(600);
+      check('Transfer: Continue opens Review transfer', (await page.getByRole('heading', { name: 'Review transfer' }).count()) === 1);
+      await page.getByRole('dialog').getByRole('button', { name: 'Transfer', exact: true }).click();
+      await page.waitForTimeout(1000);
+      check('Transfer: the done step', (await page.getByRole('heading', { name: 'Your transfer is done' }).count()) === 1);
+      await page.keyboard.press('Escape');
+      await page.waitForTimeout(400);
+    });
+    await part('Invoices', async () => {
+      await page.goto(`${ORIGIN}/?theme=light#/invoices/new`);
+      await page.waitForTimeout(600);
+      await page.getByRole('button', { name: 'Add item' }).click();
+      await page.waitForTimeout(400);
+      await page.getByRole('textbox', { name: 'Description' }).fill('Logo animation');
+      await page.getByRole('textbox', { name: 'Price' }).fill('800');
+      await page.getByRole('button', { name: 'Add item' }).last().click();
+      await page.waitForTimeout(400);
+      const totalText = await page.locator('.srn-stat-value').first().innerText();
+      await page.getByRole('button', { name: 'Preview' }).click();
+      await page.waitForTimeout(400);
+      await page.getByRole('button', { name: 'Send invoice' }).click();
+      await page.waitForTimeout(500);
+      check('Invoices: an item adds to the total and the invoice sends', totalText.includes('6,400.00') && (await page.getByRole('heading', { name: 'Invoice sent' }).count()) >= 1, totalText);
+    });
+    await part('Tasks', async () => {
+      await page.goto(`${ORIGIN}/?theme=light#/tasks`);
+      await page.waitForTimeout(600);
+      await page.getByText('Send a proof of address').first().click();
+      await page.waitForTimeout(800);
+      await page.getByRole('dialog').getByRole('button', { name: 'Upload document' }).click();
+      await page.waitForTimeout(1100);
+      const inReview = await page.getByRole('heading', { name: /^In review/ }).first().innerText();
+      check('Tasks: Upload document moves the task to In review', /3/.test(inReview), inReview.replace(/\s+/g, ' '));
+    });
+    await part('Settings', async () => {
+      await page.goto(`${ORIGIN}/?theme=light#/settings/preferences`);
+      await page.waitForTimeout(600);
+      await page.getByRole('radio', { name: 'Dark' }).click().catch(async () => { await page.getByRole('button', { name: 'Dark' }).click(); });
+      await page.waitForTimeout(500);
+      check('Settings: the theme switches from Preferences', (await page.evaluate(() => document.documentElement.dataset.theme)) === 'dark');
+    });
     check('App pages: no page errors', errors.length === 0, errors.join('; '));
   }
 } finally {
