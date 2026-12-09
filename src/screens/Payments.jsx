@@ -34,6 +34,7 @@ export function Payments({ preset: initial }) {
   const preset = usePreset('payments', initial);
   const { state } = useStore();
   const wide = useMedia('(min-width: 768px)') && !IOS;
+  const desk = useMedia('(min-width: 1280px)') && !IOS;
   const [view, setView] = useState(preset.view || 'inbox');
   const [load, setLoad] = useState(preset.state || 'ready');
   const all = load === 'empty' ? [] : state.bills;
@@ -71,10 +72,10 @@ export function Payments({ preset: initial }) {
       : null;
   return (
     <>
-      {/* Web: the views under the PageHeader, Pagination at the end of the page (Dec 8, 2026); iPhone keeps them under the title. */}
-      <Header inline togglesCentred title="Payments" actions={tools}
-        toggles={IOS ? <SegmentedControl label="View" items={VIEWS} value={view} onChange={setView} /> : undefined} />
-      {!IOS && <div className="lh-section lh-views-row"><TableBar part="views" views={VIEWS} value={view} onChange={setView} /></div>}
+      {/* Web: the views in the PageHeader title row, right of the title, from 1280 up (Dec 9, 2026), in a row under the PageHeader below 1280; Pagination at the end of the page; iPhone keeps them under the title. */}
+      <Header inline togglesCentred navCentred title="Payments" actions={tools}
+        toggles={IOS ? <SegmentedControl label="View" items={VIEWS} value={view} onChange={setView} /> : desk ? <TableBar part="views" views={VIEWS} value={view} onChange={setView} /> : undefined} />
+      {!IOS && !desk && <div className="lh-section lh-views-row"><TableBar part="views" views={VIEWS} value={view} onChange={setView} /></div>}
       {IOS && (
         <div className="lh-actions lh-actions--start">
           <Button size="m" onPress={() => go('#/transactions/send')}>Send money</Button>

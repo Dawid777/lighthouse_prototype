@@ -57,6 +57,7 @@ export function Invoices({ parts = [] }) {
 }
 
 function InvoiceList() {
+  const desk = useMedia('(min-width: 1280px)') && !IOS;
   const { state } = useStore();
   const [view, setView] = useState(() => (location.hash.includes('view=drafts') ? 'drafts' : 'all'));
   const filter = { all: (i) => i.status !== 'cancelled' && i.status !== 'draft', unpaid: (i) => i.status === 'unpaid' || i.status === 'overdue', paid: (i) => i.status === 'paid', drafts: (i) => i.status === 'draft' }[view];
@@ -71,8 +72,8 @@ function InvoiceList() {
     : <EmptyState title="No invoices yet" description="Create one in under a minute. Customers pay by card, bank transfer or USDC." action={<Button size="s" variant="outlined" tone="secondary" href="#/invoices/new">New invoice</Button>} />;
   return (
     <>
-      <Header inline togglesCentred title="Invoices" actions={IOS ? <>{subNav}<ButtonIcon size="s" isSquare={false} aria-label="New invoice" onPress={() => go('#/invoices/new')}><Icon name="plus" size={16} /></ButtonIcon></> : <>{subNav}<Button size={roomy ? 'm' : 's'} href="#/invoices/new">New invoice</Button></>} toggles={IOS ? <SegmentedControl label="View" items={LIST_VIEWS} value={view} onChange={setView} /> : undefined} />
-      {!IOS && state.invoices.length > 0 && <div className="lh-section lh-views-row"><TableBar part="views" views={LIST_VIEWS} value={view} onChange={setView} /></div>}
+      <Header inline togglesCentred navCentred title="Invoices" actions={IOS ? <>{subNav}<ButtonIcon size="s" isSquare={false} aria-label="New invoice" onPress={() => go('#/invoices/new')}><Icon name="plus" size={16} /></ButtonIcon></> : <>{subNav}<Button size={roomy ? 'm' : 's'} href="#/invoices/new">New invoice</Button></>} toggles={IOS ? <SegmentedControl label="View" items={LIST_VIEWS} value={view} onChange={setView} /> : desk && state.invoices.length > 0 ? <TableBar part="views" views={LIST_VIEWS} value={view} onChange={setView} /> : undefined} />
+      {!IOS && !desk && state.invoices.length > 0 && <div className="lh-section lh-views-row"><TableBar part="views" views={LIST_VIEWS} value={view} onChange={setView} /></div>}
       {/* On the iPhone the create action is the + in the toolbar (iOS 2.4.a, SR-077); the web keeps the button. */}
       <div className="lh-section lh-stack">
         {state.invoices.length > 0 && (

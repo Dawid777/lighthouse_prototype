@@ -54,6 +54,7 @@ function TransactionList({ open, preset = {} }) {
   const outSum = list.filter((t) => t.amount < 0).reduce((s, t) => s - t.amount, 0);
   const pending = list.filter((t) => t.amount < 0 && t.status === 'Pending').reduce((s, t) => s - t.amount, 0);
   const roomy = useMedia('(min-width: 768px)') && !IOS;
+  const desk = useMedia('(min-width: 1280px)') && !IOS;
   const desktop = useWide();
   // Figma Transactions 1.0.e and iOS 1.3.a Bank transfer pending (decision 1A, Dec 2, 2026): the transfer in progress sits on
   // top until the money is added, and opens its status (Add money 2.3); it is not counted in the sums or the balance.
@@ -64,7 +65,9 @@ function TransactionList({ open, preset = {} }) {
   const days = [...new Set(shown.map(dayOf))];
   return (
     <>
-      <Header title={IOS ? 'Activity' : 'Transactions'} actions={<>
+      {/* The view switch sits in the PageHeader title row, right of the title, from 1280 up (Figma 1.0.a All, Dec 9, 2026); below 1280 it keeps its row under the PageHeader. */}
+      <Header inline togglesCentred navCentred title={IOS ? 'Activity' : 'Transactions'}
+        toggles={desk && load === 'ready' ? <TableBar part="views" views={DIRECTIONS} value={dir} onChange={setDir} /> : undefined} actions={<>
         <MenuTrigger>
           <ButtonIcon size="s" isSquare={false} aria-label={type === 'All types' ? 'Filter' : `Filter: ${type}`}><Icon name="filter" size={16} /></ButtonIcon>
           <Popover placement="bottom end" className="srn-popover--menu">
@@ -83,7 +86,7 @@ function TransactionList({ open, preset = {} }) {
           </Popover>
         </MenuTrigger>
       </>} />
-      {!IOS && load === 'ready' && <div className="lh-section lh-views-row"><TableBar part="views" views={DIRECTIONS} value={dir} onChange={setDir} /></div>}
+      {!IOS && !desk && load === 'ready' && <div className="lh-section lh-views-row"><TableBar part="views" views={DIRECTIONS} value={dir} onChange={setDir} /></div>}
       {load !== 'ready' ? (
         <div className="lh-section">
           {load === 'error'
