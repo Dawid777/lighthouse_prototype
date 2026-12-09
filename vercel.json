@@ -16,6 +16,11 @@
       "permanent": false
     },
     {
+      "source": "/home-lab",
+      "destination": "/home-lab/",
+      "permanent": false
+    },
+    {
       "source": "/support",
       "destination": "/support/",
       "permanent": false
