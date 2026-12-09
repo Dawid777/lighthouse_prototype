@@ -88,11 +88,9 @@ export function Home({ open, preset: initial }) {
           <h2 className="text-subtitle-small" id="exp-title">Expenses</h2>
           {state.expenses.length ? (
             <>
-              <div className="lh-bleed">
-                <GridList id="expenses" onAction={(k) => openRow(`exp:${k}`)}>
-                  {state.expenses.map((e) => <GridListItem key={e.id} id={e.id} description={`${e.category} · In review`} value={`${fmt(e.amount)} USDC`} isNew={e.isNew}>{e.merchant}</GridListItem>)}
-                </GridList>
-              </div>
+              <GridList id="expenses" onAction={(k) => openRow(`exp:${k}`)}>
+                {state.expenses.map((e) => <GridListItem key={e.id} id={e.id} description={`${e.category} · In review`} value={`${fmt(e.amount)} USDC`} isNew={e.isNew}>{e.merchant}</GridListItem>)}
+              </GridList>
               <div><Link onPress={() => open({ kind: 'expense' })}>Submit another expense</Link></div>
             </>
           ) : (
@@ -104,11 +102,9 @@ export function Home({ open, preset: initial }) {
         <section className="lh-section lh-stack lh-stack--tight" aria-labelledby="rec-title">
           <h2 className="text-subtitle-small" id="rec-title">Recent recipients</h2>
           {state.recipients.length ? (
-            <div className="lh-bleed">
-              <GridList id="recipients" onAction={(k) => openRow(`rec:${k}`)}>
-                {state.recipients.map((r) => <GridListItem key={r.id} id={r.id} description={`Paid ${r.when}`} value={`${fmt(r.amount)} USDC`} isNew={r.isNew}>{r.name}</GridListItem>)}
-              </GridList>
-            </div>
+            <GridList id="recipients" onAction={(k) => openRow(`rec:${k}`)}>
+              {state.recipients.map((r) => <GridListItem key={r.id} id={r.id} description={`Paid ${r.when}`} value={`${fmt(r.amount)} USDC`} isNew={r.isNew}>{r.name}</GridListItem>)}
+            </GridList>
           ) : (
             <EmptyState icon="users" title="No one paid yet" description="Recipients you pay will show up here." />
           )}

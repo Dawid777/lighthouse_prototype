@@ -29,8 +29,16 @@ export const initialState = {
     { name: 'Software & SaaS', pct: 14, color: 'var(--color-chart-categorical-4-default)' },
   ],
   spendingTotal: 89000,
-  expenses: [],
-  recipients: [],
+  expenses: [
+    { id: 'e1', merchant: 'Grab', amount: 24.6, category: 'Travel', submitted: 'Today, 9:12am' },
+    { id: 'e2', merchant: 'Kopi & Co.', amount: 18.4, category: 'Meals', submitted: 'Yesterday, 1:05pm' },
+    { id: 'e3', merchant: 'Popular Bookstore', amount: 42.9, category: 'Office supplies', submitted: 'Oct 28, 2026' },
+  ],
+  recipients: [
+    { id: 'r1', name: 'Acme Corp', amount: 2100, when: 'Aug 26, 2026', count: 4 },
+    { id: 'r2', name: 'Northwind Traders', amount: 2300, when: 'Aug 24, 2026', count: 2 },
+    { id: 'r3', name: 'Cold Brew Co.', amount: 96, when: 'Aug 18, 2026', count: 6 },
+  ],
 };
 
 let nextId = 100;
@@ -51,7 +59,10 @@ export function reducer(state, action) {
         accounts,
         month: { ...state.month, moneyOut: round2(state.month.moneyOut + value) },
         transactions: [{ id: id('t'), name: to, sub: 'Transfer, just now', amount: -value, method: `${acc.name} account`, category: note || 'Transfer', date: 'Just now', status: 'Processing', isNew: true }, ...state.transactions],
-        recipients: [{ id: id('r'), name: to, amount: value, when: 'just now', isNew: true }, ...state.recipients],
+        recipients: (() => {
+          const prev = state.recipients.find((r) => r.name === to);
+          return [{ id: prev ? prev.id : id('r'), name: to, amount: value, when: 'just now', count: (prev?.count || 0) + 1, isNew: true }, ...state.recipients.filter((r) => r.name !== to)];
+        })(),
       };
     }
     case 'deposit': {
@@ -64,7 +75,7 @@ export function reducer(state, action) {
       };
     }
     case 'expense':
-      return { ...state, expenses: [{ id: id('e'), merchant: action.merchant, amount: action.value, category: action.category, note: action.note, isNew: true }, ...state.expenses] };
+      return { ...state, expenses: [{ id: id('e'), merchant: action.merchant, amount: action.value, category: action.category, note: action.note, submitted: 'Just now', isNew: true }, ...state.expenses] };
     case 'toggle-freeze':
       return { ...state, cards: state.cards.map((c) => c.id === action.id ? { ...c, frozen: !c.frozen, status: c.frozen ? 'Active' : 'Frozen', frozenAt: c.frozen ? null : 'today at 2:32pm' } : c) };
     case 'card-cancel':
