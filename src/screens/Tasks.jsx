@@ -44,7 +44,7 @@ function TaskList({ preset }) {
   const caption = open ? (state.tasks.length ? `${state.tasks.length} open` : 'No open tasks') : `${state.completedTasks.length} completed this month`;
   return (
     <>
-      <Header inline title="Tasks" description={caption} toggles={<SegmentedControl label="View" items={[{ id: 'open', label: 'Incomplete' }, { id: 'done', label: 'Completed' }]} value={view} onChange={setView} />} />
+      <Header inline navCentred title="Tasks" description={caption} toggles={<SegmentedControl label="View" items={[{ id: 'open', label: 'Incomplete' }, { id: 'done', label: 'Completed' }]} value={view} onChange={setView} />} />
       <div className="lh-section">
         {!list.length
           ? <EmptyState icon="check-circle" title="You’re all caught up" description="When we need something from you, like a document or a check, it shows up here." />
