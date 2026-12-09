@@ -119,7 +119,7 @@ function CardList({ preset = {} }) {
 
   return (
     <>
-      <Header inline title="Cards" actions={actions}
+      <Header inline navCentred title="Cards" actions={actions}
         toggles={!IOS && load === 'ready' ? <TableBar part="views" views={CARD_VIEWS} value={saved} onChange={setSaved} /> : undefined} />
       {IOS && state.approval && (
         <div className="lh-section">

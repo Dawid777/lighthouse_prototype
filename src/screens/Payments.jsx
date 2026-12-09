@@ -125,7 +125,7 @@ export function MoneyMovement({ parts = [] }) {
   const sign = view === 'in' ? '' : '−';
   return (
     <>
-      <Header inline togglesCentred title="Money movement" crumbs={[{ label: 'Home', href: '#/home' }, { label: 'Money movement' }]}
+      <Header inline togglesCentred navCentred title="Money movement" crumbs={[{ label: 'Home', href: '#/home' }, { label: 'Money movement' }]}
         toggles={<SegmentedControl label="Direction" items={[{ id: 'in', label: 'Money in' }, { id: 'spent', label: 'Money spent' }]} value={view} onChange={setView} />} />
       <div className="lh-section lh-stack">
         <div className="lh-month-step">
