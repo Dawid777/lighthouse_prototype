@@ -6,8 +6,9 @@ import { SegmentedControl, Pagination } from './Data.jsx';
 import { Icon } from '../icons.jsx';
 import { useMedia } from '../hooks.js';
 
-// The views and paging of a table page. Lighthouse puts the saved views and Add view (a plus Button: Icon) under the
-// PageHeader (part="views", the designer's choice of Dec 8, 2026, a departure from SR-203 sent to Adam as a request) and
+// The views and paging of a table page. Lighthouse puts the saved views and Add view (a plus Button: Icon) in the
+// PageHeader's Navigation, right of the title, from 1280 up, and in a row under the PageHeader below 1280 (part="views";
+// Dec 9, 2026; the row under the PageHeader at every width of Dec 8 was a departure from SR-203 sent to Adam as a request) and
 // keeps Pagination at the end of the page (part="pages"), Gap/16 above the bottom edge. With no part both sit in one bar,
 // as in the Tables template B2. At 390 the views are one Menu button that shows the current view, and Pagination drops
 // its "Page" word. Add view opens the filters in the product; in the prototype it shows a note.
