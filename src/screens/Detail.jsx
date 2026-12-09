@@ -93,12 +93,12 @@ export function DetailPanel({ detail, isOpen, onClose, onAction, isCompact }) {
   } else if (kind === 'exp') {
     const ex = state.expenses.find((x) => x.id === id); if (!ex) return null;
     title = ex.merchant; sub = ex.category; amount = fmt(ex.amount);
-    rows = [['Status', <Badge key="b">In review</Badge>], ['Submitted', 'Just now'], ['Paid back to', 'Dawid'], ex.note && ['Note', ex.note]];
+    rows = [['Status', <Badge key="b">In review</Badge>], ['Submitted', ex.submitted || 'Just now'], ['Paid back to', 'Dawid'], ex.note && ['Note', ex.note]];
     actions = (close) => <Button variant="outlined" tone="secondary" size="l" onPress={close}>Close</Button>;
   } else if (kind === 'rec') {
     const r = state.recipients.find((x) => x.id === id); if (!r) return null;
     title = r.name; sub = `Paid ${r.when}`;
-    rows = [['Last payment', `${fmt(r.amount)} USDC`], ['Payments', '1']];
+    rows = [['Last payment', `${fmt(r.amount)} USDC`], ['Payments', String(r.count || 1)]];
     actions = () => <Button size="l" onPress={() => onAction({ kind: 'send' })}>Pay again</Button>;
   }
 

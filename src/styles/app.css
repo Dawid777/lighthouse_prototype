@@ -48,7 +48,6 @@
 .lh-stat-row > * { flex: 1 1 0; }
 .lh-list-block { display: flex; flex-direction: column; gap: var(--gap-8); }
 .lh-list-more { padding-inline: var(--gap-12); }
-.lh-bleed { margin-inline: calc(var(--gap-12) * -1); }
 
 /* Flows */
 .lh-step { display: contents; }

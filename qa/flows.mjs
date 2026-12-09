@@ -56,9 +56,9 @@ try {
     await page.screenshot({ path: `${OUT}/send-done.png` });
     await page.getByRole('button', { name: 'Done' }).click();
     await page.waitForTimeout(500);
-    const bal = await page.locator('#op-balance').innerText();
+    const bal = (await page.locator('.lh-account-carousel').innerText()).match(/345,\d{3}\.\d{2}/)?.[0] || '';
     const firstTx = await page.locator('.srn-gridlist').first().locator('.srn-gridlist-label').first().innerText();
-    const recipients = await page.getByRole('grid', { name: /Recent recipients/ }).count() + await page.locator('#rec-title ~ * .srn-gridlist-label').count();
+    const recipients = (await page.locator('#rec-title ~ * .srn-gridlist-label').allInnerTexts()).filter((t) => t === 'Maya Chen').length;
     check('Send: Home shows the new balance, transaction and recipient', bal.includes('345,310.65') && firstTx === 'Maya Chen' && recipients > 0, `${bal.trim()} / ${firstTx}`);
     check('Send: no page errors', errors.length === 0, errors.join('; '));
   }
@@ -100,9 +100,9 @@ try {
     await page.getByRole('button', { name: 'Done' }).click();
     await page.waitForTimeout(500);
 
-    await page.getByRole('button', { name: 'Submit an expense' }).click();
+    await page.getByRole('link', { name: 'Submit another expense' }).click();
     await page.waitForTimeout(400);
-    await page.getByRole('button', { name: 'Submit', exact: true }).click();
+    await page.getByRole('button', { name: 'Send for review', exact: true }).click();
     await page.waitForTimeout(300);
     check('Expense: empty submit shows errors', (await page.getByText('Add the merchant.').count()) === 1);
     await page.getByRole('textbox', { name: 'Merchant', exact: true }).fill('Uber');
@@ -111,9 +111,10 @@ try {
     await page.waitForTimeout(300);
     await page.getByRole('option', { name: 'Meals' }).click();
     await page.waitForTimeout(200);
-    await page.getByRole('button', { name: 'Submit', exact: true }).click();
+    await page.getByRole('button', { name: 'Send for review', exact: true }).click();
     await page.waitForTimeout(700);
-    check('Expense: appears under Expenses', (await page.getByText('Meals · In review').count()) === 1);
+    const firstExpense = await page.locator('#exp-title ~ * .srn-gridlist-label').first().innerText();
+    check('Expense: appears first under Expenses', firstExpense === 'Uber', firstExpense);
 
     await page.getByRole('row', { name: /Ops card/ }).click();
     await page.waitForTimeout(600);
