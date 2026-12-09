@@ -226,6 +226,8 @@ function CardDetail({ id, tab, preset, open }) {
     const t = setInterval(() => setLeft((x) => Math.max(0, x - 1)), 1000);
     return () => clearInterval(t);
   }, [dialog, left, recording]);
+  // Every hook runs before the early returns below (a replaced card renders null for one pass, React #300).
+  const roomy = useMedia('(min-width: 768px)');
   if (!c) {
     const replaced = state.cards.find((x) => x.id === `${id}r`);
     if (replaced) { go(`#/cards/${replaced.id}`); return null; }
@@ -265,7 +267,6 @@ function CardDetail({ id, tab, preset, open }) {
   );
   const meter = <Meter label="Spent this month" value={Math.min(100, (c.spent / c.limit) * 100)} valueLabel={`${fmt(c.spent)} of ${fmt(c.limit)} USDC`} tone="neutral" />;
 
-  const roomy = useMedia('(min-width: 768px)');
   const freezeInstead = <Button size={IOS ? 'l' : roomy ? 'm' : 's'} variant="outlined" tone="secondary" onPress={() => { setDialog(null); if (!c.frozen) { dispatch({ type: 'toggle-freeze', id }); toast('Card frozen', 'success', { description: `${c.name} ••${c.last4}`, quiet: true }); } }}>Freeze instead</Button>;
   const dialogs = (
     <>
