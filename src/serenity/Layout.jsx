@@ -17,12 +17,28 @@ export function PageControl({ count, current }) {
 
 // Serenity MediaFrame, media on: the Lighthouse brand image (30.6 in Figma, a lighthouse whose tower is a rolled banknote),
 // Corner radius/Container/L, ratio 4:5 beside the form and 16:9 under it; 16:9 has its own landscape crop so the lantern stays in.
+// The brand image is lit (Figma, Sign up, Brand image: animated lighthouse, 1124:8140): a warm beam sweeps out of the lantern to
+// one side and back, then to the other, the lantern flares as the beam passes the viewer and a warm wash on the wall follows it;
+// an 8 s loop (2 × Duration/Loop/Glow), decorative, still under reduced motion. The image and the light sit on one stage that
+// covers the frame like object-fit: cover, so the light stays on the lantern at every frame size.
 const BRAND_SRC = { '4:5': '/brand-coin-banknote-lighthouse.jpg', '16:9': '/brand-coin-banknote-lighthouse-wide.jpg' };
 export function MediaFrame({ src, ratio = '4:5', className }) {
+  const brand = !src;
   src = src || BRAND_SRC[ratio] || BRAND_SRC['4:5'];
+  const img = <img src={src} alt="" className="srn-media-img" />;
   return (
     <div className={cx('srn-media-frame', `srn-media-frame--${ratio.replace(':', '-')}`, className)}>
-      <img src={src} alt="" className="srn-media-img" />
+      {brand ? (
+        <div className="lh-brand-stage">
+          {img}
+          <div className="lh-brand-light theme-light" aria-hidden="true">
+            <span className="lh-brand-wash" />
+            <span className="lh-brand-beam lh-brand-beam--end" />
+            <span className="lh-brand-beam lh-brand-beam--start" />
+            <span className="lh-brand-glow" />
+          </div>
+        </div>
+      ) : img}
     </div>
   );
 }

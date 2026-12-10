@@ -798,3 +798,34 @@ input[type="search"]::-webkit-search-cancel-button { appearance: none; }
 .lh-table-bar > .srn-table-bar { flex: 1 1 auto; width: 100%; }
 .srn-table-bar.is-narrow > .srn-pagination { align-self: flex-end; }
 .srn-table-bar.is-pages { justify-content: flex-end; }
+
+/* ---------- Brand image light (MediaFrame with the Lighthouse brand image) ----------
+   The stage has the image's own ratio and covers the frame (as object-fit: cover), so the lantern sits at the same place on
+   the stage at every size. The light is a warm Fill/Yellow/Subtle, kept in the Light theme because the photo does not change
+   with the mode. Loop: 2 × Duration/Loop/Glow with Easing/Default between keyframes; still under reduced motion. */
+.srn-media-frame:has(.lh-brand-stage) { container-type: size; }
+.lh-brand-stage { position: absolute; left: 50%; top: 50%; translate: -50% -50%; aspect-ratio: 4 / 5; width: max(100cqw, 100cqh * 0.8);
+  --lh-lamp-x: 50.8%; --lh-lamp-y: 22.6%; --lh-beam-len: 98%; --lh-beam-h: 16%; }
+.srn-media-frame--16-9 .lh-brand-stage { aspect-ratio: 16 / 9; width: max(100cqw, 100cqh * 16 / 9);
+  --lh-lamp-x: 49.8%; --lh-lamp-y: 20.8%; --lh-beam-len: 50%; --lh-beam-h: 22%; }
+.lh-brand-light { position: absolute; inset: 0; overflow: hidden; pointer-events: none; --lh-light: var(--color-fill-yellow-subtle); }
+.lh-brand-light > * { position: absolute; mix-blend-mode: screen; animation-duration: calc(var(--motion-duration-loop-glow) * 2); animation-timing-function: var(--motion-easing-default); animation-iteration-count: infinite; }
+.lh-brand-wash { left: calc(var(--lh-lamp-x) - 55%); top: calc(var(--lh-lamp-y) - 30%); width: 110%; height: 60%; opacity: 0.5;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--lh-light) 32%, transparent), color-mix(in srgb, var(--lh-light) 10%, transparent) 50%, transparent);
+  animation-name: lh-brand-wash; }
+.lh-brand-beam { top: calc(var(--lh-lamp-y) - var(--lh-beam-h) / 2); width: var(--lh-beam-len); height: var(--lh-beam-h); opacity: 0; scale: 0.02 1; filter: blur(var(--size-6)); }
+.lh-brand-beam::before { content: ''; position: absolute; inset: 0; }
+.lh-brand-beam--end { left: var(--lh-lamp-x); transform-origin: 0 50%; animation-name: lh-brand-beam-end; }
+.lh-brand-beam--end::before { clip-path: polygon(0 50%, 100% 0, 100% 100%);
+  background: linear-gradient(to right, color-mix(in srgb, var(--lh-light) 75%, transparent), color-mix(in srgb, var(--lh-light) 22%, transparent) 45%, transparent); }
+.lh-brand-beam--start { right: calc(100% - var(--lh-lamp-x)); transform-origin: 100% 50%; animation-name: lh-brand-beam-start; }
+.lh-brand-beam--start::before { clip-path: polygon(100% 50%, 0 0, 0 100%);
+  background: linear-gradient(to left, color-mix(in srgb, var(--lh-light) 75%, transparent), color-mix(in srgb, var(--lh-light) 22%, transparent) 45%, transparent); }
+.lh-brand-glow { left: var(--lh-lamp-x); top: var(--lh-lamp-y); width: 21.6%; aspect-ratio: 1; translate: -50% -50%; opacity: 0.4; scale: 0.85;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--lh-light) 90%, transparent), color-mix(in srgb, var(--lh-light) 35%, transparent) 35%, transparent);
+  animation-name: lh-brand-glow; }
+@keyframes lh-brand-beam-end { 0% { scale: 0.02 1; opacity: 0; } 25% { scale: 1 1; opacity: 1; } 50%, 100% { scale: 0.02 1; opacity: 0; } }
+@keyframes lh-brand-beam-start { 0%, 50% { scale: 0.02 1; opacity: 0; } 75% { scale: 1 1; opacity: 1; } 100% { scale: 0.02 1; opacity: 0; } }
+@keyframes lh-brand-glow { 0%, 100% { opacity: 0.4; scale: 0.85; } 50% { opacity: 1; scale: 1.15; } }
+@keyframes lh-brand-wash { 0%, 100% { translate: 0; opacity: 0.5; } 25% { translate: 18%; opacity: 0.9; } 50% { translate: 0; opacity: 0.7; } 75% { translate: -18%; opacity: 0.9; } }
+@media (prefers-reduced-motion: reduce) { .lh-brand-light > * { animation: none; } }
