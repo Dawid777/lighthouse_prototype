@@ -518,16 +518,6 @@ button.lh-task-card { cursor: pointer; }
 .lh-cell-entity { display: inline-flex; align-items: center; gap: var(--gap-8); }
 /* Invoices, visual row (Dec 10, 2026): Who owes you and Paid by month side by side from 1024, one under another below. */
 .lh-kpi-card--pad { padding: var(--gap-20) var(--gap-24); gap: var(--gap-16); }
-.lh-inv-visual { display: grid; grid-template-columns: 1fr; gap: var(--gap-16); }
-@media (min-width: 1024px) { .lh-inv-visual { grid-template-columns: 1fr 1fr; } }
-.lh-owed { list-style: none; margin: var(--gap-0); padding: var(--gap-0); display: flex; flex-direction: column; gap: var(--gap-12); }
-.lh-owed-row { display: grid; grid-template-columns: minmax(var(--size-160), 1fr) 2fr auto; align-items: center; gap: var(--gap-16); }
-.lh-owed-track { height: var(--size-8); border-radius: var(--radius-control-full); background: var(--color-surface-sunken); overflow: hidden; }
-.lh-owed-fill { display: block; height: 100%; border-radius: var(--radius-control-full); background: var(--color-chart-neutral-default); }
-.lh-owed-fill.is-late { background: var(--color-chart-danger-bold); }
-.lh-owed-sum { text-align: end; min-width: var(--size-96); }
-.lh-owed-note { display: flex; align-items: center; gap: var(--gap-6); margin: auto var(--gap-0) var(--gap-0); }
-.lh-owed-dot { background: var(--color-chart-danger-bold); }
 
 /* Tasks, one card anatomy (Dec 10, 2026): the icon beside two lines of text, then the footer with the date and the amount. */
 .lh-task-top { display: flex; align-items: center; gap: var(--gap-12); min-width: var(--size-0); }
@@ -551,8 +541,6 @@ button.lh-task-card { cursor: pointer; }
 .lh-choice-tag[data-hovered] { background: var(--color-fill-tertiary-hover); }
 .lh-choice-tag[data-selected] { background: var(--color-fill-selected-default); border-color: var(--color-stroke-selected-default); }
 .lh-kpi-aside { margin: var(--gap-0); }
-.lh-owed-head { display: flex; flex-direction: column; gap: var(--gap-2); }
-.lh-owed-head h2, .lh-owed-head p { margin: var(--gap-0); }
 /* Dialog: Filters on a phone (Figma Tasks 1.0.f at 390): Cancel as wide as its label, Apply fills the rest. */
 .lh-filters-foot--phone > :last-child { flex: 1 1 auto; }
 
