@@ -93,8 +93,8 @@ function PaymentList({ preset: initial }) {
         { id: 'email', label: 'Copy the bills email address', icon: 'copy', description: 'Forward bills to it, they land in the Inbox', onPress: copyEmail },
         { id: 'export', label: 'Export as CSV', icon: 'download', onPress: () => toast('Payments exported', 'success', { description: 'CSV' }) },
       ]}
-      secondary={IOS ? undefined : { id: 'send', label: 'Send money', onPress: () => go('#/transactions/send') }}
-      primary={IOS ? undefined : { id: 'upload', label: 'Upload bill', icon: 'upload', file: true, onSelect: (f) => f && f[0] && toast(`${f[0].name} added to the Inbox`, 'success') }} />
+      secondary={{ id: 'send', label: 'Send money', onPress: () => go('#/transactions/send') }}
+      primary={{ id: 'upload', label: 'Upload bill', icon: 'upload', file: true, onSelect: (f) => f && f[0] && toast(`${f[0].name} added to the Inbox`, 'success') }} />
   );
   const nothing = load === 'error'
     ? <EmptyState size="m" headingLevel={2} icon="cloud-off" title="We couldn’t load payments" description="Check your connection and try again." action={<Button size="s" variant="outlined" tone="secondary" onPress={() => setLoad('ready')}>Try again</Button>} />
@@ -107,12 +107,6 @@ function PaymentList({ preset: initial }) {
       <Header inline togglesCentred navCentred title="Payments" actions={tools}
         toggles={IOS ? <SegmentedControl label="View" items={VIEWS} value={view} onChange={setView} /> : desk ? <TableBar part="views" views={VIEWS} value={view} onChange={setView} /> : undefined} />
       {!IOS && !desk && <div className="lh-section lh-views-row"><TableBar part="views" views={VIEWS} value={view} onChange={setView} /></div>}
-      {IOS && (
-        <div className="lh-actions lh-actions--start">
-          <Button size="m" onPress={() => go('#/transactions/send')}>Send money</Button>
-          {upload}
-        </div>
-      )}
       <div className="lh-section lh-stack">
         {nothing || (
           <>
