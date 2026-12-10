@@ -378,3 +378,21 @@ button.lh-task-card { cursor: pointer; }
   .lh-home-column .lh-account-carousel { overflow-x: visible; }
   .lh-home-column .lh-account-tile { flex: 1 1 0; width: auto; min-width: var(--size-0); }
 }
+
+/* Home widgets (Figma 1.0.a Home, Dec 10, 2026): four columns from 1024, two from 768, one on a phone; the widget edge on
+   the title's edge (SR-285). Each widget: Surface/Default, Stroke/Subtle, Corner radius/Container/M, Gap/24 padding and
+   Gap/16 between its parts; the footer adds Gap/8 above the Link. */
+.lh-widgets { display: grid; grid-template-columns: 1fr; gap: var(--gap-16); padding-block-end: var(--gap-128); }
+@media (min-width: 768px) { .lh-widgets { grid-template-columns: repeat(2, minmax(var(--size-0), 1fr)); } }
+@media (min-width: 1024px) { .lh-widgets { grid-template-columns: repeat(4, minmax(var(--size-0), 1fr)); } }
+.lh-widget { display: flex; flex-direction: column; gap: var(--gap-16); min-width: var(--size-0); padding: var(--gap-24);
+  background: var(--color-surface-default); border: var(--stroke-default) solid var(--color-stroke-subtle); border-radius: var(--radius-container-m); color: var(--color-text-primary); }
+.lh-widget-head { display: flex; align-items: center; gap: var(--gap-12); min-height: var(--size-32); }
+.lh-widget-tile { width: var(--size-32); height: var(--size-32); flex: none; display: grid; place-items: center; border: var(--stroke-default) solid var(--color-stroke-subtle);
+  border-radius: var(--radius-container-s); color: var(--color-icon-primary); background: var(--color-surface-default); }
+.lh-widget-title { margin: var(--gap-0); min-width: var(--size-0); }
+.lh-widget-value { display: flex; flex-direction: column; gap: var(--gap-4); }
+.lh-widget-muted { color: var(--color-text-secondary); }
+.lh-widget-desc { margin: var(--gap-0); }
+.lh-widget-foot { padding-block-start: var(--gap-8); margin-block-start: auto; }
+.lh-widget-link { display: inline-flex; align-items: center; gap: var(--gap-6); }

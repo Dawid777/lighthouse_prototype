@@ -56,10 +56,10 @@ try {
     await page.screenshot({ path: `${OUT}/send-done.png` });
     await page.getByRole('button', { name: 'Done' }).click();
     await page.waitForTimeout(500);
-    const bal = (await page.locator('.lh-account-carousel').innerText()).match(/345,\d{3}\.\d{2}/)?.[0] || '';
-    const firstTx = await page.locator('.srn-gridlist').first().locator('.srn-gridlist-label').first().innerText();
-    const recipients = (await page.locator('#rec-title ~ * .srn-gridlist-label').allInnerTexts()).filter((t) => t === 'Maya Chen').length;
-    check('Send: Home shows the new balance, transaction and recipient', bal.includes('345,310.65') && firstTx === 'Maya Chen' && recipients > 0, `${bal.trim()} / ${firstTx}`);
+    const widget = (name) => page.locator(`section[aria-labelledby="w-${name}-title"]`).innerText();
+    const bal = await widget('balance');
+    const rec = await widget('recipients');
+    check('Send: Home shows the new balance and the paid total', bal.includes('1,786,941.30') && rec.includes('4,916.00'), `${bal.split('\n')[1]} / ${rec.split('\n')[1]}`);
     check('Send: no page errors', errors.length === 0, errors.join('; '));
   }
 
@@ -100,7 +100,7 @@ try {
     await page.getByRole('button', { name: 'Done' }).click();
     await page.waitForTimeout(500);
 
-    await page.getByRole('link', { name: 'Submit another expense' }).click();
+    await page.getByRole('link', { name: 'Submit an expense' }).click();
     await page.waitForTimeout(400);
     await page.getByRole('button', { name: 'Send for review', exact: true }).click();
     await page.waitForTimeout(300);
@@ -113,16 +113,8 @@ try {
     await page.waitForTimeout(200);
     await page.getByRole('button', { name: 'Send for review', exact: true }).click();
     await page.waitForTimeout(700);
-    const firstExpense = await page.locator('#exp-title ~ * .srn-gridlist-label').first().innerText();
-    check('Expense: appears first under Expenses', firstExpense === 'Uber', firstExpense);
-
-    await page.getByRole('row', { name: /Ops card/ }).click();
-    await page.waitForTimeout(600);
-    await page.getByRole('button', { name: 'Freeze card' }).click();
-    await page.waitForTimeout(400);
-    check('Detail: freezing a card updates the sheet and the row', (await page.getByRole('button', { name: 'Unfreeze card' }).count()) === 1 && (await page.getByText('Virtual · ••6034 · Frozen').count()) === 1);
-    await page.keyboard.press('Escape');
-    await page.waitForTimeout(500);
+    const exp = await page.locator('section[aria-labelledby="w-expenses-title"]').innerText();
+    check('Expense: the Expenses widget counts it', exp.includes('118.30') && exp.includes('4 expenses in review.'), exp.split('\n').slice(1, 4).join(' / '));
 
     await page.keyboard.press(`${mod}+k`);
     await page.waitForTimeout(500);
@@ -165,23 +157,15 @@ try {
     check('Flows 2–7: no page errors', errors.length === 0, errors.join('; '));
   }
 
-  // 8. Keyboard: the GridList and the chart
+  // 8. Keyboard: the widget links on Home
   {
     const { page } = await newPage();
-    await page.getByRole('row', { name: /Deli 77/ }).focus();
-    await page.keyboard.press('ArrowDown');
+    await page.getByRole('link', { name: 'View accounts' }).focus();
+    await page.keyboard.press('Tab');
     const name = await page.evaluate(() => document.activeElement?.textContent);
     await page.keyboard.press('Enter');
-    await page.waitForTimeout(1000);
-    check('Keyboard: Down moves in the GridList, Enter opens the row', /Payment from Firefly/.test(name) && (await page.getByRole('heading', { name: 'Payment from Firefly' }).count()) === 1);
-    check('Keyboard: focus is in the detail Sheet once it has entered', await page.evaluate(() => !!document.activeElement.closest('.srn-sheet')));
-    await page.keyboard.press('Escape');
-    await page.waitForTimeout(700);
-    await page.getByRole('button', { name: /^Oct 31/ }).focus();
-    await page.keyboard.press('ArrowLeft');
-    await page.waitForTimeout(200);
-    const tip = await page.locator('.srn-chart-tooltip').innerText();
-    check('Keyboard: Left moves between chart points with the ChartTooltip', /· Oct 26/.test(tip), tip);
+    await page.waitForTimeout(800);
+    check('Keyboard: Tab moves to the next widget link, Enter opens its page', /See money movement/.test(name) && (await page.getByRole('heading', { name: 'Money movement', level: 1 }).count()) === 1, name);
   }
 
   // 9. Phone: drawer and a detail as a centred Modal
@@ -195,14 +179,12 @@ try {
     check('Phone: the drawer navigates and closes', (await page.getByRole('heading', { name: 'Transactions', level: 1 }).count()) === 1 && (await page.getByRole('dialog', { name: 'Main navigation' }).count()) === 0);
     await page.evaluate(() => { location.hash = '#/home'; });
     await page.waitForTimeout(600);
-    await page.getByRole('button', { name: /^Reserve/ }).click();
+    const cols = await page.locator('.lh-widgets').evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(' ').length);
+    await page.screenshot({ path: `${OUT}/phone-home.png` });
+    check('Phone: Home shows the widgets in one column', cols === 1 && (await page.locator('.lh-widget').count()) === 8, `${cols} column(s)`);
+    await page.getByRole('link', { name: 'View bills' }).click();
     await page.waitForTimeout(700);
-    const box = await page.locator('.srn-modal').boundingBox();
-    await page.screenshot({ path: `${OUT}/phone-detail.png` });
-    check('Phone: an account tile opens a centred Modal (SR-276)', !!box && box.x >= 15 && box.width <= 360, box ? `${box.x},${box.width}` : 'none');
-    await page.getByRole('button', { name: 'Send' }).last().click();
-    await page.waitForTimeout(700);
-    check('Phone: Send from the Reserve account preselects it', await page.getByRole('radio', { name: /Reserve/ }).isChecked());
+    check('Phone: a widget link opens its page', (await page.getByRole('heading', { name: 'Payments', level: 1 }).count()) === 1);
     check('Phone: no page errors', errors.length === 0, errors.join('; '));
   }
 
@@ -255,7 +237,7 @@ try {
     check('Verify: the check ends on You’re verified', (await page.getByRole('heading', { name: 'You’re verified' }).count()) === 1 && (await page.getByText('Passport checked').count()) === 1);
     await page.getByRole('button', { name: 'Go to Home' }).click();
     await page.waitForTimeout(600);
-    check('Journey: Go to Home lands on Home with a toast', (await page.locator('#total-balance').count()) === 1 && /Identity verified/.test(await toastText(page)));
+    check('Journey: Go to Home lands on Home with a toast', (await page.locator('#w-balance-title').count()) === 1 && /Identity verified/.test(await toastText(page)));
     check('Journey: no page errors', errors.length === 0, errors.join('; '));
   }
 
