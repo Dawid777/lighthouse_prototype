@@ -340,7 +340,7 @@ function CardDetail({ id, tab, preset, open }) {
   const header = (
     <Header inline togglesCentred title={c.name} caption={`••${c.last4}`} crumbs={[{ label: 'Cards', href: '#/cards' }, { label: c.name }]}
       toggles={toggles}
-      actions={unavailable ? undefined : <PageActions more={more} primary={{ id: 'edit', label: 'Edit', icon: 'edit', onPress: () => editCard(id, location.hash) }} />} />
+      actions={unavailable ? undefined : <PageActions detail more={more} primary={{ id: 'edit', label: 'Edit', icon: 'edit', onPress: () => editCard(id, location.hash) }} />} />
   );
   const meter = <Meter label="Spent this month" value={Math.min(100, (c.spent / c.limit) * 100)} valueLabel={`${fmt(c.spent)} of ${fmt(c.limit)} USDC`} tone="neutral" />;
 
