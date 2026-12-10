@@ -100,7 +100,7 @@ try {
     await page.getByRole('button', { name: 'Done' }).click();
     await page.waitForTimeout(500);
 
-    await page.getByRole('link', { name: 'Submit an expense' }).click();
+    await page.locator('.lh-widgets').getByRole('link', { name: 'Expenses' }).click();
     await page.waitForTimeout(400);
     await page.getByRole('button', { name: 'Send for review', exact: true }).click();
     await page.waitForTimeout(300);
@@ -132,7 +132,7 @@ try {
     check('Search: Escape closes the opened result', openSheets === 0, `${openSheets} open`);
     // The web app starts with the rail (Dec 10, 2026); the logo expands it and ⌘B collapses it again.
     const railW = await page.locator('.lh-sidebar').evaluate((e) => e.getBoundingClientRect().width);
-    await page.getByRole('link', { name: 'Cards', exact: true }).hover();
+    await page.locator('a.srn-nav-item[href="#/cards"]').hover();
     await page.waitForTimeout(1100);
     await page.screenshot({ path: `${OUT}/rail-tooltip.png` });
     await page.getByRole('button', { name: 'Expand sidebar' }).click();
@@ -153,21 +153,21 @@ try {
     check('Account menu: the theme switches to Dark', theme === 'dark' && bg !== 'rgb(255, 255, 255)', `${theme} ${bg}`);
     await page.screenshot({ path: `${OUT}/dark-after-actions.png`, fullPage: true });
 
-    await page.getByRole('link', { name: 'Cards', exact: true }).click();
+    await page.locator('a.srn-nav-item[href="#/cards"]').click();
     await page.waitForTimeout(500);
-    check('Navigation: Cards is current and shows the Cards page', (await page.getByRole('heading', { name: 'Cards', level: 1 }).count()) === 1 && (await page.getByRole('link', { name: 'Cards', exact: true }).getAttribute('aria-current')) === 'page');
+    check('Navigation: Cards is current and shows the Cards page', (await page.getByRole('heading', { name: 'Cards', level: 1 }).count()) === 1 && (await page.locator('a.srn-nav-item[href="#/cards"]').getAttribute('aria-current')) === 'page');
     check('Flows 2–7: no page errors', errors.length === 0, errors.join('; '));
   }
 
   // 8. Keyboard: the widget links on Home
   {
     const { page } = await newPage();
-    await page.getByRole('link', { name: 'View accounts' }).focus();
+    await page.locator('.lh-widgets').getByRole('link', { name: 'Balance' }).focus();
     await page.keyboard.press('Tab');
     const name = await page.evaluate(() => document.activeElement?.textContent);
     await page.keyboard.press('Enter');
     await page.waitForTimeout(800);
-    check('Keyboard: Tab moves to the next widget link, Enter opens its page', /See money movement/.test(name) && (await page.getByRole('heading', { name: 'Money movement', level: 1 }).count()) === 1, name);
+    check('Keyboard: Tab moves to the next card, Enter opens its page', /Cash flow/.test(name) && (await page.getByRole('heading', { name: 'Money movement', level: 1 }).count()) === 1, name);
   }
 
   // 9. Phone: drawer and a detail as a centred Modal
@@ -184,9 +184,9 @@ try {
     const cols = await page.locator('.lh-widgets').evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(' ').length);
     await page.screenshot({ path: `${OUT}/phone-home.png` });
     check('Phone: Home shows the widgets in one column', cols === 1 && (await page.locator('.lh-widget').count()) === 8, `${cols} column(s)`);
-    await page.getByRole('link', { name: 'View bills' }).click();
+    await page.locator('.lh-widgets').getByRole('link', { name: 'Payments' }).click();
     await page.waitForTimeout(700);
-    check('Phone: a widget link opens its page', (await page.getByRole('heading', { name: 'Payments', level: 1 }).count()) === 1);
+    check('Phone: a card opens its page', (await page.getByRole('heading', { name: 'Payments', level: 1 }).count()) === 1);
     check('Phone: no page errors', errors.length === 0, errors.join('; '));
   }
 

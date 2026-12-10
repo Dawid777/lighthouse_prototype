@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Button as AriaButton, Meter as AriaMeter } from 'react-aria-components';
+import { Button as AriaButton, Meter as AriaMeter, Link as AriaLink } from 'react-aria-components';
 import { Button, Link } from '../serenity/Button.jsx';
 import { Stat, EmptyState, PageHeader, Avatar, Badge } from '../serenity/Content.jsx';
 import { toast } from '../serenity/Overlays.jsx';
@@ -22,12 +22,13 @@ export function Home({ open, preset: initial }) {
   return <HomeWidgets open={open} load={preset.load} noReminder={preset.noReminder} />;
 }
 
-// Home (Figma 1.0.a Home, Dec 10, 2026; 1440 1141:67455, 768 1148:36434, 390 1148:36659; after Midday, without its
-// assistant): eight widgets, one per part of the product: Balance, Cash flow, Invoices, Payments, Tasks, Cards, Expenses and
-// Recent recipients. Each widget: the Home/Widget header (icon tile and title), the number with its label, one line about
-// it and a Link to the page. Four columns from 1024, two from 768, one on a phone. The numbers come from the same store as
-// the pages, so a paid bill or a finished task changes Home too.
-// States (Figma 1.0.c–1.0.e, Dec 10, 2026): load = loading (a Skeleton in place of each number, label and line, the same
+// Home (Figma 1.0.cy AE Simple cards, Dec 10, 2026; 1440 1184:8556, 768 1194:149093, 390 1194:149359; after the Payments
+// card the designer drew, 1181:413669): eight cards, one per part of the product: Balance, Cash flow, Invoices, Payments,
+// Tasks, Cards, Expenses and Recent recipients. Each card is its name, the number and one sentence about it; the whole card
+// opens its page. USDC is named once, in the Balance sentence (decision 1A, Dec 10, 2026). Four columns from 1024, two
+// from 768, one on a phone. The numbers come from the same store as the pages, so a paid bill or a finished task changes
+// Home too.
+// States (Figma 1.0.c–1.0.e, Dec 10, 2026): load = loading (a Skeleton in place of the number and the sentence, the same
 // height as the text, Loop/Shimmer), empty (a new account with no money yet) and error (EmptyState m with Try again; the
 // PageHeader and its actions keep working).
 const EMPTY = {
@@ -80,8 +81,8 @@ function HomeWidgets({ open, load: initialLoad, noReminder }) {
   const EMPTY_HREF = { invoices: '#/invoices/new', payments: '#/payments', cards: '#/cards/new' };
   const EMPTY_PRESS = { balance: { kind: 'add-money' } };
   const items = [
-    ['balance', { icon: 'wallet', title: 'Balance', value: fmt(t), label: 'Total balance, USDC', desc: 'Operating and Reserve.', link: 'View accounts', href: '#/money-movement' }],
-    ['cash', { icon: 'chart-line-up', title: 'Cash flow', value: signed(month.moneyIn - month.moneyOut), label: 'Net, USDC', desc: `${month.label}.`, link: 'See money movement', href: '#/money-movement' }],
+    ['balance', { icon: 'wallet', title: 'Balance', value: fmt(t), label: 'Total balance, USDC', desc: 'USDC, in Operating and Reserve.', link: 'View accounts', href: '#/money-movement' }],
+    ['cash', { icon: 'chart-line-up', title: 'Cash flow', value: signed(month.moneyIn - month.moneyOut), label: 'Net, USDC', desc: `Net for ${month.label}.`, link: 'See money movement', href: '#/money-movement' }],
     ['invoices', { icon: 'file', title: 'Invoices', value: fmt(owed), label: 'Outstanding, USDC',
       desc: overdueInv.length ? `${unpaid.length} unpaid, ${overdueInv.length} overdue.` : `${plural(unpaid.length, 'invoice', 'invoices')} unpaid.`, link: 'View all invoices', href: '#/invoices' }],
     ['payments', { icon: 'send', title: 'Payments', value: fmt(toPay.reduce((s, b) => s + b.amount, 0)), label: 'To pay, USDC',
@@ -93,7 +94,7 @@ function HomeWidgets({ open, load: initialLoad, noReminder }) {
     ['expenses', { icon: 'receipt', title: 'Expenses', value: fmt(spent), label: 'In review, USDC',
       desc: state.expenses.length ? `${plural(state.expenses.length, 'expense', 'expenses')} in review.` : 'Nothing in review.', link: 'Submit an expense', onPress: () => open({ kind: 'expense' }) }],
     ['recipients', { icon: 'users', title: 'Recent recipients', value: fmt(paid), label: 'Paid, USDC',
-      desc: since ? `Since ${since}.` : 'No one paid yet.', link: 'Send money', onPress: () => open({ kind: 'send' }) }],
+      desc: since ? `Paid since ${since}.` : 'No one paid yet.', link: 'Send money', onPress: () => open({ kind: 'send' }) }],
   ];
   // The reminder at the top (Dec 10, 2026): the most urgent thing Lighthouse needs from the owner, here the proof of address
   // task while it is still To do; Upload document opens the task, the X dismisses it for good.
@@ -119,38 +120,28 @@ function HomeWidgets({ open, load: initialLoad, noReminder }) {
   );
 }
 
-// Home widget (Figma 1.0.a Home): Surface/Default, Stroke/Subtle, Corner radius/Container/M, Gap/24 padding, Gap/16 between
-// the header (Home/Widget header: the icon in a 32 tile, Label/Strong/Large), the number (Number/Large) with its label
-// (Body/Medium, Text/Secondary), the line about it and the footer, which adds Gap/8 above the Link (arrow-right at the end).
-function Widget({ id, icon, title, value, label, desc, link, href, onPress, loading }) {
+// Home card (Figma 1.0.cy AE, the designer's card 1181:413669): Surface/Raised, Stroke/Subtle, Corner radius/Container/M,
+// Gap/20 padding, Gap/8 between the name (Label/Medium, Text/Secondary) and the number (Home/Metric/Large: 32/40 Semi Bold),
+// the sentence at the bottom (Body/Medium, Text/Secondary); 223 tall in Figma, Size/160 + Size/64 here. The name is a link
+// whose hit area covers the card, so the card opens its page and keeps a heading for the screen reader.
+function Widget({ id, title, value, desc, href, onPress, loading }) {
   return (
     <section className="lh-widget" aria-labelledby={`${id}-title`}>
-      <div className="lh-widget-head">
-        <span className="lh-widget-tile" aria-hidden="true"><Icon name={icon} size={16} /></span>
-        <h2 className="lh-widget-title text-label-strong-large" id={`${id}-title`}>{title}</h2>
-      </div>
+      <h2 className="lh-widget-title text-label-medium" id={`${id}-title`}>
+        <AriaLink className="lh-widget-cover" href={href} onPress={onPress}>{title}</AriaLink>
+        <span className="lh-widget-ring" data-focus-ring aria-hidden="true" />
+      </h2>
       {loading ? (
         <>
-          <div className="lh-widget-value motion-loop-shimmer" aria-hidden="true">
-            <span className="text-number-large lh-skeleton-line"><Skeleton w={120} /></span>
-            <span className="text-body-medium lh-skeleton-line"><Skeleton w={96} /></span>
-          </div>
-          <span className="text-body-medium lh-skeleton-line motion-loop-shimmer" aria-hidden="true"><Skeleton w={160} /></span>
+          <span className="text-subtitle-large lh-widget-number lh-skeleton-line motion-loop-shimmer" aria-hidden="true"><Skeleton w={120} /></span>
+          <span className="text-body-medium lh-widget-desc lh-skeleton-line motion-loop-shimmer" aria-hidden="true"><Skeleton w={160} /></span>
         </>
       ) : (
         <>
-          <div className="lh-widget-value">
-            <span className="text-number-large num">{value}</span>
-            <span className="text-body-medium lh-widget-muted">{label}</span>
-          </div>
-          <p className="text-body-medium lh-widget-muted lh-widget-desc">{desc}</p>
+          <span className="text-subtitle-large lh-widget-number num">{value}</span>
+          <p className="text-body-medium lh-widget-desc">{desc}</p>
         </>
       )}
-      <div className="lh-widget-foot">
-        <Link href={href} onPress={onPress}>
-          <span className="lh-widget-link">{link}<Icon name="arrow-right" size={16} /></span>
-        </Link>
-      </div>
     </section>
   );
 }
