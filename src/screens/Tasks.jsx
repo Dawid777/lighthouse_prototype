@@ -1,5 +1,8 @@
 import React, { useState } from 'react';
-import { Form, MenuTrigger, Button as AriaButton } from 'react-aria-components';
+import { Form, MenuTrigger, Button as AriaButton, CheckboxGroup, Label } from 'react-aria-components';
+import { Checkbox } from '../serenity/Fields.jsx';
+import { Disclosure } from '../serenity/Layout.jsx';
+import { FilterBar } from '../serenity/FilterBar.jsx';
 import { Button, ButtonGroup, ButtonIcon, cx } from '../serenity/Button.jsx';
 import { TextField, Select } from '../serenity/Fields.jsx';
 import { Dialog, Modal, Sheet, toast, Popover, Menu, MenuItem } from '../serenity/Overlays.jsx';
@@ -19,12 +22,12 @@ const go = (h) => { location.hash = h; };
 // In review, Done; no view switcher since Dec 10, 2026), three columns from 1024 and the groups one under another below it,
 // 1.0.d all caught up, and 1.1 the task in
 // a Sheet from the end edge from 768; on a phone and on iOS the task opens as its own page. Routes: #/tasks, #/tasks/<id>.
-export function Tasks({ parts = [] }) {
+export function Tasks({ parts = [], preset }) {
   const sheet = useMedia('(min-width: 768px)') && !IOS;
   if (parts[0] && !sheet) return <TaskDetail id={parts[0]} />;
   return (
     <>
-      <TaskList />
+      <TaskList preset={preset} />
       {sheet && <TaskSheet key={parts[0] || 'none'} id={parts[0]} />}
     </>
   );
@@ -36,63 +39,126 @@ export function Tasks({ parts = [] }) {
 const GROUPS = [['To do', 'azure'], ['In review', 'neutral'], ['Done', 'green']];
 const CAUGHT_UP = { icon: 'check-circle', title: 'You’re all caught up', description: 'When we need something from you, like a document or a check, it shows up here.' };
 
-function TaskList() {
+// Filters (Dec 10, 2026; Serenity Filters, SR-189 to SR-197): the filters Button: Icon in the PageHeader opens Dialog: Filters
+// (Modal m: one Disclosure per filter, Cancel, Save and Apply); applied filters show as a FilterBar between the header and
+// the board, one Tag: Filter per field, Clear all with a Toast and Undo, and the result count. Nothing changes before Apply.
+const KINDS = ['Account checks', 'Cards', 'Payment disputes', 'Money and wallets'];
+export const kindOf = (t) => (/dispute/i.test(`${t.type || ''} ${t.result || ''}`) ? 'Payment disputes' : t.icon === 'credit-card' ? 'Cards' : t.icon === 'bank' || t.icon === 'wallet' ? 'Money and wallets' : 'Account checks');
+const STATUSES = ['To do', 'In review', 'Done'];
+const NONE = { kinds: [], statuses: [] };
+const list = (a) => (a.length > 2 ? `${a.slice(0, 2).join(', ')} +${a.length - 2}` : a.join(', '));
+
+function TaskList({ preset = {} }) {
   const { state } = useStore();
   const wide = useWide();
+  const [filters, setFilters] = useState(preset.filters || NONE);
+  const [dialog, setDialog] = useState(!!preset.filtersOpen);
+  const match = (t, status) => (!filters.kinds.length || filters.kinds.includes(kindOf(t))) && (!filters.statuses.length || filters.statuses.includes(status));
   const open = state.tasks;
   const done = state.completedTasks;
   const caption = open.length ? `${open.length} open` : 'No open tasks';
-  const itemsOf = (label) => (label === 'Done' ? done : open.filter((t) => t.status === label));
+  const itemsOf = (label) => (label === 'Done' ? done : open.filter((t) => t.status === label)).filter((t) => match(t, label));
+  const applied = filters.kinds.length + filters.statuses.length > 0;
+  const shown = GROUPS.reduce((n, [label]) => n + itemsOf(label).length, 0);
+  const groups = applied && filters.statuses.length ? GROUPS.filter(([l]) => filters.statuses.includes(l)) : GROUPS;
+  const tags = [
+    filters.kinds.length && { id: 'kinds', field: 'Kind', operator: 'is', value: list(filters.kinds) },
+    filters.statuses.length && { id: 'statuses', field: 'Status', operator: 'is', value: list(filters.statuses) },
+  ].filter(Boolean);
+  const clearAll = () => { const before = filters; setFilters(NONE); toast('Filters cleared', 'neutral', { action: { label: 'Undo', onPress: () => setFilters(before) } }); };
+  const count = (filters.kinds.length ? 1 : 0) + (filters.statuses.length ? 1 : 0);
   return (
     <>
-      <Header inline title="Tasks" description={caption} />
-      <div className="lh-section">
+      <Header inline title="Tasks" description={caption}
+        actions={<ButtonIcon size="s" isSquare={false} aria-label={count ? `Filters, ${count} applied` : 'Filters'} onPress={() => setDialog(true)} className="lh-filter-trigger"><Icon name="filter" size={16} />{count > 0 && <span className="lh-filter-count text-caption-strong-small" aria-hidden="true">{count}</span>}</ButtonIcon>} />
+      <div className="lh-section lh-stack">
+        <FilterBar size="m" filters={tags} onRemove={(k) => setFilters((f) => ({ ...f, [k]: [] }))} onClearAll={clearAll} count={`${shown} ${shown === 1 ? 'result' : 'results'}`} />
         {!open.length && !done.length
           ? <EmptyState {...CAUGHT_UP} />
-          : (
-            <div className={cx('lh-task-board', wide && 'lh-task-board--columns')}>
-              {!wide && !open.length && <EmptyState size="m" {...CAUGHT_UP} />}
-              {GROUPS.map(([label, tone]) => {
-                const items = itemsOf(label);
-                const isDone = label === 'Done';
-                if (!items.length && !wide) return null;
-                const hid = `tg-${label.replace(/\s/g, '')}`;
-                return (
-                  <section key={label} className="lh-task-col" aria-labelledby={hid}>
-                    <h2 id={hid} className="lh-task-col-head"><Badge tone={tone}>{label}</Badge><span className="text-body-medium lh-secondary num">{items.length}</span></h2>
-                    {label === 'To do' && !open.length && <EmptyState size="s" {...CAUGHT_UP} />}
-                    {items.length > 0 && (
-                      <div className="lh-task-cards">
-                        {items.map((t) => <TaskCard key={t.id} t={t} done={isDone} onPress={isDone ? undefined : () => go(`#/tasks/${t.id}`)} />)}
-                      </div>
-                    )}
-                  </section>
-                );
-              })}
-            </div>
-          )}
+          : applied && !shown
+            ? <EmptyState size="m" headingLevel={2} icon="filter" title="No tasks match these filters" description="Remove a filter or clear them all." action={<Button size="s" variant="outlined" tone="secondary" onPress={() => setFilters(NONE)}>Clear filters</Button>} />
+            : (
+              <div className={cx('lh-task-board', wide && 'lh-task-board--columns')} style={wide ? { '--lh-task-cols': groups.length } : undefined}>
+                {!wide && !open.length && !applied && <EmptyState size="m" {...CAUGHT_UP} />}
+                {groups.map(([label, tone]) => {
+                  const items = itemsOf(label);
+                  const isDone = label === 'Done';
+                  if (!items.length && !wide) return null;
+                  const hid = `tg-${label.replace(/\s/g, '')}`;
+                  return (
+                    <section key={label} className="lh-task-col" aria-labelledby={hid}>
+                      <h2 id={hid} className="lh-task-col-head"><Badge tone={tone}>{label}</Badge><span className="text-body-medium lh-secondary num">{items.length}</span></h2>
+                      {label === 'To do' && !open.length && !applied && <EmptyState size="s" {...CAUGHT_UP} />}
+                      {!items.length && applied && <p className="text-body-small lh-secondary lh-task-none">No tasks here match.</p>}
+                      {items.length > 0 && (
+                        <div className="lh-task-cards">
+                          {items.map((t) => <TaskCard key={t.id} t={t} done={isDone} onPress={isDone ? undefined : () => go(`#/tasks/${t.id}`)} />)}
+                        </div>
+                      )}
+                    </section>
+                  );
+                })}
+              </div>
+            )}
       </div>
+      <FiltersDialog isOpen={dialog} onClose={() => setDialog(false)} value={filters} onApply={(f) => { setFilters(f); setDialog(false); }} />
     </>
   );
 }
 
-// TaskCard (local to Lighthouse, Figma 🔗 Components 883:8954): the kind of task as an Entity on a round plate, the title and
-// its type, the amount (Subtitle/Medium) and a meta line; a deadline in Text/Warning. On the board the card is Surface/Default
-// in a Surface/Sunken column; below 1024 it is Surface/Sunken.
+// Dialog: Filters (Modal width m, SR-189, SR-193): one Disclosure per filter, both open; the footer is Cancel, Save (outlined,
+// once a filter is chosen) and Apply (always on), no close X and no Clear all. Escape and Cancel never apply.
+function FiltersDialog({ isOpen, onClose, value, onApply }) {
+  const [draft, setDraft] = useState(value);
+  React.useEffect(() => { if (isOpen) setDraft(value); }, [isOpen, value]);
+  const chosen = draft.kinds.length + draft.statuses.length > 0;
+  return (
+    <Modal width="m" isOpen={isOpen} onOpenChange={(o) => !o && onClose()}>
+      <Dialog title="Filters"
+        footer={<ButtonGroup>
+          <Button slot="close" variant="outlined" tone="secondary" size="m">Cancel</Button>
+          {chosen && <Button variant="outlined" tone="secondary" size="m" onPress={() => toast('Saving filters as a view is not in the prototype')}>Save</Button>}
+          <Button size="m" onPress={() => onApply(draft)}>Apply</Button>
+        </ButtonGroup>}>
+        <div className="lh-filters">
+          <Disclosure title="Kind" defaultExpanded>
+            <CheckboxGroup aria-label="Kind" value={draft.kinds} onChange={(k) => setDraft({ ...draft, kinds: k })} className="lh-check-group">
+              {KINDS.map((k) => <Checkbox key={k} value={k}>{k}</Checkbox>)}
+            </CheckboxGroup>
+          </Disclosure>
+          <Disclosure title="Status" defaultExpanded>
+            <CheckboxGroup aria-label="Status" value={draft.statuses} onChange={(k) => setDraft({ ...draft, statuses: k })} className="lh-check-group">
+              {STATUSES.map((k) => <Checkbox key={k} value={k}>{k}</Checkbox>)}
+            </CheckboxGroup>
+          </Disclosure>
+        </div>
+      </Dialog>
+    </Modal>
+  );
+}
+
+// TaskCard (local to Lighthouse, Figma 🔗 Components 883:8954), one anatomy for every task since Dec 10, 2026: the kind of
+// task as an Entity on a round plate beside the title and its type (two lines, cut with an ellipsis), then one footer line
+// with the date on the left (Text/Warning when it is due soon) and the amount on the right when the task has one. Every
+// card has the same two rows, so cards in a column line up; Done cards look the same and do not open.
 function TaskCard({ t, done, onPress }) {
   const meta = done ? t.date : t.meta;
   const body = (
     <>
-      <span className="lh-task-icon" aria-hidden="true"><Icon name={t.icon || 'check-circle'} size={20} /></span>
-      <span className="lh-task-text">
-        <span className="text-body-strong-medium">{t.title}</span>
-        <span className="text-caption-medium lh-secondary">{done ? t.result : t.type}</span>
+      <span className="lh-task-top">
+        <span className="lh-task-icon" aria-hidden="true"><Icon name={t.icon || 'check-circle'} size={16} /></span>
+        <span className="lh-task-text">
+          <span className="text-body-strong-medium lh-task-title">{t.title}</span>
+          <span className="text-caption-medium lh-secondary lh-task-title">{done ? t.result : t.type}</span>
+        </span>
       </span>
-      {t.amount != null && <span className="text-subtitle-medium num">{fmt(t.amount)} USDC</span>}
-      {meta && <span className="lh-task-foot"><span className={cx('text-caption-medium num', t.warn ? 'lh-warning' : 'lh-secondary')}>{meta}</span></span>}
+      <span className="lh-task-foot">
+        <span className={cx('text-caption-medium num', t.warn && !done ? 'lh-warning' : 'lh-secondary')}>{meta}</span>
+        {t.amount != null && <span className="text-body-strong-medium num">{fmt(t.amount)} USDC</span>}
+      </span>
     </>
   );
-  if (!onPress) return <div className="lh-task-card">{body}</div>;
+  if (!onPress) return <div className="lh-task-card is-done">{body}</div>;
   return <AriaButton onPress={onPress} className={({ isFocusVisible }) => cx('lh-task-card', 'motion-feedback-press', isFocusVisible && 'effect-focus-neutral')}>{body}</AriaButton>;
 }
 

@@ -245,7 +245,7 @@ export function IosApp({ initial, initialTheme }) {
             {route === 'home' ? <Home open={open} preset={pageProps('home')} />
               : route === 'cards' ? <Cards parts={rest} preset={pageProps('cards')} open={open} />
               : route === 'transactions' ? <Transactions parts={rest} open={open} preset={pageProps('transactions')} />
-              : route === 'payments' ? <Payments preset={pageProps('payments')} />
+              : route === 'payments' ? <Payments parts={rest} preset={pageProps('payments')} />
               : route === 'money-movement' ? <MoneyMovement parts={rest} />
               : route === 'move-money' ? <MoveMoney open={open} />
               : route === 'invoices' ? <Invoices parts={rest} />

@@ -8,7 +8,8 @@ import { IOS } from '../platform.js';
 import { cx } from '../serenity/Button.jsx';
 import { GridList, GridListItem } from '../serenity/GridList.jsx';
 import { useStore, total } from '../data.js';
-import { usePreset } from '../hooks.js';
+import { usePreset, useMedia } from '../hooks.js';
+import { ReminderBanner } from '../serenity/Status.jsx';
 import { fmt, signed, compactK, pct } from '../format.js';
 
 // Home: the widget dashboard on the web (HomeWidgets), the iPhone Home on iOS (HomeIos). The only Home of the prototype
@@ -18,7 +19,7 @@ export function Home({ open, preset: initial }) {
   const openRow = (key) => open({ kind: 'detail', key: String(key) });
   if (IOS) return <HomeIos open={open} openRow={openRow} preset={preset} />;
 
-  return <HomeWidgets open={open} load={preset.load} />;
+  return <HomeWidgets open={open} load={preset.load} noReminder={preset.noReminder} />;
 }
 
 // Home (Figma 1.0.a Home, Dec 10, 2026; 1440 1141:67455, 768 1148:36434, 390 1148:36659; after Midday, without its
@@ -34,8 +35,9 @@ const EMPTY = {
   payments: ['No bills to pay.', 'Upload a bill'], tasks: ['You’re all caught up.'], cards: ['No cards yet.', 'New card'],
   expenses: ['Nothing in review.'], recipients: ['No one paid yet.'],
 };
-function HomeWidgets({ open, load: initialLoad }) {
-  const { state } = useStore();
+function HomeWidgets({ open, load: initialLoad, noReminder }) {
+  const { state, dispatch } = useStore();
+  const roomy = useMedia('(min-width: 768px)');
   const [load, setLoad] = useState(initialLoad || 'ready');
   const loading = load === 'loading';
   const empty = load === 'empty';
@@ -93,9 +95,22 @@ function HomeWidgets({ open, load: initialLoad }) {
     ['recipients', { icon: 'users', title: 'Recent recipients', value: fmt(paid), label: 'Paid, USDC',
       desc: since ? `Since ${since}.` : 'No one paid yet.', link: 'Send money', onPress: () => open({ kind: 'send' }) }],
   ];
+  // The reminder at the top (Dec 10, 2026): the most urgent thing Lighthouse needs from the owner, here the proof of address
+  // task while it is still To do; Upload document opens the task, the X dismisses it for good.
+  const proof = !loading && !empty && state.tasks.find((k) => k.id === 'k1' && k.status === 'To do');
+  const reminder = proof && !(state.dismissed || {}).k1 && !noReminder;
   return (
     <>
       {header}
+      {reminder && (
+        <div className="lh-section">
+          <ReminderBanner icon="file" vertical={!roomy} title="Send a proof of address by Sep 12, 2026"
+            link={{ label: 'Upload document', props: { href: '#/tasks/k1' } }} onDismiss={() => dispatch({ type: 'reminder-dismiss', id: 'k1' })}>
+            {roomy ? 'A bank statement or a utility bill from the last 3 months, with your name and address. It takes about 2 minutes.'
+              : 'Send a proof of address by Sep 12, 2026: a bank statement or a utility bill from the last 3 months.'}
+          </ReminderBanner>
+        </div>
+      )}
       <div className="lh-section lh-widgets" aria-busy={loading || undefined}>
         {items.map(([key, data]) => <Widget key={key} id={`w-${key}`} loading={loading} {...w(key, data)} />)}
         {loading && <span className="lh-visually-hidden" role="status">Loading</span>}

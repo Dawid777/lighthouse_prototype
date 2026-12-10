@@ -13,6 +13,10 @@ import { fmt } from '../format.js';
 import { IOS } from '../platform.js';
 import { useMedia } from '../hooks.js';
 import { TableBar } from '../serenity/TableBar.jsx';
+import { KpiStrip, SplitBar } from '../serenity/Summary.jsx';
+import { Chart, BarPlot } from '../serenity/Chart.jsx';
+import { compactK } from '../format.js';
+import { Avatar } from '../serenity/Content.jsx';
 
 const LIST_VIEWS = [{ id: 'all', label: 'All' }, { id: 'unpaid', label: 'Unpaid' }, { id: 'paid', label: 'Paid' }, { id: 'drafts', label: 'Drafts' }];
 
@@ -62,10 +66,20 @@ function InvoiceList() {
   const [view, setView] = useState(() => (location.hash.includes('view=drafts') ? 'drafts' : 'all'));
   const filter = { all: (i) => i.status !== 'cancelled' && i.status !== 'draft', unpaid: (i) => i.status === 'unpaid' || i.status === 'overdue', paid: (i) => i.status === 'paid', drafts: (i) => i.status === 'draft' }[view];
   const rank = (i) => (i.status === 'overdue' ? 0 : i.status === 'paid' ? 2 : 1);
-  const list = state.invoices.filter((i) => !i.archived && filter(i)).map((i, n) => [i, n]).sort((x, y) => rank(x[0]) - rank(y[0]) || x[1] - y[1]).map(([i]) => i);
-  const outstanding = state.invoices.filter((i) => i.status === 'unpaid' || i.status === 'overdue').reduce((s, i) => s + totalOf(i), 0);
-  const overdue = state.invoices.filter((i) => i.status === 'overdue').reduce((s, i) => s + totalOf(i), 0);
-  const rows = list.map((i) => ({ id: i.id, Customer: i.customer, Invoice: i.status === 'draft' ? 'Draft' : i.id, Due: i.due, Amount: `${fmt(totalOf(i))} USDC`, Status: <Tone tone={st(i).tone}>{st(i).label}</Tone> }));
+  const late = (i) => (i.status === 'overdue' ? -(parseInt(i.dueNote, 10) || 0) : 0);
+  const list = state.invoices.filter((i) => !i.archived && filter(i)).map((i, n) => [i, n]).sort((x, y) => rank(x[0]) - rank(y[0]) || late(x[0]) - late(y[0]) || x[1] - y[1]).map(([i]) => i);
+  // The summary after Kevin Dukkon (Dec 10, 2026): what customers owe, what is late, what came in and what is not sent yet;
+  // the bar splits everything invoiced by status.
+  const live = state.invoices.filter((i) => !i.archived);
+  const by = (k) => live.filter((i) => i.status === k);
+  const sumOf = (l) => l.reduce((s, i) => s + totalOf(i), 0);
+  const owed = [...by('unpaid'), ...by('overdue')];
+  const outstanding = sumOf(owed);
+  const overdue = sumOf(by('overdue'));
+  const person = (name) => state.customers.find((c) => c.name === name && c.company);
+  // SR-291: an organisation is the buildings icon, a person the user icon (Alex Smith); never initials.
+  const who = (name) => <span className="lh-cell-entity"><Avatar size="xs" icon={person(name) ? 'user' : 'buildings'} /><span>{name}</span></span>;
+  const rows = list.map((i) => ({ id: i.id, Customer: who(i.customer), CustomerText: i.customer, Invoice: i.status === 'draft' ? 'Draft' : i.id, Due: i.due, Amount: `${fmt(totalOf(i))} USDC`, Status: <Tone tone={st(i).tone}>{st(i).label}</Tone> }));
   const roomy = useMedia('(min-width: 768px)');
   const empty = view === 'drafts'
     ? <EmptyState title="No drafts" description="Invoices you start but don’t send are saved here automatically." />
@@ -77,9 +91,29 @@ function InvoiceList() {
       {/* On the iPhone the create action is the + in the toolbar (iOS 2.4.a, SR-077); the web keeps the button. */}
       <div className="lh-section lh-stack">
         {state.invoices.length > 0 && (
-          <div className="lh-pay-summary">
-            <Stat size="l" value={fmt(outstanding)}>Outstanding, USDC</Stat>
-            <Meter label="Overdue" value={outstanding ? (overdue / outstanding) * 100 : 0} valueLabel={`${fmt(overdue)} of ${fmt(outstanding)} USDC`} tone="neutral" />
+          <KpiStrip title="Invoices" aside="Oct 8, 2026 · USDC" items={[
+            { label: 'Outstanding', value: fmt(outstanding), desc: `${owed.length} invoices waiting` },
+            { label: 'Overdue', value: fmt(overdue), tone: overdue ? 'danger' : undefined, desc: `${by('overdue').length} invoices late` },
+            { label: 'Paid', value: fmt(sumOf(by('paid'))), desc: `${by('paid').length} invoices since Aug 18, 2026` },
+            { label: 'Drafts', value: fmt(sumOf(by('draft'))), desc: `${by('draft').length} not sent yet` },
+          ]}>
+            <SplitBar label="Everything invoiced, by status" items={[
+              { label: 'Paid', value: sumOf(by('paid')), display: fmt(sumOf(by('paid'))), color: 'var(--color-chart-success-bold)' },
+              { label: 'Waiting', value: sumOf(by('unpaid')), display: fmt(sumOf(by('unpaid'))), color: 'var(--color-chart-neutral-default)' },
+              { label: 'Overdue', value: overdue, display: fmt(overdue), color: 'var(--color-chart-danger-bold)' },
+              { label: 'Drafts', value: sumOf(by('draft')), display: fmt(sumOf(by('draft'))), color: 'var(--color-stroke-strong)' },
+            ]} />
+          </KpiStrip>
+        )}
+        {state.invoices.length > 0 && !IOS && roomy && (
+          <div className="lh-inv-visual">
+            <OwedBy invoices={owed} who={who} />
+            <section className="lh-kpi-card lh-kpi-card--pad">
+              <Chart id="inv-paid" label="Paid by month" value={`${compactK(sumOf(by('paid')))} USDC`} description="Jul – Oct 2026">
+                <BarPlot series={paidByMonth(by('paid'))} max={10000} slots={4} format={(v, full) => (full ? `${compactK(v)} USDC` : `${v / 1000}K`.replace(/^0K$/, '0'))}
+                  ariaLabel={`Paid by month, ${paidByMonth(by('paid')).map((p) => `${p.label} ${p.value ? compactK(p.value) : 'none'}`).join(', ')}`} />
+              </Chart>
+            </section>
           </div>
         )}
         {IOS || !roomy
@@ -98,6 +132,35 @@ function InvoiceList() {
       {!IOS && state.invoices.length > 0 && list.length > 0 && <div className="lh-section lh-table-bar"><TableBar part="pages" views={LIST_VIEWS} value={view} onChange={setView} /></div>}
     </>
   );
+}
+
+// Who owes you (Dec 10, 2026): one row per customer with open invoices, the amount and a bar of its share of the
+// outstanding total (overdue in Chart/Danger), the largest first.
+function OwedBy({ invoices, who }) {
+  const per = {};
+  invoices.forEach((i) => { const p = per[i.customer] || (per[i.customer] = { name: i.customer, sum: 0, late: false }); p.sum += totalOf(i); p.late = p.late || i.status === 'overdue'; });
+  const rows = Object.values(per).sort((a, b) => b.sum - a.sum);
+  const max = rows.reduce((m, r) => Math.max(m, r.sum), 1);
+  return (
+    <section className="lh-kpi-card lh-kpi-card--pad" aria-labelledby="owed-by">
+      <h2 id="owed-by" className="text-body-medium lh-secondary">Who owes you</h2>
+      <ul className="lh-owed">
+        {rows.map((r) => (
+          <li key={r.name} className="lh-owed-row">
+            <span className="lh-owed-name text-body-medium">{who(r.name)}</span>
+            <span className="lh-owed-track" aria-hidden="true"><span className={r.late ? 'lh-owed-fill is-late' : 'lh-owed-fill'} style={{ width: `${(r.sum / max) * 100}%` }} /></span>
+            <span className="text-body-medium num lh-owed-sum">{fmt(r.sum)}{r.late && <span className="lh-visually-hidden">, overdue</span>}</span>
+          </li>
+        ))}
+      </ul>
+      {rows.some((r) => r.late) && <p className="text-body-small lh-secondary lh-owed-note"><span className="lh-split-dot lh-owed-dot" aria-hidden="true" />Overdue</p>}
+    </section>
+  );
+}
+
+const MONTH_OF = (d) => d.split(' ')[0];
+function paidByMonth(paid) {
+  return ['Jul', 'Aug', 'Sep', 'Oct'].map((m) => ({ label: m, value: paid.filter((i) => MONTH_OF(i.paidOn || '') === m).reduce((s, i) => s + totalOf(i), 0) }));
 }
 
 let nextNo = 14;
