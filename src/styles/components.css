@@ -850,4 +850,5 @@ input[type="search"]::-webkit-search-cancel-button { appearance: none; }
 .srn-banner-solid .srn-banner-solid-close { flex: none; color: var(--color-icon-staticwhite-default); align-self: center; }
 .srn-banner-solid .srn-banner-solid-close[data-hovered] { background: var(--color-fill-staticwhite-tertiary-hover); }
 .srn-banner-solid.is-vertical .srn-banner-solid-link { align-self: flex-start; }
+.srn-banner-solid .srn-banner-solid-link.is-below { margin-block-start: var(--gap-6); }
 .srn-banner-solid.is-vertical .srn-banner-solid-close { align-self: flex-start; }
