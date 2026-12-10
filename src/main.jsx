@@ -5,7 +5,10 @@ import './styles/motion.css'; // one class per Serenity motion pattern; never ed
 import './styles/base.css';
 import './styles/components.css';
 import './styles/app.css';
-import { App } from './App.jsx';
+import './styles/prototype-panel.css';
+import { App, SCREENS } from './App.jsx';
+import { PrototypeHost, scenarioGroups, otherPrototypes, openScenario } from './serenity/PrototypePanel.jsx';
+import { APP_GROUPS, label } from './screens/Map.jsx';
 
 // ?theme=dark or light shows that mode (otherwise the system's, or the one picked in the Account menu);
 // ?screen=<id> opens one screen or state of src/App.jsx (the QA script uses both).
@@ -13,4 +16,10 @@ const params = new URLSearchParams(location.search);
 let theme = params.get('theme');
 if (!theme) { try { theme = window.localStorage.getItem('lh.theme'); } catch { theme = null; } }
 if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme;
-createRoot(document.getElementById('root')).render(<App initial={params.get('screen')} initialTheme={params.get('theme')} />);
+// The PrototypePanel (? opens it): the width of the prototype and its scenarios, the screens and states of SCREENS.
+const groups = [...scenarioGroups(Object.keys(SCREENS), APP_GROUPS, label), otherPrototypes('app')];
+createRoot(document.getElementById('root')).render(
+  <PrototypeHost type="web" title="Lighthouse web app" groups={groups} current={params.get('screen')} onScenario={(id) => openScenario('screen', id)}>
+    <App initial={params.get('screen')} initialTheme={params.get('theme')} />
+  </PrototypeHost>,
+);

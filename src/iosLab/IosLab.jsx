@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { FRAMED } from '../serenity/PrototypePanel.jsx';
 import { Button as AriaButton, MenuTrigger } from 'react-aria-components';
 import { ButtonIcon, cx } from '../serenity/Button.jsx';
 import { Menu, MenuSection, MenuItem, Popover } from '../serenity/Overlays.jsx';
@@ -74,7 +75,7 @@ function Phone({ data, tab, onTab, bare }) {
   const full = f.tabStyle === 'bar' || f.tabStyle === 'minimal';
   return (
     <div className={cx('il-phone-screen', data.dark && 'is-dark')} style={{ background: bg }}>
-      <div className="il-scroll" ref={scroller}>{renderNode(f, null, ctx, 'screen')}</div>
+      <div className="il-scroll" ref={scroller} tabIndex={0} role="region" aria-label={`${tab} screen`}>{renderNode(f, null, ctx, 'screen')}</div>
       <nav className={cx('il-tabbar', full ? 'is-full' : 'is-float')} aria-label="Tabs">{renderNode(tb, null, ctx, 'tabs')}</nav>
       <div className="il-home-indicator" style={{ background: data.dark ? '#FFFFFF' : '#000000' }} aria-hidden="true" />
     </div>
@@ -88,10 +89,10 @@ function Switcher({ v, onChange, theme, onTheme }) {
     <div className="hl-switcher effect-elevation-floating" role="toolbar" aria-label="iOS iterations">
       <ButtonIcon size="s" isSquare={false} aria-label="Previous iteration" aria-keyshortcuts="ArrowLeft [" onPress={() => go(v - 1)}><Icon name="chevron-left" size={16} /></ButtonIcon>
       <MenuTrigger>
-        <AriaButton aria-label={`Iteration ${v}: ${it.name}. Choose another`} className={({ isFocusVisible }) => cx('hl-switcher-btn', 'text-label-medium', isFocusVisible && 'effect-focus-neutral')}>
+        <AriaButton className={({ isFocusVisible }) => cx('hl-switcher-btn', 'text-label-medium', isFocusVisible && 'effect-focus-neutral')}>
           <span className="hl-switcher-letter text-caption-strong-small">{v}</span>
           <span className="hl-switcher-name">{it.name}</span>
-          <span className="hl-switcher-count text-caption-small">{v + 1} of {ITERATIONS.length}</span>
+          <span className="hl-switcher-count text-caption-small">{v + 1} of {ITERATIONS.length}</span><span className="lh-visually-hidden">, choose another iteration</span>
           <Icon name="chevron-down" size={16} />
         </AriaButton>
         <Popover placement="top" className="srn-popover--menu">
@@ -122,11 +123,12 @@ export function IosLab() {
   const [tab, setTab] = useState(init.t);
   const [theme, setTheme] = useState(init.theme);
   const [data, setData] = useState(null);
-  const bare = useState(() => window.matchMedia('(max-width: 599px)').matches)[0];
+  // Bare: on a phone, or inside the PrototypeFrame (the frame draws the device).
+  const bare = useState(() => FRAMED || window.matchMedia('(max-width: 599px)').matches)[0];
   // The phone is scaled to fit: on a wide screen to the window height, on a phone to its width.
   useEffect(() => {
     const fit = () => {
-      const s = bare ? window.innerWidth / 390 : Math.min(1, (window.innerHeight - 120) / 868);
+      const s = bare ? (FRAMED ? Math.min(1, window.innerWidth / 390) : window.innerWidth / 390) : Math.min(1, (window.innerHeight - 120) / 868);
       document.documentElement.style.setProperty('--il-scale', String(Math.max(0.5, s)));
     };
     fit(); window.addEventListener('resize', fit);
