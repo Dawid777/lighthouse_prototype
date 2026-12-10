@@ -54,7 +54,7 @@ const IOS_EXTRA = {
   'card-approve': { route: 'cards', seed: [{ type: 'approval', approval: APPROVAL }], preset: { approve: true } },
   'card-approval-expired': { route: 'cards', seed: [{ type: 'approval', approval: APPROVAL }], preset: { approve: true, expired: true } },
 };
-const NOT_ON_IOS = ['home-rail', 'drawer', 'search', 'card-details-confirm'];
+const NOT_ON_IOS = ['drawer', 'search', 'card-details-confirm'];
 export const IOS_SCREENS = { ...Object.fromEntries(Object.entries(WEB_SCREENS).filter(([id]) => !NOT_ON_IOS.includes(id))), ...IOS_EXTRA };
 
 const FOCUS_ROUTES = { signup: 'Create account', 'face-id': 'Face ID', signin: 'Sign in', welcome: 'Welcome back', verify: 'Verify your identity', map: 'Prototype map' };

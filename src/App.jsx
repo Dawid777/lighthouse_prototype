@@ -22,8 +22,8 @@ import { StoreContext, initialState, reducer } from './data.js';
 import { fmt, signed } from './format.js';
 
 // The screen map of the prototype: one entry per screen and state; its id is what ?screen=<id> opens (the QA uses every id).
-// route: the page (and step, the hash #/<route>/<step>); overlay: what is open over it; seed: actions run first; rail: the
-// collapsed Sidebar; preset: the state a flow starts in. The journey: Sign up → Identity verification → Home → Add money.
+// route: the page (and step, the hash #/<route>/<step>); overlay: what is open over it; seed: actions run first; expanded:
+// the Sidebar open at 240 px (it starts as the rail); preset: the state a flow starts in. The journey: Sign up → Identity verification → Home → Add money.
 export const SCREENS = {
   // Sign up: email or phone (Figma 8:2971)
   signup: { route: 'signup' },
@@ -53,12 +53,10 @@ export const SCREENS = {
   'verify-failed': { route: 'verify', step: 'failed' },
   // Home and its flows
   home: { route: 'home' },
-  'home-simple': { route: 'home', preset: { simple: true } },
   'home-loading': { route: 'home', preset: { load: 'loading' } },
   'home-empty': { route: 'home', preset: { load: 'empty' } },
   'home-error': { route: 'home', preset: { load: 'error' } },
   'home-after-actions': { route: 'home', seed: [{ type: 'send', from: 'operating', to: 'Maya Chen', value: 420, note: 'Design review' }, { type: 'expense', merchant: 'Uber', value: 32.4, category: 'Travel', note: '' }] },
-  'home-rail': { route: 'home', rail: true },
   'send-form': { route: 'home', overlay: { kind: 'send' } },
   'send-review': { route: 'home', overlay: { kind: 'send', step: 'review', draft: { to: 'Maya Chen', amount: 420, from: 'operating', note: 'Design review' } } },
   'send-done': { route: 'home', overlay: { kind: 'send', step: 'done', draft: { to: 'Maya Chen', amount: 420, from: 'operating', note: '' } } },
@@ -214,7 +212,11 @@ export function App({ initial, initialTheme, lab = false }) {
   const [step, setStep] = useState(stepFromHash);
   const [rest, setRest] = useState(restFromHash);
   const [overlay, setOverlay] = useState(preset?.overlay || null);
-  const [expanded, setExpanded] = useState(() => (preset ? !preset.rail : storage.get('lh.sidebar') !== 'rail'));
+  // The web app starts with the Sidebar as the rail (Dec 10, 2026: Home with the rail is the default Home); the logo or ⌘B
+  // opens it, and that choice is kept in the browser (lh.sidebar-v2: a choice kept under the old key belonged to the old
+  // default). The Home lab (/home-lab/) keeps the Sidebar open, as its Figma frames draw it.
+  const sidebarKey = lab ? 'lh.sidebar' : 'lh.sidebar-v2';
+  const [expanded, setExpanded] = useState(() => (preset ? !!preset.expanded : lab ? storage.get(sidebarKey) !== 'rail' : storage.get(sidebarKey) === 'expanded'));
   const [theme, setTheme] = useState(initialTheme || storage.get('lh.theme') || 'system');
   const [scrolled, setScrolled] = useState(false);
   const isCompact = useMediaQuery('(max-width: 1023px)');
@@ -249,7 +251,7 @@ export function App({ initial, initialTheme, lab = false }) {
   useEffect(() => { if (!isCompact && overlay?.kind === 'drawer') close(); }, [isCompact, overlay, close]);
   useEffect(() => { const on = () => setScrolled(window.scrollY > 0); window.addEventListener('scroll', on, { passive: true }); return () => window.removeEventListener('scroll', on); }, []);
 
-  const toggleSidebar = useCallback(() => setExpanded((e) => { storage.set('lh.sidebar', e ? 'rail' : 'expanded'); return !e; }), []);
+  const toggleSidebar = useCallback(() => setExpanded((e) => { storage.set(sidebarKey, e ? 'rail' : 'expanded'); return !e; }), [sidebarKey]);
   const chooseTheme = (t) => { setTheme(t); storage.set('lh.theme', t); applyTheme(t); };
 
   // ⌘K / Ctrl+K and / open search; ⌘B / Ctrl+B toggles the Sidebar (Sidebar § Interaction).

@@ -13,6 +13,8 @@ import { APP_GROUPS, label } from './screens/Map.jsx';
 // ?theme=dark or light shows that mode (otherwise the system's, or the one picked in the Account menu);
 // ?screen=<id> opens one screen or state of src/App.jsx (the QA script uses both).
 const params = new URLSearchParams(location.search);
+// ?screen=home-rail (Home with the rail, before it became the default) still opens Home.
+if (params.get('screen') === 'home-rail') { params.set('screen', 'home'); history.replaceState(null, '', `${location.pathname}?${params}${location.hash}`); }
 let theme = params.get('theme');
 if (!theme) { try { theme = window.localStorage.getItem('lh.theme'); } catch { theme = null; } }
 if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme;

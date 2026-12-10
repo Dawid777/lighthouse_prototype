@@ -130,8 +130,7 @@ try {
 
     const openSheets = await page.locator('.srn-sheet').count();
     check('Search: Escape closes the opened result', openSheets === 0, `${openSheets} open`);
-    await page.keyboard.press(`${mod}+b`);
-    await page.waitForTimeout(600);
+    // The web app starts with the rail (Dec 10, 2026); the logo expands it and ⌘B collapses it again.
     const railW = await page.locator('.lh-sidebar').evaluate((e) => e.getBoundingClientRect().width);
     await page.getByRole('link', { name: 'Cards', exact: true }).hover();
     await page.waitForTimeout(1100);
@@ -139,7 +138,10 @@ try {
     await page.getByRole('button', { name: 'Expand sidebar' }).click();
     await page.waitForTimeout(600);
     const fullW = await page.locator('.lh-sidebar').evaluate((e) => e.getBoundingClientRect().width);
-    check('Sidebar: ⌘B collapses to the rail, the logo expands it', railW === 64 && fullW === 240, `${railW} → ${fullW}`);
+    await page.keyboard.press(`${mod}+b`);
+    await page.waitForTimeout(600);
+    const backW = await page.locator('.lh-sidebar').evaluate((e) => e.getBoundingClientRect().width);
+    check('Sidebar: starts as the rail, the logo expands it, ⌘B collapses it', railW === 64 && fullW === 240 && backW === 64, `${railW} → ${fullW} → ${backW}`);
 
     await page.getByRole('button', { name: 'Account: Dawid' }).click();
     await page.waitForTimeout(400);

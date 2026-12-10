@@ -8,18 +8,14 @@ import { IOS } from '../platform.js';
 import { cx } from '../serenity/Button.jsx';
 import { GridList, GridListItem } from '../serenity/GridList.jsx';
 import { useStore, total } from '../data.js';
-import { usePreset, useMedia } from '../hooks.js';
+import { usePreset } from '../hooks.js';
 import { fmt, signed, compactK, pct } from '../format.js';
 
-// Home (Figma 1.0 Home: one column, Dec 8, 2026): see the comment above the return of Home.
+// Home: the widget dashboard on the web (HomeWidgets), the iPhone Home on iOS (HomeIos). The only Home of the prototype
+// (Dec 10, 2026: Home: simple removed; the web app opens it with the Sidebar as the rail).
 export function Home({ open, preset: initial }) {
   const preset = usePreset('home', initial);
-  const { state } = useStore();
-  const op = state.accounts.find((a) => a.id === 'operating');
-  const t = total(state);
-  const { month } = state;
   const openRow = (key) => open({ kind: 'detail', key: String(key) });
-  if (preset.simple) return <HomeSimple open={open} op={op} month={month} />;
   if (IOS) return <HomeIos open={open} openRow={openRow} preset={preset} />;
 
   return <HomeWidgets open={open} load={preset.load} />;
@@ -152,38 +148,6 @@ export function Placeholder({ title }) {
       <div className="lh-section">
         <EmptyState size="m" headingLevel={2} icon="inbox" title={`${title} isn’t designed yet`} description={`There are no ${title} screens in the Figma file yet, so the prototype stops here.`}
           action={<Button size="s" variant="outlined" tone="secondary" href="#/home">Back to Home</Button>} />
-      </div>
-    </>
-  );
-}
-
-// Home: simple (Figma 1.0.b): the greeting, the Operating balance with the runway, Send, this week in and out, and on the
-// right what needs the person.
-function HomeSimple({ open, op, month }) {
-  const roomy = useMedia('(min-width: 768px)');
-  return (
-    <>
-      <PageHeader toolbar={IOS ? undefined : <div className="lh-header-actions"><Button size={roomy ? 'm' : 's'} onPress={() => open({ kind: 'send' })}>Send</Button></div>}>Morning, Dawid</PageHeader>
-      <div className="lh-columns">
-        <div className="lh-column">
-          <div className="lh-section">
-            <Stat size="l" id="op-balance" value={fmt(op.balance)} description={`${fmt(op.available)} available · 4 months of runway`}>Operating account, USDC</Stat>
-          </div>
-          {IOS && <div className="lh-actions"><Button size="l" onPress={() => open({ kind: 'send' })}>Send</Button></div>}
-          <section className="lh-section lh-stack" aria-labelledby="week-title">
-            <h2 className="text-subtitle-small" id="week-title">This week</h2>
-            <div className="lh-stat-row">
-              <Stat value={`+${fmt(month.moneyIn)}`}>In this week, USDC</Stat>
-              <Stat value={`−${fmt(month.moneyOut)}`}>Out this week, USDC</Stat>
-            </div>
-          </section>
-        </div>
-        <div className="lh-column">
-          <GridList id="needs" header="Needs you" onAction={(k) => { location.hash = k === 'tasks' ? '#/tasks' : '#/invoices'; }}>
-            <GridListItem id="tasks" description="Send a proof of address">6 tasks waiting</GridListItem>
-            <GridListItem id="invoices" description="39,000.00 USDC across 12 invoices">3 invoices overdue</GridListItem>
-          </GridList>
-        </div>
       </div>
     </>
   );
