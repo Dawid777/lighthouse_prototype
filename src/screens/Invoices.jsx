@@ -285,7 +285,7 @@ function InvoiceDetail({ id }) {
         secondary: { id: 'pdf', label: 'Download PDF', onPress: pdf } };
   return (
     <>
-      <Header inline title={draft ? 'Draft' : inv.id} crumbs={[{ label: 'Invoices', href: '#/invoices' }, { label: draft ? 'Draft' : inv.id }]} badges={<Tone tone={s.badge[1]}>{s.badge[0]}</Tone>} actions={<PageActions detail tools={share} {...actions} />} />
+      <Header inline title={draft ? 'Draft' : inv.id} crumbs={[{ label: 'Invoices', href: '#/invoices' }, { label: draft ? 'Draft' : inv.id }]} badges={<Tone tone={s.badge[1]}>{s.badge[0]}</Tone>} actions={<PageActions tools={share} {...actions} />} />
       <div className="lh-section lh-stack lh-inv-detail">
         <div className="lh-detail-main lh-stack">
           <Stat size="l" value={fmt(total)} description={`${inv.customer} · ${sub}`}>Amount, USDC</Stat>
@@ -429,7 +429,7 @@ function Customer({ id }) {
   return (
     <>
       <Header title={c.name} crumbs={[{ label: 'Customers', href: '#/invoices/customers' }, { label: c.name }]}
-        actions={<PageActions detail more={more} secondary={IOS ? undefined : { id: 'edit', label: 'Edit', onPress: () => toast('Customer details open here') }} primary={IOS ? undefined : { id: 'new', label: 'New invoice', icon: 'plus', onPress: () => go('#/invoices/new') }} />} />
+        actions={<PageActions more={more} secondary={IOS ? undefined : { id: 'edit', label: 'Edit', onPress: () => toast('Customer details open here') }} primary={IOS ? undefined : { id: 'new', label: 'New invoice', icon: 'plus', onPress: () => go('#/invoices/new') }} />} />
       <div className="lh-section lh-stack">
         <Stat size="l" value={fmt(invoiced - paid)} description={`${c.email} · ${c.place}`}>Owes you, USDC</Stat>
       </div>

@@ -6,14 +6,14 @@ import { Icon } from '../icons.jsx';
 import { useMedia } from '../hooks.js';
 import { IOS } from '../platform.js';
 
-// PageHeader actions (Dec 10, 2026, Figma 1440): [tool icons] [More ⋯] [secondary, outlined] [primary, solid, last].
-// One primary and at most one secondary per screen; everything else sits in More.
-// Below 768 and on iPhone the secondary moves to the top of More, the primary stays (768/390 get their own pass next).
-// A record's detail page (`detail`, Dec 10, 2026, decision 1A, SR-217) takes the order of the Serenity detail page instead:
-// [primary, solid] [secondary, outlined] [tool icons, e.g. Share] [More ⋯ last]; below 768 the secondary still moves into More.
+// PageHeader actions (Dec 10, 2026, decision of 11:20pm: one order on every screen):
+// [primary, solid] [secondary, outlined] [tool icons: Search, Filters, Share] [More ⋯ last].
+// One primary and at most one secondary per screen; everything else sits in More. This departs from SR-200 and SR-276
+// (Serenity puts the create action last on a list); SR-217 already puts More last on a record page.
+// Below 768 and on iPhone the secondary moves to the top of More, the primary stays.
 // An action is { id, label, onPress, icon?, description?, danger?, file? }; `file` makes it a FileTrigger (Upload bill).
 // The icon shows only in More; the header buttons are text only, as in Figma.
-export function PageActions({ tools, more = [], secondary, primary, detail = false }) {
+export function PageActions({ tools, more = [], secondary, primary }) {
   const roomy = useMedia('(min-width: 768px)') && !IOS;
   const menu = [...(!roomy && secondary ? [secondary] : []), ...more].filter(Boolean);
   const size = roomy ? 'm' : 's';
@@ -37,22 +37,12 @@ export function PageActions({ tools, more = [], secondary, primary, detail = fal
       </Popover>
     </MenuTrigger>
   );
-  if (detail) {
-    return (
-      <>
-        {primary && button(primary, true)}
-        {roomy && secondary && button(secondary, false)}
-        {tools}
-        {moreMenu}
-      </>
-    );
-  }
   return (
     <>
+      {primary && button(primary, true)}
+      {roomy && secondary && button(secondary, false)}
       {tools}
       {moreMenu}
-      {roomy && secondary && button(secondary, false)}
-      {primary && button(primary, true)}
     </>
   );
 }
