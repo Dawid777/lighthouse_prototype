@@ -18,7 +18,7 @@ export function Home({ open, preset: initial }) {
   const openRow = (key) => open({ kind: 'detail', key: String(key) });
   if (IOS) return <HomeIos open={open} openRow={openRow} preset={preset} />;
 
-  return <HomeWidgets open={open} />;
+  return <HomeWidgets open={open} load={preset.load} />;
 }
 
 // Home (Figma 1.0.a Home, Dec 10, 2026; 1440 1141:67455, 768 1148:36434, 390 1148:36659; after Midday, without its
@@ -26,8 +26,19 @@ export function Home({ open, preset: initial }) {
 // Recent recipients. Each widget: the Home/Widget header (icon tile and title), the number with its label, one line about
 // it and a Link to the page. Four columns from 1024, two from 768, one on a phone. The numbers come from the same store as
 // the pages, so a paid bill or a finished task changes Home too.
-function HomeWidgets({ open }) {
+// States (Figma 1.0.c–1.0.e, Dec 10, 2026): load = loading (a Skeleton in place of each number, label and line, the same
+// height as the text, Loop/Shimmer), empty (a new account with no money yet) and error (EmptyState m with Try again; the
+// PageHeader and its actions keep working).
+const EMPTY = {
+  balance: ['Add money to get started.', 'Add money'], cash: ['Nothing has moved yet.'], invoices: ['No invoices yet.', 'New invoice'],
+  payments: ['No bills to pay.', 'Upload a bill'], tasks: ['You’re all caught up.'], cards: ['No cards yet.', 'New card'],
+  expenses: ['Nothing in review.'], recipients: ['No one paid yet.'],
+};
+function HomeWidgets({ open, load: initialLoad }) {
   const { state } = useStore();
+  const [load, setLoad] = useState(initialLoad || 'ready');
+  const loading = load === 'loading';
+  const empty = load === 'empty';
   const t = total(state);
   const { month } = state;
   const unpaid = state.invoices.filter((i) => i.status === 'unpaid' || i.status === 'overdue');
@@ -43,29 +54,51 @@ function HomeWidgets({ open }) {
   const paid = state.recipients.reduce((s, r) => s + r.amount, 0);
   const since = state.recipients.at(-1)?.when;
   const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+  const header = (
+    <PageHeader toolbar={(
+      <div className="lh-header-actions">
+        <Button size="m" onPress={() => open({ kind: 'send' })}>Send</Button>
+        <Button size="m" variant="outlined" tone="secondary" onPress={() => open({ kind: 'add-money' })}>Add money</Button>
+      </div>
+    )}>Home</PageHeader>
+  );
+  if (load === 'error') {
+    return (
+      <>
+        {header}
+        <div className="lh-section">
+          <EmptyState size="m" headingLevel={2} icon="cloud-off" title="We couldn’t load your accounts" description="Check your connection and try again."
+            action={<Button size="m" variant="outlined" tone="secondary" onPress={() => setLoad('ready')}>Try again</Button>} />
+        </div>
+      </>
+    );
+  }
+  // In the empty state every number is zero and the line and some links say what to do first.
+  const w = (key, data) => (empty ? { ...data, value: key === 'tasks' ? '0' : '0.00', desc: EMPTY[key][0], ...(EMPTY[key][1] ? { link: EMPTY[key][1], href: EMPTY_HREF[key], onPress: EMPTY_PRESS[key] && (() => open(EMPTY_PRESS[key])) } : {}) } : data);
+  const EMPTY_HREF = { invoices: '#/invoices/new', payments: '#/payments', cards: '#/cards/new' };
+  const EMPTY_PRESS = { balance: { kind: 'add-money' } };
+  const items = [
+    ['balance', { icon: 'wallet', title: 'Balance', value: fmt(t), label: 'Total balance, USDC', desc: 'Operating and Reserve.', link: 'View accounts', href: '#/money-movement' }],
+    ['cash', { icon: 'chart-line-up', title: 'Cash flow', value: signed(month.moneyIn - month.moneyOut), label: 'Net, USDC', desc: `${month.label}.`, link: 'See money movement', href: '#/money-movement' }],
+    ['invoices', { icon: 'file', title: 'Invoices', value: fmt(owed), label: 'Outstanding, USDC',
+      desc: overdueInv.length ? `${unpaid.length} unpaid, ${overdueInv.length} overdue.` : `${plural(unpaid.length, 'invoice', 'invoices')} unpaid.`, link: 'View all invoices', href: '#/invoices' }],
+    ['payments', { icon: 'send', title: 'Payments', value: fmt(toPay.reduce((s, b) => s + b.amount, 0)), label: 'To pay, USDC',
+      desc: late.length ? `${plural(late.length, 'bill is', 'bills are')} overdue.` : 'Nothing is overdue.', link: 'View bills', href: '#/payments' }],
+    ['tasks', { icon: 'check-circle', title: 'Tasks', value: String(todo.length), label: 'To do',
+      desc: next ? `Next one ${next.meta.replace(/^Due/, 'due')}.` : 'You’re all caught up.', link: 'View tasks', href: '#/tasks' }],
+    ['cards', { icon: 'credit-card', title: 'Cards', value: fmt(homeCards.reduce((s, c) => s + c.balance, 0)), label: 'On cards, USDC',
+      desc: inactive ? 'Spare card is not active yet.' : `${plural(homeCards.length, 'card', 'cards')} in use.`, link: 'View cards', href: '#/cards' }],
+    ['expenses', { icon: 'receipt', title: 'Expenses', value: fmt(spent), label: 'In review, USDC',
+      desc: state.expenses.length ? `${plural(state.expenses.length, 'expense', 'expenses')} in review.` : 'Nothing in review.', link: 'Submit an expense', onPress: () => open({ kind: 'expense' }) }],
+    ['recipients', { icon: 'users', title: 'Recent recipients', value: fmt(paid), label: 'Paid, USDC',
+      desc: since ? `Since ${since}.` : 'No one paid yet.', link: 'Send money', onPress: () => open({ kind: 'send' }) }],
+  ];
   return (
     <>
-      <PageHeader toolbar={(
-        <div className="lh-header-actions">
-          <Button size="m" onPress={() => open({ kind: 'send' })}>Send</Button>
-          <Button size="m" variant="outlined" tone="secondary" onPress={() => open({ kind: 'add-money' })}>Add money</Button>
-        </div>
-      )}>Home</PageHeader>
-      <div className="lh-section lh-widgets">
-        <Widget id="w-balance" icon="wallet" title="Balance" value={fmt(t)} label="Total balance, USDC" desc="Operating and Reserve." link="View accounts" href="#/money-movement" />
-        <Widget id="w-cash" icon="chart-line-up" title="Cash flow" value={signed(month.moneyIn - month.moneyOut)} label="Net, USDC" desc={`${month.label}.`} link="See money movement" href="#/money-movement" />
-        <Widget id="w-invoices" icon="file" title="Invoices" value={fmt(owed)} label="Outstanding, USDC"
-          desc={overdueInv.length ? `${unpaid.length} unpaid, ${overdueInv.length} overdue.` : `${plural(unpaid.length, 'invoice', 'invoices')} unpaid.`} link="View all invoices" href="#/invoices" />
-        <Widget id="w-payments" icon="send" title="Payments" value={fmt(toPay.reduce((s, b) => s + b.amount, 0))} label="To pay, USDC"
-          desc={late.length ? `${plural(late.length, 'bill is', 'bills are')} overdue.` : 'Nothing is overdue.'} link="View bills" href="#/payments" />
-        <Widget id="w-tasks" icon="check-circle" title="Tasks" value={String(todo.length)} label="To do"
-          desc={next ? `Next one ${next.meta.replace(/^Due/, 'due')}.` : 'You’re all caught up.'} link="View tasks" href="#/tasks" />
-        <Widget id="w-cards" icon="credit-card" title="Cards" value={fmt(homeCards.reduce((s, c) => s + c.balance, 0))} label="On cards, USDC"
-          desc={inactive ? 'Spare card is not active yet.' : `${plural(homeCards.length, 'card', 'cards')} in use.`} link="View cards" href="#/cards" />
-        <Widget id="w-expenses" icon="receipt" title="Expenses" value={fmt(spent)} label="In review, USDC"
-          desc={state.expenses.length ? `${plural(state.expenses.length, 'expense', 'expenses')} in review.` : 'Nothing in review.'} link="Submit an expense" onPress={() => open({ kind: 'expense' })} />
-        <Widget id="w-recipients" icon="users" title="Recent recipients" value={fmt(paid)} label="Paid, USDC"
-          desc={since ? `Since ${since}.` : 'No one paid yet.'} link="Send money" onPress={() => open({ kind: 'send' })} />
+      {header}
+      <div className="lh-section lh-widgets" aria-busy={loading || undefined}>
+        {items.map(([key, data]) => <Widget key={key} id={`w-${key}`} loading={loading} {...w(key, data)} />)}
+        {loading && <span className="lh-visually-hidden" role="status">Loading</span>}
       </div>
     </>
   );
@@ -74,18 +107,30 @@ function HomeWidgets({ open }) {
 // Home widget (Figma 1.0.a Home): Surface/Default, Stroke/Subtle, Corner radius/Container/M, Gap/24 padding, Gap/16 between
 // the header (Home/Widget header: the icon in a 32 tile, Label/Strong/Large), the number (Number/Large) with its label
 // (Body/Medium, Text/Secondary), the line about it and the footer, which adds Gap/8 above the Link (arrow-right at the end).
-function Widget({ id, icon, title, value, label, desc, link, href, onPress }) {
+function Widget({ id, icon, title, value, label, desc, link, href, onPress, loading }) {
   return (
     <section className="lh-widget" aria-labelledby={`${id}-title`}>
       <div className="lh-widget-head">
         <span className="lh-widget-tile" aria-hidden="true"><Icon name={icon} size={16} /></span>
         <h2 className="lh-widget-title text-label-strong-large" id={`${id}-title`}>{title}</h2>
       </div>
-      <div className="lh-widget-value">
-        <span className="text-number-large num">{value}</span>
-        <span className="text-body-medium lh-widget-muted">{label}</span>
-      </div>
-      <p className="text-body-medium lh-widget-muted lh-widget-desc">{desc}</p>
+      {loading ? (
+        <>
+          <div className="lh-widget-value motion-loop-shimmer" aria-hidden="true">
+            <span className="text-number-large lh-skeleton-line"><Skeleton w={120} /></span>
+            <span className="text-body-medium lh-skeleton-line"><Skeleton w={96} /></span>
+          </div>
+          <span className="text-body-medium lh-skeleton-line motion-loop-shimmer" aria-hidden="true"><Skeleton w={160} /></span>
+        </>
+      ) : (
+        <>
+          <div className="lh-widget-value">
+            <span className="text-number-large num">{value}</span>
+            <span className="text-body-medium lh-widget-muted">{label}</span>
+          </div>
+          <p className="text-body-medium lh-widget-muted lh-widget-desc">{desc}</p>
+        </>
+      )}
       <div className="lh-widget-foot">
         <Link href={href} onPress={onPress}>
           <span className="lh-widget-link">{link}<Icon name="arrow-right" size={16} /></span>

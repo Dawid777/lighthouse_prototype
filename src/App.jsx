@@ -53,6 +53,9 @@ export const SCREENS = {
   'verify-failed': { route: 'verify', step: 'failed' },
   // Home and its flows
   home: { route: 'home' },
+  'home-loading': { route: 'home', preset: { load: 'loading' } },
+  'home-empty': { route: 'home', preset: { load: 'empty' } },
+  'home-error': { route: 'home', preset: { load: 'error' } },
   'home-after-actions': { route: 'home', seed: [{ type: 'send', from: 'operating', to: 'Maya Chen', value: 420, note: 'Design review' }, { type: 'expense', merchant: 'Uber', value: 32.4, category: 'Travel', note: '' }] },
   'send-form': { route: 'home', overlay: { kind: 'send' } },
   'send-review': { route: 'home', overlay: { kind: 'send', step: 'review', draft: { to: 'Maya Chen', amount: 420, from: 'operating', note: 'Design review' } } },

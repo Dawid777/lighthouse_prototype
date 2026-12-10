@@ -396,3 +396,5 @@ button.lh-task-card { cursor: pointer; }
 .lh-widget-desc { margin: var(--gap-0); }
 .lh-widget-foot { padding-block-start: var(--gap-8); margin-block-start: auto; }
 .lh-widget-link { display: inline-flex; align-items: center; gap: var(--gap-6); }
+/* Home loading (Figma 1.0.c): each Skeleton sits in a line as tall as the text it stands for, so a widget keeps its size. */
+.lh-skeleton-line { display: flex; align-items: center; height: 1lh; }
