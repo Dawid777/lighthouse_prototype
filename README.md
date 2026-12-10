@@ -83,7 +83,7 @@ Every screen in the Figma file is in the prototype, linked together. The Sidebar
 | Payments | `51:5678` | Inbox · Needs approval · Scheduled · Paid, the overdue Meter, Upload bill. |
 | Money movement, Move money | `84:7472`, `84:7474` | Money in · Money spent, the month chart, an empty month; Transfer, Deposit and Request. |
 | Invoices | `55:12505` | All · Unpaid · Paid · Drafts; New invoice (customer, new customer, items, errors, preview, sent); details for unpaid, overdue, paid, draft and cancelled invoices with More (mark as paid, duplicate, reminders, cancel), Payment link and Send reminder; Customers; Reminders with the email preview. |
-| Tasks | `63:5057` | One board To do · In review · Done (three columns from 1024, groups below), the task in a Sheet with its one action, all caught up. |
+| Tasks | `63:5057` | One board To do · In review · Done (three columns from 1024, groups below), all caught up. A task opens beside the board in a docked panel (1.2.b, the default; a Sheet from 768 to 1023) or, with the scenario Tasks: open in a dialog, in a centred dialog (1.2.c); a document task takes its file in a DropZone. |
 | Settings | `66:5057` | Account, Preferences (the theme switch works), Privacy and data. |
 | Consoles | `471:7471`, `474:7471` | A separate section at `#/console/...`: the Compliance queue, screening match with decisions and evidence access, customer view with revealed identifiers, EDD with a partially applied restriction, four-eyes approval, breach clocks, reporting; the Support queue (live, empty, can't load), contacts confirmed and not, customer view and dispute, money case and correction approval, and the customer-app screens (get help, contact states, can't sign in and recovery, dispute, data request, missing deposit). |
 

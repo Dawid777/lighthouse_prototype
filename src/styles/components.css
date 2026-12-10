@@ -671,8 +671,9 @@ a.srn-button { text-decoration: none; }
 .srn-radio-dot.is-selected { border: var(--size-6) solid var(--color-fill-inverse-default); }
 
 /* ---------- DropZone ---------- */
-.srn-dropzone { display: flex; flex-direction: column; align-items: flex-start; gap: var(--gap-8); padding: var(--gap-20); border: var(--stroke-default) dashed var(--color-stroke-default); border-radius: var(--radius-container-m); background: var(--color-surface-sunken); }
-.srn-dropzone.is-target { border-color: var(--color-stroke-inverse-default); background: var(--color-fill-tertiary-hover); }
+.srn-dropzone { display: flex; flex-direction: column; align-items: center; gap: var(--gap-16); padding: var(--gap-24); border: var(--stroke-default) dashed var(--color-stroke-control); border-radius: var(--radius-control-xl); background: var(--color-surface-default); text-align: center; }
+.srn-dropzone.is-target { border-style: solid; border-color: var(--color-stroke-selected-default); background: var(--color-fill-selected-default); }
+.srn-dropzone-content { display: flex; flex-direction: column; align-items: center; gap: var(--gap-4); }
 .srn-dropzone-icon { display: inline-flex; color: var(--color-icon-secondary); }
 
 /* ---------- Card: Dashboard and the rows inside it ---------- */

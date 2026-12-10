@@ -154,6 +154,8 @@ export const SCENARIO_NAMES = {
   tasks: 'Tasks',
   'tasks-done': 'All caught up',
   'task-request': 'Send a proof of address',
+  'tasks-dialog': 'Tasks: open in a dialog',
+  'task-request-dialog': 'Send a proof of address: in a dialog',
   'task-verify': 'Verify your identity again',
   'task-activate': 'Activate Spare card',
   'task-dispute': 'Payment dispute questions',
