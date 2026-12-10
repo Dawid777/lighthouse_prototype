@@ -71,7 +71,9 @@ function InvoiceList({ preset = {} }) {
   const [view, setView] = useState(() => (location.hash.includes('view=drafts') ? 'drafts' : 'all'));
   const filter = { all: (i) => i.status !== 'cancelled' && i.status !== 'draft', unpaid: (i) => i.status === 'unpaid' || i.status === 'overdue', paid: (i) => i.status === 'paid', drafts: (i) => i.status === 'draft' }[view];
   const rank = (i) => (i.status === 'overdue' ? 0 : i.status === 'paid' ? 2 : 1);
-  const late = (i) => (i.status === 'overdue' ? -(parseInt(i.dueNote, 10) || 0) : 0);
+  // The list's own order: overdue (most days late first), then waiting (soonest due first), then paid (newest first).
+  const day = (d) => Date.parse(String(d || '').replace(/^.*?([A-Z][a-z]{2} \d{1,2}, \d{4}).*$/, '$1')) || 0;
+  const late = (i) => (i.status === 'overdue' ? -(parseInt(i.dueNote, 10) || 0) : i.status === 'paid' ? -day(i.paidOn) : day(i.due));
   const inView = state.invoices.filter((i) => !i.archived && filter(i)).map((i, n) => [i, n]).sort((x, y) => rank(x[0]) - rank(y[0]) || late(x[0]) - late(y[0]) || x[1] - y[1]).map(([i]) => i);
   const list = sortItems(inView.filter(filters.test), INV_SORTS, sort);
   // The summary after Kevin Dukkon (Dec 10, 2026): what customers owe, what is late, what came in and what is not sent yet;
@@ -110,25 +112,7 @@ function InvoiceList({ preset = {} }) {
             { label: 'Overdue', value: fmt(overdue), tone: overdue ? 'danger' : undefined, desc: `${by('overdue').length} invoices late` },
             { label: 'Paid', value: fmt(sumOf(by('paid'))), desc: `${by('paid').length} invoices since Aug 18, 2026` },
             { label: 'Drafts', value: fmt(sumOf(by('draft'))), desc: `${by('draft').length} not sent yet` },
-          ]}>
-            <SplitBar label="Everything invoiced, by status" items={[
-              { label: 'Paid', value: sumOf(by('paid')), display: fmt(sumOf(by('paid'))), color: 'var(--color-chart-success-bold)' },
-              { label: 'Waiting', value: sumOf(by('unpaid')), display: fmt(sumOf(by('unpaid'))), color: 'var(--color-chart-neutral-default)' },
-              { label: 'Overdue', value: overdue, display: fmt(overdue), color: 'var(--color-chart-danger-bold)' },
-              { label: 'Drafts', value: sumOf(by('draft')), display: fmt(sumOf(by('draft'))), color: 'var(--color-stroke-strong)' },
-            ]} />
-          </KpiStrip>
-        )}
-        {state.invoices.length > 0 && !IOS && roomy && (
-          <div className="lh-inv-visual">
-            <OwedBy invoices={owed} who={who} />
-            <section className="lh-kpi-card lh-kpi-card--pad">
-              <Chart id="inv-paid" label="Paid by month" value={`${compactK(sumOf(by('paid')))} USDC`} description="Jul – Oct 2026">
-                <BarPlot series={paidByMonth(by('paid'))} max={10000} slots={4} format={(v, full) => (full ? `${compactK(v)} USDC` : `${v / 1000}K`.replace(/^0K$/, '0'))}
-                  ariaLabel={`Paid by month, ${paidByMonth(by('paid')).map((p) => `${p.label} ${p.value ? compactK(p.value) : 'none'}`).join(', ')}`} />
-              </Chart>
-            </section>
-          </div>
+          ]} />
         )}
         {(IOS || !roomy) && inView.length > 0 && <div className="lh-sort-row"><SortButton sorts={INV_SORTS} sort={sort} onSortChange={setSort} /></div>}
         {filters.applied && !list.length
@@ -160,38 +144,6 @@ function InvoiceList({ preset = {} }) {
   );
 }
 
-// Who owes you (Dec 10, 2026): one row per customer with open invoices, the amount and a bar of its share of the
-// outstanding total (overdue in Chart/Danger), the largest first.
-function OwedBy({ invoices, who }) {
-  const per = {};
-  invoices.forEach((i) => { const p = per[i.customer] || (per[i.customer] = { name: i.customer, sum: 0, late: false }); p.sum += totalOf(i); p.late = p.late || i.status === 'overdue'; });
-  const rows = Object.values(per).sort((a, b) => b.sum - a.sum);
-  const max = rows.reduce((m, r) => Math.max(m, r.sum), 1);
-  return (
-    <section className="lh-kpi-card lh-kpi-card--pad" aria-labelledby="owed-by">
-      <div className="lh-owed-head">
-        <h2 id="owed-by" className="text-label-strong-medium">Who owes you</h2>
-        <p className="text-body-small lh-secondary num">{fmt(rows.reduce((s, r) => s + r.sum, 0))} USDC outstanding</p>
-      </div>
-      <ul className="lh-owed">
-        {rows.map((r) => (
-          <li key={r.name} className="lh-owed-row">
-            <span className="lh-owed-name text-body-medium">{who(r.name)}</span>
-            <span className="lh-owed-track" aria-hidden="true"><span className={r.late ? 'lh-owed-fill is-late' : 'lh-owed-fill'} style={{ width: `${(r.sum / max) * 100}%` }} /></span>
-            <span className="text-body-medium num lh-owed-sum">{fmt(r.sum)}{r.late && <span className="lh-visually-hidden">, overdue</span>}</span>
-          </li>
-        ))}
-      </ul>
-      {rows.some((r) => r.late) && <p className="text-body-small lh-secondary lh-owed-note"><span className="lh-split-dot lh-owed-dot" aria-hidden="true" />Overdue</p>}
-    </section>
-  );
-}
-
-const MONTH_OF = (d) => d.split(' ')[0];
-function paidByMonth(paid) {
-  return ['Jul', 'Aug', 'Sep', 'Oct'].map((m) => ({ label: m, value: paid.filter((i) => MONTH_OF(i.paidOn || '') === m).reduce((s, i) => s + totalOf(i), 0) }));
-}
-
 let nextNo = 14;
 function NewInvoice() {
   const { state, dispatch } = useStore();
@@ -202,7 +154,8 @@ function NewInvoice() {
   const [item, setItem] = useState({ d: '', q: 1, p: NaN });
   const [custOpen, setCustOpen] = useState(false);
   const [cust, setCust] = useState({ kind: 'Business', name: '', email: '', country: 'United Kingdom', address: '', tax: '' });
-  const [no] = useState(() => `INV-${String(nextNo++).padStart(4, '0')}`);
+  // The next free number (the list holds INV-0015 to INV-0034 since Dec 10, 2026).
+  const [no] = useState(() => { let n; do { n = `INV-${String(nextNo++).padStart(4, '0')}`; } while (state.invoices.some((i) => i.id === n)); return n; });
   const total = totalOf(inv);
   const c = state.customers.find((x) => x.name === inv.customer);
   const check = () => {

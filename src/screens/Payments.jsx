@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { FileTrigger, MenuTrigger } from 'react-aria-components';
 import { Button, ButtonGroup, ButtonIcon } from '../serenity/Button.jsx';
 import { toast, Popover, Menu, MenuItem, Dialog, Modal, Sheet } from '../serenity/Overlays.jsx';
-import { KpiStrip, SplitBar } from '../serenity/Summary.jsx';
+import { KpiStrip } from '../serenity/Summary.jsx';
 import { DescriptionList } from '../serenity/Content.jsx';
 import { Icon } from '../icons.jsx';
 import { useWide, usePreset, useMedia } from '../hooks.js';
@@ -79,7 +79,6 @@ function PaymentList({ preset: initial }) {
   const late = unpaid.filter((b) => /late/.test(b.status));
   const soon = unpaid.filter((b) => /^Due (tomorrow|in)/.test(b.status));
   const auto = unpaid.filter((b) => b.group === 'scheduled');
-  const later = unpaid.filter((b) => !late.includes(b) && !soon.includes(b) && !auto.includes(b));
   const oldest = late.reduce((m, b) => Math.max(m, parseInt(b.status, 10) || 0), 0);
   const openBill = (k) => (IOS ? toast(`${state.bills.find((x) => x.id === k).vendor}: bill details open here in the product`) : go(`#/payments/${k}`));
   const rows = bills.map((b) => ({ id: b.id, Vendor: b.vendor, Invoice: b.invoice, Due: b.due, Amount: `${fmt(b.amount)} USDC`, Status: <Tone tone={b.tone}>{b.status}</Tone> }));
@@ -123,14 +122,7 @@ function PaymentList({ preset: initial }) {
               { label: 'Overdue', value: fmt(sum(late)), tone: late.length ? 'danger' : undefined, desc: late.length ? `${late.length} bills, oldest ${oldest} days late` : 'Nothing late' },
               { label: 'Due this week', value: fmt(sum(soon)), desc: `${soon.length} bills, by Sep 8, 2026` },
               { label: 'On auto-pay', value: fmt(sum(auto)), desc: `${auto.length} bills pay themselves` },
-            ]}>
-              <SplitBar label="Open bills by when they are due" items={[
-                { label: 'Overdue', value: sum(late), display: fmt(sum(late)), color: 'var(--color-chart-danger-bold)' },
-                { label: 'This week', value: sum(soon), display: fmt(sum(soon)), color: 'var(--color-chart-warning-bold)' },
-                { label: 'Later', value: sum(later), display: fmt(sum(later)), color: 'var(--color-chart-neutral-default)' },
-                { label: 'Auto-pay', value: sum(auto), display: fmt(sum(auto)), color: 'var(--color-stroke-strong)' },
-              ]} />
-            </KpiStrip>
+            ]} />
             {!wide && inView.length > 0 && <div className="lh-sort-row"><SortButton sorts={BILL_SORTS} sort={sort} onSortChange={setSort} /></div>}
             {filters.applied && !bills.length
               ? <NoMatches filters={filters} what="bills" />

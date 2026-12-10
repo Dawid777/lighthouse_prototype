@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
+import { createPortal, flushSync } from 'react-dom';
 import { Form, MenuTrigger, SearchField, Input, Group } from 'react-aria-components';
 import { Button, ButtonGroup, ButtonIcon, Link, cx } from '../serenity/Button.jsx';
 import { TextField, NumberField, Select } from '../serenity/Fields.jsx';
@@ -122,18 +122,15 @@ function CardList({ preset = {}, selected: openId }) {
   const [query, setQuery] = useState('');
   const filters = useFilters(CARD_FIELDS, preset.status ? { status: [preset.status] } : undefined, preset.filtersOpen);
   const [sort, setSort] = useState(preset.sort || null);
-  const [selected, setSelected] = useState(new Set());
   const listed = load === 'empty' ? [] : state.cards.filter((c) => c.listed !== false);
   const cards = sortItems(listed.filter((c) => (saved === 'all' || c.type === saved) && filters.test(c) && (!query.trim() || `${c.name} ${c.last4}`.toLowerCase().includes(query.trim().toLowerCase()))), CARD_SORTS, sort);
-  const chosen = selected === 'all' ? cards : cards.filter((c) => selected.has(c.id));
-  const toExport = chosen.length ? chosen : cards;
   const [approving, setApproving] = useState(!!preset.approve);
 
   const actions = (
     <>
       <PageActions
         tools={<>{iconButton('Search cards', 'search-s', { onPress: () => { setSearching(!searching); if (searching) setQuery(''); } })}<FilterButton filters={filters} /></>}
-        more={[{ id: 'export', label: chosen.length ? `Export ${chosen.length} selected as CSV` : 'Export as CSV', icon: 'download', onPress: () => exportCsv(toExport) }]}
+        more={[{ id: 'export', label: 'Export as CSV', icon: 'download', onPress: () => exportCsv(cards) }]}
         primary={{ id: 'new', label: 'New card', icon: 'plus', onPress: () => go('#/cards/new') }} />
     </>
   );
@@ -173,9 +170,22 @@ function CardList({ preset = {}, selected: openId }) {
           : wide
             ? (
               <>
-                <Table label="Cards" selectionMode="multiple" selectedKeys={selected} onSelectionChange={setSelected} sorts={CARD_SORTS} sort={sort} onSortChange={setSort}
-                  columns={[{ label: 'Card' }, { label: 'Status' }, { label: 'Type' }, { id: 'Spent', label: 'Spent this month', align: 'end' }]}
-                  rows={cards.map((c) => ({ id: c.id, Card: <span className="lh-card-name"><CardThumb design={c.design} frozen={c.frozen} />{c.name}</span>, CardText: c.name, Type: `${c.type} ••${c.last4}`, Spent: `${fmt(c.spent)} USDC`, Status: <Tone tone={statusTone[c.status] || 'neutral'}>{c.status}</Tone> }))}
+                {/* Mercury-style list (Figma Cards 1.0 and 1.0.j, Dec 10, 2026, 23:30): no select boxes (nothing acts on a
+                    selection), rows l with the last 4 digits under the name, Account, and what is left of the limit under
+                    the amount; the columns share the width of the table. */}
+                <Table label="Cards" className="lh-cards-table" sorts={CARD_SORTS} sort={sort} onSortChange={setSort}
+                  columns={[{ label: 'Card' }, { label: 'Status' }, { label: 'Account' }, { label: 'Type' }, { id: 'Spent', label: 'Spent this month', align: 'end' }]}
+                  rows={cards.map((c) => ({
+                    id: c.id,
+                    Card: <span className="lh-card-name"><CardThumb design={c.design} frozen={c.frozen} /><span className="lh-cell-two"><span>{c.name}</span><span className="text-body-small lh-secondary">{`••${c.last4}`}</span></span></span>,
+                    CardText: `${c.name} ••${c.last4}`,
+                    Status: <Tone tone={statusTone[c.frozen ? 'Frozen' : c.status] || 'neutral'}>{c.frozen ? 'Frozen' : c.status}</Tone>,
+                    StatusText: c.frozen ? 'Frozen' : c.status,
+                    Account: c.account,
+                    Type: c.type,
+                    Spent: <span className="lh-cell-two lh-cell-two--end"><span>{`${fmt(c.spent)} USDC`}</span><span className="text-body-small lh-secondary">{`of ${fmt(c.limit)}`}</span></span>,
+                    SpentText: `${fmt(c.spent)} of ${fmt(c.limit)} USDC`,
+                  }))}
                   currentKey={openId} onAction={(k) => (dockedNow() ? navCard(`#/cards/${k}`) : go(`#/cards/${k}`))} empty={empty} />
               </>
             )
@@ -617,8 +627,13 @@ function EditCard({ id }) {
 }
 
 // 1.3 New card
+// 1.3 New card (Figma 1.3 Default and 1.3.a, Dec 10, 2026): from 1024 the screen splits in two, the form on the left and
+// the card on the right, which follows every choice (nickname, format, design, limit) and stays in view while the form
+// scrolls; a new design cross-fades on the card (Expand/Morph content, Duration/Feedback). Below 1024 the card sits above
+// the form, as before.
 function NewCard() {
   const { dispatch } = useStore();
+  const split = useWide() && !IOS;
   const [v, setV] = useState({ holder: 'Dawid', name: 'Subscriptions', format: 'Virtual', design: 'aurora', period: 'Monthly', limit: 2000, receipts: false });
   const [err, setErr] = useState('');
   const create = (e) => {
@@ -630,20 +645,51 @@ function NewCard() {
     dispatch({ type: 'card-create', card: { id: cid, name: v.name.trim(), last4, type: v.format, holder: v.holder, balance: limit, spent: 0, limit, period: v.period, receipts: v.receipts, status: 'Active', account: 'Card float ••6034', created: 'Today', design: v.design } });
     go(`#/cards/${cid}/ready`);
   };
+  // The look of the card changes with a short cross-fade where the browser can (View Transitions), at once elsewhere.
+  const restyle = (patch) => {
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduced || !('startViewTransition' in document)) { setV((x) => ({ ...x, ...patch })); return; }
+    const root = document.documentElement;
+    root.classList.add('lh-vt-card');
+    const vt = document.startViewTransition(() => flushSync(() => setV((x) => ({ ...x, ...patch }))));
+    vt.ready.catch(() => {});
+    vt.finished.finally(() => root.classList.remove('lh-vt-card'));
+  };
+  const card = <PaymentCard name={v.name || 'New card'} last4="4417" design={v.design} format={v.format} />;
+  const fields = (
+    <>
+      <TextField label="Card nickname" size="l" value={v.name} onChange={(x) => { setV({ ...v, name: x }); setErr(''); }} isInvalid={!!err} errorMessage={err} />
+      <div className="srn-field"><span className="text-label-medium">Format</span><SegmentedControl label="Format" items={['Virtual', 'Physical']} value={v.format} onChange={(x) => restyle({ format: x })} /></div>
+      <SwatchPicker label="Design" designs={CARD_DESIGNS} value={v.design} onChange={(x) => restyle({ design: x })} />
+      <Select label="Spend limit" optional size="l" items={LIMIT_TYPES} selectedKey={v.period} onSelectionChange={(x) => setV({ ...v, period: x })} description="A limit only lowers what the card can spend; the account balance is always the most it can spend." />
+      <NumberField label="Limit, USDC" optional size="l" value={v.limit ?? NaN} placeholder="No limit" onChange={(x) => setV({ ...v, limit: x })} formatOptions={{ minimumFractionDigits: 2 }} minValue={0}
+        description={v.period === 'Monthly' ? 'Resets on the 1st of each month' : undefined} />
+      <Switch leading isSelected={v.receipts} onChange={(x) => setV({ ...v, receipts: x })} description="You get a prompt to attach a receipt after each payment above this amount.">Require a receipt above 75.00 USDC</Switch>
+      <Button type="submit" size="l" className="lh-wide-button">Create card</Button>
+    </>
+  );
+  const design = (CARD_DESIGNS.find((d) => d.id === v.design) || {}).name;
+  const limit = v.limit > 0 ? limitText(v) : 'No limit';
   return (
     <>
       <Header inline title="New card" crumbs={[{ label: 'Cards', href: '#/cards' }, { label: 'New card' }]} />
-      <Form onSubmit={create} className="lh-section lh-form lh-form--centred">
-        <div className="lh-card-visual"><PaymentCard name={v.name || 'New card'} last4="4417" design={v.design} format={v.format} /></div>
-        <TextField label="Card nickname" size="l" value={v.name} onChange={(x) => { setV({ ...v, name: x }); setErr(''); }} isInvalid={!!err} errorMessage={err} />
-        <div className="srn-field"><span className="text-label-medium">Format</span><SegmentedControl label="Format" items={['Virtual', 'Physical']} value={v.format} onChange={(x) => setV({ ...v, format: x })} /></div>
-        <SwatchPicker label="Design" designs={CARD_DESIGNS} value={v.design} onChange={(x) => setV({ ...v, design: x })} />
-        <Select label="Spend limit" optional size="l" items={LIMIT_TYPES} selectedKey={v.period} onSelectionChange={(x) => setV({ ...v, period: x })} description="A limit only lowers what the card can spend; the account balance is always the most it can spend." />
-        <NumberField label="Limit, USDC" optional size="l" value={v.limit ?? NaN} placeholder="No limit" onChange={(x) => setV({ ...v, limit: x })} formatOptions={{ minimumFractionDigits: 2 }} minValue={0}
-          description={v.period === 'Monthly' ? 'Resets on the 1st of each month' : undefined} />
-        <Switch leading isSelected={v.receipts} onChange={(x) => setV({ ...v, receipts: x })} description="You get a prompt to attach a receipt after each payment above this amount.">Require a receipt above 75.00 USDC</Switch>
-        <Button type="submit" size="l" className="lh-wide-button">Create card</Button>
-      </Form>
+      {split ? (
+        <div className="lh-section lh-new-card">
+          <Form onSubmit={create} className="lh-form lh-new-card-form">{fields}</Form>
+          <section className="lh-new-card-preview" aria-label="Card preview">
+            <div className="lh-new-card-art">{card}</div>
+            <div className="lh-new-card-caption" aria-live="polite">
+              <p className="text-body-large lh-flush">{v.name.trim() || 'New card'}</p>
+              <p className="text-body-medium lh-secondary">{`${v.format} · ${design} · ${limit}`}</p>
+            </div>
+          </section>
+        </div>
+      ) : (
+        <Form onSubmit={create} className="lh-section lh-form lh-form--centred">
+          <div className="lh-card-visual">{card}</div>
+          {fields}
+        </Form>
+      )}
     </>
   );
 }
