@@ -521,3 +521,5 @@ button.lh-task-card { cursor: pointer; }
 .lh-kpi-aside { margin: var(--gap-0); }
 .lh-owed-head { display: flex; flex-direction: column; gap: var(--gap-2); }
 .lh-owed-head h2, .lh-owed-head p { margin: var(--gap-0); }
+/* Dialog: Filters on a phone (Figma Tasks 1.0.f at 390): Cancel as wide as its label, Apply fills the rest. */
+.lh-filters-foot--phone > :last-child { flex: 1 1 auto; }

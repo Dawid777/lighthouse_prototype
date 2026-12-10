@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { Form, MenuTrigger, Button as AriaButton, CheckboxGroup, Label, TagGroup, TagList, Tag } from 'react-aria-components';
+import { Form, MenuTrigger, Button as AriaButton, CheckboxGroup, Label } from 'react-aria-components';
 import { Checkbox } from '../serenity/Fields.jsx';
 import { Disclosure } from '../serenity/Layout.jsx';
 import { FilterBar } from '../serenity/FilterBar.jsx';
@@ -85,7 +85,7 @@ function TaskList({ preset = {}, selected }) {
       <Header inline title="Tasks" description={caption}
         actions={<ButtonIcon size="s" isSquare={false} aria-label={count ? `Filters, ${count} applied` : 'Filters'} onPress={() => setDialog(true)} className="lh-filter-trigger"><Icon name="filter" size={16} />{count > 0 && <span className="lh-filter-count text-caption-strong-small" aria-hidden="true">{count}</span>}</ButtonIcon>} />
       <div className="lh-section lh-stack">
-        <FilterBar size="m" filters={tags} onRemove={(k) => setFilters((f) => ({ ...f, [k]: [] }))} onClearAll={clearAll} count={`${shown} ${shown === 1 ? 'result' : 'results'}`} />
+        <FilterBar size="l" filters={tags} onRemove={(k) => setFilters((f) => ({ ...f, [k]: [] }))} onClearAll={clearAll} count={`${shown} ${shown === 1 ? 'result' : 'results'}`} />
         {!open.length && !done.length
           ? <EmptyState {...CAUGHT_UP} />
           : applied && !shown
@@ -125,34 +125,35 @@ function FiltersDialog({ isOpen, onClose, value, onApply }) {
   const [draft, setDraft] = useState(value);
   React.useEffect(() => { if (isOpen) setDraft(value); }, [isOpen, value]);
   const chosen = draft.kinds.length + draft.statuses.length > 0;
-  return (
-    <Modal width="m" isOpen={isOpen} onOpenChange={(o) => !o && onClose()}>
-      <Dialog title="Filters"
-        footer={<ButtonGroup>
-          <Button slot="close" variant="outlined" tone="secondary" size="m">Cancel</Button>
-          {chosen && <Button variant="outlined" tone="secondary" size="m" onPress={() => toast('Saving filters as a view is not in the prototype')}>Save</Button>}
-          <Button size="m" onPress={() => onApply(draft)}>Apply</Button>
-        </ButtonGroup>}>
-        <div className="lh-filters">
-          {/* As Dialog: Filters in Figma (Tasks 1.0.f): Status as selectable Tags, then Kind as a CheckboxGroup. */}
-          <Disclosure title="Status" defaultExpanded>
-            <TagGroup aria-label="Status" selectionMode="multiple" selectedKeys={draft.statuses} onSelectionChange={(k) => setDraft({ ...draft, statuses: [...k] })} className="lh-choice-group">
-              <TagList className="lh-choice-list">
-                {STATUSES.map((k) => (
-                  <Tag key={k} id={k} className={({ isFocusVisible }) => cx('lh-choice-tag text-label-small motion-feedback-press', isFocusVisible && 'effect-focus-neutral')}>{k}</Tag>
-                ))}
-              </TagList>
-            </TagGroup>
-          </Disclosure>
-          <Disclosure title="Kind" defaultExpanded>
-            <CheckboxGroup aria-label="Kind" value={draft.kinds} onChange={(k) => setDraft({ ...draft, kinds: k })} className="lh-check-group">
-              {KINDS.map((k) => <Checkbox key={k} value={k}>{k}</Checkbox>)}
-            </CheckboxGroup>
-          </Disclosure>
-        </div>
-      </Dialog>
-    </Modal>
+  // Figma Tasks 1.0.f (Dec 10, 2026): Dialog: Filters with Kind, then Status, both CheckboxGroups; a Modal width=m from 768
+  // and, on a phone, the mobile Dialog: Filters in a Sheet from the bottom (Sheet position=bottom, snapPoint=content) with
+  // Button size l, Apply filling the row.
+  const phone = !useMedia('(min-width: 768px)');
+  const size = phone ? 'l' : 'm';
+  const dialog = (
+    <Dialog title="Filters"
+      footer={<ButtonGroup className={phone ? 'lh-filters-foot--phone' : undefined}>
+        <Button slot="close" variant="outlined" tone="secondary" size={size}>Cancel</Button>
+        {chosen && <Button variant="outlined" tone="secondary" size={size} onPress={() => toast('Saving filters as a view is not in the prototype')}>Save</Button>}
+        <Button size={size} onPress={() => onApply(draft)}>Apply</Button>
+      </ButtonGroup>}>
+      <div className="lh-filters">
+        <Disclosure title="Kind" defaultExpanded>
+          <CheckboxGroup aria-label="Kind" value={draft.kinds} onChange={(k) => setDraft({ ...draft, kinds: k })} className="lh-check-group">
+            {KINDS.map((k) => <Checkbox key={k} value={k}>{k}</Checkbox>)}
+          </CheckboxGroup>
+        </Disclosure>
+        <Disclosure title="Status" defaultExpanded>
+          <CheckboxGroup aria-label="Status" value={draft.statuses} onChange={(k) => setDraft({ ...draft, statuses: k })} className="lh-check-group">
+            {STATUSES.map((k) => <Checkbox key={k} value={k}>{k}</Checkbox>)}
+          </CheckboxGroup>
+        </Disclosure>
+      </div>
+    </Dialog>
   );
+  return phone
+    ? <Sheet position="bottom" isOpen={isOpen} onOpenChange={(o) => !o && onClose()}>{dialog}</Sheet>
+    : <Modal width="m" isOpen={isOpen} onOpenChange={(o) => !o && onClose()}>{dialog}</Modal>;
 }
 
 // TaskCard (local to Lighthouse, Figma 🔗 Components 883:8954), one anatomy for every task since Dec 10, 2026: the kind of
