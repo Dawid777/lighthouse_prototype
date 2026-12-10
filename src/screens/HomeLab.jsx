@@ -1055,7 +1055,7 @@ function Switcher({ current, onChange }) {
           <Icon name="chevron-down" size={16} />
         </AriaButton>
         <Popover placement="top" className="srn-popover--menu">
-          <Menu aria-label="Home variants" selectionMode="single" selectedKeys={[current]} onAction={(k) => { if (k === 'figma') window.open(FIGMA(v.node), '_blank', 'noopener'); else onChange(k); }}>
+          <Menu aria-label="Home variants" selectionMode="single" selectedKeys={[current]} onAction={(k) => { if (k === 'figma') window.open(FIGMA(v.node), '_blank', 'noopener'); else if (k === 'ios-lab') location.href = '/ios-lab/'; else onChange(k); }}>
             {ROUNDS.map((rd) => (
               <MenuSection key={rd} title={<span className="text-caption-strong-small">{rd}</span>}>
                 {VARIANTS.filter((x) => x.round === rd).map((x) => <MenuItem key={x.id} id={x.id} textValue={`${x.id} ${x.name}`}>{`${x.id} · ${x.name}`}</MenuItem>)}
@@ -1063,6 +1063,7 @@ function Switcher({ current, onChange }) {
             ))}
             <MenuSection title={<span className="text-caption-strong-small">Figma</span>}>
               <MenuItem id="figma">{`Open ${v.id} in Figma`}</MenuItem>
+              <MenuItem id="ios-lab">iOS lab (iPhone tabs)</MenuItem>
             </MenuSection>
           </Menu>
         </Popover>

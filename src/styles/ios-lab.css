@@ -1,0 +1,48 @@
+/* iOS lab (/ios-lab/): an iPhone with the drawn iterations, the note on the left and the Home lab switcher at the bottom.
+   The screens draw their own colours (from the Figma drawing code), so only the page around them uses Serenity tokens. */
+.il-page { min-height: 100dvh; display: flex; align-items: center; justify-content: center; gap: var(--gap-64);
+  padding: var(--gap-24) var(--gap-24) calc(var(--size-80) + var(--gap-24)); background: var(--color-surface-sunken); color: var(--color-text-primary); box-sizing: border-box; }
+.il-note { width: var(--size-320); display: flex; flex-direction: column; gap: var(--gap-12); }
+.il-note h1, .il-note p, .il-keys { margin: 0; }
+.il-kicker, .il-from { color: var(--color-text-secondary); }
+.il-keys { padding: 0; list-style: none; display: flex; flex-direction: column; gap: var(--gap-6); color: var(--color-text-secondary); }
+.il-keys kbd { font: inherit; font-size: 12px; padding: 1px 6px; border-radius: 5px; border: var(--stroke-default) solid var(--color-stroke-subtle); background: var(--color-surface-default); color: var(--color-text-primary); }
+.il-link { color: var(--color-text-primary); text-decoration: underline; text-underline-offset: 3px; align-self: flex-start; }
+
+/* The phone: 390 × 844 inside a 12px bezel, scaled down to fit a short window. */
+.il-device { flex: none; width: 414px; height: 868px; padding: 12px; box-sizing: border-box; border-radius: 67px; background: #0b0b0c;
+  box-shadow: 0 0 0 2px #2a2a2d, 0 30px 60px -20px rgb(0 0 0 / 0.45); zoom: var(--il-scale, 1); }
+.il-phone-screen { position: relative; width: 390px; height: 844px; border-radius: 55px; overflow: hidden; isolation: isolate; }
+.il-scroll { position: absolute; inset: 0; overflow-x: hidden; overflow-y: auto; scrollbar-width: none; overscroll-behavior: contain; }
+.il-scroll::-webkit-scrollbar { display: none; }
+.il-scroll > div { width: 390px !important; }
+.il-loading { background: var(--color-surface-default); }
+
+/* The tab bar stays at the bottom of the screen while the content scrolls under it. */
+.il-tabbar { position: absolute; z-index: 2; left: 0; right: 0; display: flex; justify-content: center; }
+.il-tabbar.is-full { bottom: 0; }
+.il-tabbar.is-full > div { width: 390px !important; }
+.il-tabbar.is-float { bottom: 40px; }
+.il-tab { padding: 0; background: transparent; color: inherit; }
+.il-tab:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
+.il-home-indicator { position: absolute; z-index: 3; bottom: 8px; left: 50%; width: 134px; height: 5px; margin-left: -67px; border-radius: 3px; pointer-events: none; }
+
+/* iOS status bar, sticky at the top of the scrolling screen. */
+.il-status { position: sticky; top: 0; z-index: 2; height: 54px; flex-shrink: 0; display: grid; grid-template-columns: 1fr 126px 1fr; align-items: center;
+  padding: 0 26px 0 34px; box-sizing: border-box; font: 600 17px/22px -apple-system, "SF Pro Text", Inter, system-ui, sans-serif; letter-spacing: -0.4px; }
+.il-status-time { justify-self: center; padding-top: 4px; }
+.il-island { width: 126px; height: 37px; border-radius: 20px; background: #000; margin-top: 2px; }
+.il-status-icons { justify-self: center; display: flex; gap: 6px; align-items: center; padding-top: 4px; }
+
+/* The mode button in the switcher. */
+.il-mode { gap: var(--gap-6); }
+.il-mode-dot { width: 12px; height: 12px; border-radius: 50%; background: linear-gradient(90deg, #fff 50%, #111 50%); box-shadow: 0 0 0 1px var(--color-stroke-default); }
+.il-mode-dot.is-dark { background: linear-gradient(90deg, #111 50%, #fff 50%); }
+
+/* On a phone the screen fills the window, scaled to its width. */
+.il-page.is-bare { padding: 0; display: block; }
+.il-device.is-bare { width: 390px; height: auto; padding: 0; border-radius: 0; box-shadow: none; background: none; }
+/* Below the screen stays a strip for the switcher, so it never covers the app's own tab bar. */
+.il-device.is-bare .il-phone-screen { height: calc((100dvh - 72px) / var(--il-scale, 1)); border-radius: 0; }
+.il-page.is-bare .hl-switcher { inset-block-end: 12px; }
+@media (max-width: 900px) { .il-note { display: none; } }
