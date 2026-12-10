@@ -353,16 +353,16 @@
 .lh-task-col-head { display: flex; align-items: center; gap: var(--gap-8); margin: var(--gap-0); font: inherit; }
 .lh-task-cards { display: grid; grid-template-columns: 1fr; gap: var(--gap-12); }
 @media (min-width: 768px) { .lh-task-cards { grid-template-columns: 1fr 1fr; } }
-.lh-task-board--columns { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--gap-16); align-items: start; }
+.lh-task-board--columns { display: grid; grid-template-columns: repeat(var(--lh-task-cols, 3), minmax(0, 1fr)); gap: var(--gap-16); align-items: start; }
 .lh-task-board--columns .lh-task-col { gap: var(--gap-8); padding: var(--gap-8); border-radius: var(--radius-container-m); background: var(--color-surface-sunken); }
 .lh-task-board--columns .lh-task-col-head { padding: var(--gap-4) var(--gap-8); }
 .lh-task-board--columns .lh-task-cards { grid-template-columns: 1fr; gap: var(--gap-8); }
-.lh-task-card { display: flex; flex-direction: column; align-items: stretch; gap: var(--gap-16); padding: var(--gap-16); border: none; border-radius: var(--radius-container-l); background: var(--color-surface-sunken); color: var(--color-text-primary); text-align: start; font: inherit; outline: none; }
+.lh-task-card { display: flex; flex-direction: column; align-items: stretch; gap: var(--gap-12); padding: var(--gap-16); border: none; border-radius: var(--radius-container-l); background: var(--color-surface-sunken); color: var(--color-text-primary); text-align: start; font: inherit; outline: none; }
 button.lh-task-card { cursor: pointer; }
 .lh-task-board--columns .lh-task-card { background: var(--color-surface-default); }
-.lh-task-icon { display: flex; align-items: center; justify-content: center; width: var(--size-40); height: var(--size-40); border-radius: var(--radius-control-full); background: var(--color-surface-default); color: var(--color-icon-primary); }
+.lh-task-icon { flex: none; display: flex; align-items: center; justify-content: center; width: var(--size-32); height: var(--size-32); border-radius: var(--radius-control-full); background: var(--color-surface-default); color: var(--color-icon-primary); }
 .lh-task-board--columns .lh-task-icon { background: var(--color-surface-sunken); }
-.lh-task-text { display: flex; flex-direction: column; gap: var(--gap-4); }
+.lh-task-text { display: flex; flex-direction: column; gap: var(--gap-2); min-width: var(--size-0); }
 .lh-task-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--gap-8); }
 .lh-task-person { display: flex; align-items: center; gap: var(--gap-8); min-width: var(--size-0); }
 .lh-warning { color: var(--color-text-warning); margin: var(--gap-0); }
@@ -413,3 +413,73 @@ button.lh-task-card { cursor: pointer; }
 .lh-pane:has(.lh-task-board--columns) { view-transition-name: task-board; view-transition-class: motion-expand-morph; }
 /* The task's action sits right under its content in the Sheet too (Figma 1.2.b), not at the bottom of the screen. */
 .srn-sheet .lh-task-dialog .srn-dialog-body { flex: 0 0 auto; }
+
+/* List-page summary after Kevin Dukkon (Dec 10, 2026; local, like Home/KPI): one bordered card, the numbers side by side
+   with vertical Separators, the label over the number; stacked with horizontal Separators below 768. */
+.lh-kpi-card { border: var(--stroke-default) solid var(--color-stroke-subtle); border-radius: var(--radius-container-m); background: var(--color-surface-default);
+  display: flex; flex-direction: column; min-width: var(--size-0); }
+.lh-kpi-head { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: var(--gap-4) var(--gap-12); padding: var(--gap-16) var(--gap-16) var(--gap-0); }
+@media (min-width: 768px) { .lh-kpi-head { padding-inline: var(--gap-24); } }
+.lh-kpi-head h2 { margin: var(--gap-0); }
+.lh-kpi-strip { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.lh-kpi-cell { padding: var(--gap-16); min-width: var(--size-0); }
+.lh-kpi-cell:nth-child(even) { border-inline-start: var(--stroke-default) solid var(--color-stroke-subtle); }
+.lh-kpi-cell:nth-child(n+3) { border-top: var(--stroke-default) solid var(--color-stroke-subtle); }
+.lh-kpi-strip[style*="--lh-kpi-count: 3"] .lh-kpi-cell:last-child { grid-column: 1 / -1; border-inline-start: none; }
+@media (min-width: 768px) {
+  .lh-kpi-strip { grid-template-columns: repeat(var(--lh-kpi-count), minmax(0, 1fr)); padding-block: var(--gap-20); }
+  .lh-kpi-cell { padding: var(--gap-4) var(--gap-24); border-top: none; }
+  .lh-kpi-cell + .lh-kpi-cell { border-top: none; border-inline-start: var(--stroke-default) solid var(--color-stroke-subtle); }
+  .lh-kpi-strip[style*="--lh-kpi-count: 3"] .lh-kpi-cell:last-child { grid-column: auto; border-inline-start: var(--stroke-default) solid var(--color-stroke-subtle); }
+}
+@media (min-width: 768px) and (max-width: 1023px) {
+  .lh-kpi-strip[style*="--lh-kpi-count: 4"] { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: var(--gap-20); }
+  .lh-kpi-strip[style*="--lh-kpi-count: 4"] .lh-kpi-cell:nth-child(3) { border-inline-start: none; }
+  .lh-kpi-strip[style*="--lh-kpi-count: 4"] .lh-kpi-cell:nth-child(n+3) { border-top: none; }
+}
+.lh-kpi { display: flex; flex-direction: column; gap: var(--gap-4); min-width: var(--size-0); }
+.lh-kpi p { margin: var(--gap-0); }
+.lh-kpi-label { color: var(--color-text-secondary); }
+.lh-kpi-value { font-family: var(--type-family-body); font-weight: var(--type-weight-semibold); font-size: var(--type-size-24); line-height: var(--type-line-height-32);
+  letter-spacing: calc(var(--type-letter-spacing-snug) * 1px); color: var(--color-text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lh-kpi-value--danger { color: var(--color-text-danger); }
+.lh-kpi-value--success { color: var(--color-text-success); }
+.lh-kpi-desc { color: var(--color-text-secondary); }
+.lh-kpi-foot { padding: var(--gap-0) var(--gap-24) var(--gap-20); }
+@media (max-width: 767px) { .lh-kpi-foot { padding: var(--gap-16); border-top: var(--stroke-default) solid var(--color-stroke-subtle); } }
+
+/* SplitBar: the parts of a total in one bar (Size/8, Corner radius/Control/Full, Gap/2 between parts) and the legend under it. */
+.lh-split { display: flex; flex-direction: column; gap: var(--gap-12); }
+.lh-split-bar { display: flex; gap: var(--gap-2); height: var(--size-8); border-radius: var(--radius-control-full); overflow: hidden; background: var(--color-surface-sunken); }
+.lh-split-part { flex-basis: 0; min-width: var(--size-4); }
+.lh-split-legend { list-style: none; margin: var(--gap-0); padding: var(--gap-0); display: flex; flex-wrap: wrap; gap: var(--gap-8) var(--gap-24); }
+.lh-split-legend li { display: flex; align-items: center; gap: var(--gap-6); }
+.lh-split-dot { width: var(--size-8); height: var(--size-8); border-radius: var(--radius-control-full); flex: none; }
+.lh-split-value { color: var(--color-text-primary); }
+/* A table cell that leads with an Entity Avatar (SR-291): the Avatar xs and the name, Gap/8. */
+.lh-cell-entity { display: inline-flex; align-items: center; gap: var(--gap-8); }
+/* Invoices, visual row (Dec 10, 2026): Who owes you and Paid by month side by side from 1024, one under another below. */
+.lh-kpi-card--pad { padding: var(--gap-20) var(--gap-24); gap: var(--gap-16); }
+.lh-inv-visual { display: grid; grid-template-columns: 1fr; gap: var(--gap-16); }
+@media (min-width: 1024px) { .lh-inv-visual { grid-template-columns: 1fr 1fr; } }
+.lh-owed { list-style: none; margin: var(--gap-0); padding: var(--gap-0); display: flex; flex-direction: column; gap: var(--gap-12); }
+.lh-owed-row { display: grid; grid-template-columns: minmax(var(--size-160), 1fr) 2fr auto; align-items: center; gap: var(--gap-16); }
+.lh-owed-track { height: var(--size-8); border-radius: var(--radius-control-full); background: var(--color-surface-sunken); overflow: hidden; }
+.lh-owed-fill { display: block; height: 100%; border-radius: var(--radius-control-full); background: var(--color-chart-neutral-default); }
+.lh-owed-fill.is-late { background: var(--color-chart-danger-bold); }
+.lh-owed-sum { text-align: end; min-width: var(--size-96); }
+.lh-owed-note { display: flex; align-items: center; gap: var(--gap-6); margin: auto var(--gap-0) var(--gap-0); }
+.lh-owed-dot { background: var(--color-chart-danger-bold); }
+
+/* Tasks, one card anatomy (Dec 10, 2026): the icon beside two lines of text, then the footer with the date and the amount. */
+.lh-task-top { display: flex; align-items: center; gap: var(--gap-12); min-width: var(--size-0); }
+.lh-task-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lh-task-foot { min-height: var(--size-20); }
+.lh-task-none { margin: var(--gap-0); padding: var(--gap-8); }
+/* Tasks filters: the count on the filters Button: Icon (SR-194), the Disclosures of Dialog: Filters and their checkboxes. */
+.lh-filter-trigger { position: relative; }
+.lh-filter-count { position: absolute; inset-block-start: calc(var(--gap-4) * -1); inset-inline-end: calc(var(--gap-4) * -1); min-width: var(--size-16); height: var(--size-16);
+  padding-inline: var(--gap-4); border-radius: var(--radius-control-full); background: var(--color-fill-inverse-default); color: var(--color-text-oninverse-default);
+  display: grid; place-items: center; }
+.lh-filters { display: flex; flex-direction: column; }
+.lh-check-group { display: flex; flex-direction: column; gap: var(--gap-12); padding-block: var(--gap-4) var(--gap-12); }

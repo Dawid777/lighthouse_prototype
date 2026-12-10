@@ -836,3 +836,18 @@ input[type="search"]::-webkit-search-cancel-button { appearance: none; }
 @keyframes lh-brand-glow { 0% { scale: 0.7; opacity: 0.55; } 6.25% { scale: 0.703; opacity: 0.551; } 12.5% { scale: 0.812; opacity: 0.606; } 18.75% { scale: 1.26; opacity: 0.83; } 25% { scale: 1.6; opacity: 1.0; } 31.25% { scale: 1.26; opacity: 0.83; } 37.5% { scale: 0.812; opacity: 0.606; } 43.75% { scale: 0.703; opacity: 0.551; } 50% { scale: 0.7; opacity: 0.55; } 56.25% { scale: 0.703; opacity: 0.551; } 62.5% { scale: 0.812; opacity: 0.606; } 68.75% { scale: 1.26; opacity: 0.83; } 75% { scale: 1.6; opacity: 1.0; } 81.25% { scale: 1.26; opacity: 0.83; } 87.5% { scale: 0.813; opacity: 0.606; } 93.75% { scale: 0.703; opacity: 0.551; } 100% { scale: 0.7; opacity: 0.55; } }
 @keyframes lh-brand-wash { 0% { opacity: 1.0; } 6.25% { opacity: 0.951; } 12.5% { opacity: 0.81; } 18.75% { opacity: 0.599; } 25% { opacity: 0.35; } 31.25% { opacity: 0.599; } 37.5% { opacity: 0.81; } 43.75% { opacity: 0.951; } 50% { opacity: 1.0; } 56.25% { opacity: 0.951; } 62.5% { opacity: 0.81; } 68.75% { opacity: 0.599; } 75% { opacity: 0.35; } 81.25% { opacity: 0.599; } 87.5% { opacity: 0.81; } 93.75% { opacity: 0.951; } 100% { opacity: 1.0; } }
 @media (prefers-reduced-motion: reduce) { .lh-brand-light > * { animation: none; } }
+
+/* Serenity Banner, variant solid (Dec 10, 2026): dark in both themes (Surface/Contrast), Text/StaticWhite, the
+   description Text/StaticWhite/Subtle, Corner radius/Container/M, padding Gap/12 Gap/16; horizontal: one row, the icon,
+   the text, the Link and the close Button: Icon centred on the title's line; vertical (below md): the Link first. */
+.srn-banner-solid { display: flex; align-items: flex-start; gap: var(--gap-12); padding: var(--gap-12) var(--gap-16); border-radius: var(--radius-container-m);
+  background: var(--color-surface-contrast); color: var(--color-text-staticwhite-default); }
+.srn-banner-solid-icon { display: inline-flex; flex: none; height: var(--size-20); align-items: center; color: var(--color-icon-staticwhite-default); }
+.srn-banner-solid-text { flex: 1 1 auto; display: flex; flex-direction: column; gap: var(--gap-2); min-width: var(--size-0); }
+.srn-banner-solid-title, .srn-banner-solid-desc { margin: var(--gap-0); }
+.srn-banner-solid-desc { color: var(--color-text-staticwhite-subtle); }
+.srn-banner-solid .srn-banner-solid-link { flex: none; color: var(--color-text-staticwhite-default); align-self: center; }
+.srn-banner-solid .srn-banner-solid-close { flex: none; color: var(--color-icon-staticwhite-default); align-self: center; }
+.srn-banner-solid .srn-banner-solid-close[data-hovered] { background: var(--color-fill-staticwhite-tertiary-hover); }
+.srn-banner-solid.is-vertical .srn-banner-solid-link { align-self: flex-start; }
+.srn-banner-solid.is-vertical .srn-banner-solid-close { align-self: flex-start; }

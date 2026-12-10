@@ -60,9 +60,9 @@ export function CheckList({ children }) {
 
 // Serenity Disclosure over the React Aria Disclosure: the trigger row with the chevron (Feedback/Rotate) and the panel
 // (Expand/Height).
-export function Disclosure({ title, children }) {
+export function Disclosure({ title, children, defaultExpanded }) {
   return (
-    <AriaDisclosure className="srn-disclosure">
+    <AriaDisclosure className="srn-disclosure" defaultExpanded={defaultExpanded}>
       <Heading level={3} className="srn-disclosure-heading">
         <AriaButton slot="trigger" className={({ isFocusVisible }) => cx('srn-disclosure-trigger', 'text-body-strong-medium', 'motion-feedback-hover', isFocusVisible && 'effect-focus-neutral')}>
           <span className="srn-disclosure-title">{title}</span>

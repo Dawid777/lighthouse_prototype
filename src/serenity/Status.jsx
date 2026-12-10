@@ -1,6 +1,6 @@
 import React from 'react';
 import { ProgressBar as AriaProgressBar, Meter as AriaMeter, Label } from 'react-aria-components';
-import { cx } from './Button.jsx';
+import { cx, Link, ButtonIcon } from './Button.jsx';
 import { Icon } from '../icons.jsx';
 
 // Serenity Banner (variant subtle, orientation horizontal): the tone icon, the title and an optional description, on the tone's
@@ -17,6 +17,29 @@ export function Banner({ tone = 'neutral', title, children, action, className })
         {action && <div className="srn-banner-action">{action}</div>}
       </div>
     </div>
+  );
+}
+
+// Serenity Banner as a reminder (Dec 10, 2026): variant solid (stays dark in both themes: Surface/Contrast, Text/StaticWhite),
+// orientation horizontal from md (icon, title and description, the Link, the close Button: Icon in one row) and vertical
+// below it (the Link first, then the description), action on (one Link with arrow-right, staticColor=white), isDismissible on
+// (Button: Icon xs ghost, staticColor=white, aria-label "Dismiss"). A section labelled by its title; it never takes focus
+// when it appears. Enter/Item when it comes, Exit/Item when it is dismissed (Banner § Motion).
+export function ReminderBanner({ icon = 'notifications', title, children, link, onDismiss, vertical }) {
+  const [leaving, setLeaving] = React.useState(false);
+  const id = React.useId();
+  const dismiss = () => { setLeaving(true); setTimeout(onDismiss, 200); };
+  return (
+    <section aria-labelledby={id} className={cx('srn-banner-solid', vertical && 'is-vertical', leaving ? 'motion-exit-item' : 'motion-enter-item')}>
+      <span className="srn-banner-solid-icon" aria-hidden="true"><Icon name={icon} size={20} /></span>
+      <div className="srn-banner-solid-text">
+        <h2 id={id} className={cx('text-label-medium srn-banner-solid-title', vertical && 'lh-visually-hidden')}>{title}</h2>
+        {vertical && link && <Link {...link.props} className="srn-banner-solid-link"><span className="lh-widget-link">{link.label}<Icon name="arrow-right" size={16} /></span></Link>}
+        {children && <p className="text-body-small srn-banner-solid-desc">{children}</p>}
+      </div>
+      {!vertical && link && <Link {...link.props} className="srn-banner-solid-link"><span className="lh-widget-link">{link.label}<Icon name="arrow-right" size={16} /></span></Link>}
+      {onDismiss && <ButtonIcon size="xs" isSquare={false} aria-label="Dismiss" className="srn-banner-solid-close" onPress={dismiss}><Icon name="close" size={16} /></ButtonIcon>}
+    </section>
   );
 }
 

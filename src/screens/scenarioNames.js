@@ -51,6 +51,7 @@ export const SCENARIO_NAMES = {
   'signed-out': 'Signed out after inactivity',
   // Home and overlays
   home: 'Home',
+  'home-no-reminder': 'Home without the reminder',
   'home-loading': 'Home loading',
   'home-empty': 'Home, new account',
   'home-error': 'Home couldn’t load',
@@ -132,12 +133,17 @@ export const SCENARIO_NAMES = {
   'transactions-error': 'Transactions couldn’t load',
   'transactions-card-payments': 'Filtered: Card payments',
   'transactions-bank-pending': 'Bank transfer in progress',
-  'transaction-detail': 'Transaction details',
+  'transaction-detail': 'Transaction in a side panel',
+  'transaction-failed': 'Failed withdrawal, Try again',
   // Payments
   payments: 'Payments',
   'payments-approval': 'To pay',
   'payments-scheduled': 'Scheduled',
   'payments-paid': 'Paid',
+  'payment-bill': 'Overdue bill in a side panel',
+  'payment-bill-due': 'Bill due tomorrow',
+  'payment-bill-scheduled': 'Bill on auto-pay',
+  'payment-bill-paid': 'Paid bill',
   'payments-caught-up': 'You’re all caught up',
   'payments-error': 'Payments couldn’t load',
   // Invoices
@@ -153,6 +159,9 @@ export const SCENARIO_NAMES = {
   // Tasks
   tasks: 'Tasks',
   'tasks-done': 'All caught up',
+  'tasks-filters': 'Filters',
+  'tasks-filtered': 'Filtered: payment disputes',
+  'tasks-filtered-none': 'No tasks match these filters',
   'task-request': 'Send a proof of address',
   'tasks-dialog': 'Tasks: open in a dialog',
   'task-request-dialog': 'Send a proof of address: in a dialog',
