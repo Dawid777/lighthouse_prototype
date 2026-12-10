@@ -92,6 +92,9 @@ export const SCREENS = {
   'cards-empty': { route: 'cards', preset: { list: 'empty' } },
   'cards-error': { route: 'cards', preset: { list: 'error' } },
   'cards-suspended': { route: 'cards', preset: { status: 'Suspended' } },
+  // Filters and sorting, the same on every list (Dec 10, 2026): Dialog: Filters open, filtered, sorted.
+  'cards-filters': { route: 'cards', preset: { filtersOpen: true } },
+  'cards-sorted': { route: 'cards', preset: { sort: { column: 'Spent', direction: 'descending' } } },
   'cards-cancelled': { route: 'cards', seed: [{ type: 'card-cancel', id: 'c4' }], preset: { toast: ['Card cancelled', 'neutral', { icon: 'notifications', description: 'AWS billing ••0330', quiet: true }] } },
   // A card opens beside the list in a docked panel from 1024 (Figma Cards 1.0.j); its page is #/cards/<id>/overview.
   'card-selected': { route: 'cards', step: 'c3' },
@@ -119,6 +122,8 @@ export const SCREENS = {
   'card-tx-sent': { route: 'cards', step: 'c4/transactions', overlay: { kind: 'detail', key: 'ctx:ct4:c4:sent' } },
   transactions: { route: 'transactions' },
   'transactions-card-payments': { route: 'transactions', preset: { type: 'Card payment' } },
+  'transactions-filters': { route: 'transactions', preset: { filtersOpen: true } },
+  'transactions-sorted': { route: 'transactions', preset: { sort: { column: 'Amount', direction: 'descending' } } },
   'transactions-empty': { route: 'transactions', preset: { state: 'empty' } },
   'transactions-error': { route: 'transactions', preset: { state: 'error' } },
   'transactions-bank-pending': { route: 'transactions', preset: { bankPending: true } },
@@ -131,6 +136,9 @@ export const SCREENS = {
   'payments-approval': { route: 'payments', preset: { view: 'approval' } },
   'payments-scheduled': { route: 'payments', preset: { view: 'scheduled' } },
   'payments-paid': { route: 'payments', preset: { view: 'paid' } },
+  'payments-filters': { route: 'payments', preset: { filtersOpen: true } },
+  'payments-filtered': { route: 'payments', preset: { filters: { status: ['Overdue'] } } },
+  'payments-sorted': { route: 'payments', preset: { sort: { column: 'Amount', direction: 'descending' } } },
   'payment-bill': { route: 'payments', step: 'b1' },
   'payment-bill-due': { route: 'payments', step: 'b4' },
   'payment-bill-scheduled': { route: 'payments', step: 'b8' },
@@ -141,12 +149,18 @@ export const SCREENS = {
   'money-spent': { route: 'money-movement', step: 'spent' },
   'move-money': { route: 'move-money' },
   invoices: { route: 'invoices' },
+  'invoices-filters': { route: 'invoices', preset: { filtersOpen: true } },
+  'invoices-filtered': { route: 'invoices', preset: { filters: { status: ['Overdue', 'Waiting'] } } },
+  'invoices-sorted': { route: 'invoices', preset: { sort: { column: 'Due', direction: 'ascending' } } },
   'invoice-new': { route: 'invoices', step: 'new' },
   'invoice-unpaid': { route: 'invoices', step: 'INV-0013' },
   'invoice-overdue': { route: 'invoices', step: 'INV-0011' },
   'invoice-paid': { route: 'invoices', step: 'INV-0009' },
   'invoice-draft': { route: 'invoices', step: 'DRAFT-0014' },
   customers: { route: 'invoices', step: 'customers' },
+  'customers-filters': { route: 'invoices', step: 'customers', preset: { filtersOpen: true } },
+  'customers-filtered': { route: 'invoices', step: 'customers', preset: { filters: { balance: ['Owes you'] } } },
+  'customers-sorted': { route: 'invoices', step: 'customers', preset: { sort: { column: 'Owes', direction: 'descending' } } },
   customer: { route: 'invoices', step: 'customers/cu1' },
   reminders: { route: 'invoices', step: 'reminders' },
   tasks: { route: 'tasks' },
@@ -164,6 +178,7 @@ export const SCREENS = {
   'tasks-filters': { route: 'tasks', preset: { filtersOpen: true } },
   'tasks-filtered': { route: 'tasks', preset: { filters: { kinds: ['Payment disputes'], statuses: [] } } },
   'tasks-filtered-none': { route: 'tasks', preset: { filters: { kinds: ['Cards'], statuses: ['In review'] } } },
+  'tasks-sorted': { route: 'tasks', preset: { sort: { column: 'date', direction: 'ascending' } } },
   settings: { route: 'settings' },
   'settings-preferences': { route: 'settings', step: 'preferences' },
   'settings-privacy': { route: 'settings', step: 'privacy' },
@@ -387,7 +402,7 @@ export function App({ initial, initialTheme, lab = false }) {
                 : route === 'payments' ? <Payments parts={rest} preset={preset && preset.route === 'payments' ? preset.preset : undefined} />
                 : route === 'money-movement' ? <MoneyMovement parts={rest} open={open} />
                 : route === 'move-money' ? <MoveMoney open={open} />
-                : route === 'invoices' ? <Invoices parts={rest} />
+                : route === 'invoices' ? <Invoices parts={rest} preset={preset && preset.route === 'invoices' ? preset.preset : undefined} />
                 : route === 'tasks' ? <Tasks parts={rest} preset={preset && preset.route === 'tasks' ? preset.preset : undefined} />
                 : route === 'settings' ? <Settings parts={rest} theme={theme} onTheme={chooseTheme} />
                 : route === 'help' ? <Help parts={rest} preset={preset && preset.route === 'help' ? preset.preset || {} : {}} />

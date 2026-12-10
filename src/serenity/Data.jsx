@@ -4,8 +4,9 @@ import {
   Tabs as AriaTabs, TabList, Tab, TabPanel, Switch as AriaSwitch, Breadcrumbs as AriaBreadcrumbs, Breadcrumb, Link as AriaLink,
   RadioGroup as AriaRadioGroup, Radio, Label, Text, FieldError, DropZone as AriaDropZone, FileTrigger, Button as AriaButton,
   ComboBox as AriaComboBox, Input, Popover, ListBox, ListBoxItem, Group, ColorSwatchPicker as AriaColorSwatchPicker,
-  ColorSwatchPickerItem, ColorSwatch, Heading, SelectionIndicator,
+  ColorSwatchPickerItem, ColorSwatch, Heading, SelectionIndicator, MenuTrigger,
 } from 'react-aria-components';
+import { Menu, MenuItem, Popover as MenuPopover } from './Overlays.jsx';
 import { cx, Button } from './Button.jsx';
 import { Badge } from './Content.jsx';
 import { Icon, VisaMark } from '../icons.jsx';
@@ -18,15 +19,25 @@ export function Tone({ tone = 'neutral', children }) { return <Badge tone={tone}
 // (a Badge). Rows take arrow keys and Enter; the first data column is the row header. selectionMode="multiple" adds the
 // quiet Checkbox column of the Figma TableHeader and rows (select all in the header); a press on the row still opens it.
 // currentKey marks the row whose record is open beside the table (a docked panel): Fill/Selected/Default and data-current.
-export function Table({ label, columns, rows, onAction, selectionMode, selectedKeys, onSelectionChange, className, empty, currentKey }) {
+export function Table({ label, columns, rows, onAction, selectionMode, selectedKeys, onSelectionChange, className, empty, currentKey, sorts, sort, onSortChange }) {
   const select = selectionMode === 'multiple';
+  const sortable = (c) => !!(sorts && onSortChange && sorts.some((s) => s.id === (c.id || c.label)));
   return (
     <div className={cx('srn-table-wrap', className)}>
-      <AriaTable aria-label={label} onRowAction={onAction} selectionMode={selectionMode} selectionBehavior="toggle" selectedKeys={selectedKeys} onSelectionChange={onSelectionChange} className="srn-table">
+      {/* A press on a sortable header opens its column Menu and never sorts directly (Serenity Column): the Table ignores
+          React Aria's own header press, and only the Menu sets the order. */}
+      <AriaTable aria-label={label} onRowAction={onAction} selectionMode={selectionMode} selectionBehavior="toggle" selectedKeys={selectedKeys} onSelectionChange={onSelectionChange} className="srn-table"
+        sortDescriptor={sort || undefined} onSortChange={sorts ? () => {} : undefined}>
         <TableHeader className="srn-table-head">
           {select && <Column id="__select" className="srn-table-col srn-table-col--select"><Checkbox slot="selection" className="srn-checkbox--quiet" /></Column>}
           {columns.map((c, i) => (
-            <Column key={c.id || c.label} id={c.id || c.label} isRowHeader={i === 0} className={cx('srn-table-col', 'text-caption-strong-small', c.align === 'end' && 'is-end')}>{c.label}</Column>
+            sortable(c)
+              ? (
+                <Column key={c.id || c.label} id={c.id || c.label} isRowHeader={i === 0} allowsSorting className={cx('srn-table-col', 'is-sortable', c.align === 'end' && 'is-end', sort && sort.column === (c.id || c.label) && 'is-sorted')}>
+                  {() => <ColumnMenu label={c.label} id={c.id || c.label} align={c.align} direction={sort && sort.column === (c.id || c.label) ? sort.direction : undefined} onSortChange={onSortChange} />}
+                </Column>
+              )
+              : <Column key={c.id || c.label} id={c.id || c.label} isRowHeader={i === 0} className={cx('srn-table-col', 'text-caption-medium', c.align === 'end' && 'is-end')}>{c.label}</Column>
           ))}
         </TableHeader>
         <TableBody items={rows} className="srn-table-body" renderEmptyState={empty ? () => empty : undefined}>
@@ -41,6 +52,27 @@ export function Table({ label, columns, rows, onAction, selectionMode, selectedK
         </TableBody>
       </AriaTable>
     </div>
+  );
+}
+
+// The header of a sortable column (Serenity Column, Dec 10, 2026): the title in Caption/Medium, Caption/Strong/Medium and
+// Text/Alpha/Strong with its arrow only while the column is sorted; a press, Enter or Space opens the column Menu, where
+// Sort ascending or Sort descending sets the order and the current one carries the check.
+function ColumnMenu({ label, id, align, direction, onSortChange }) {
+  return (
+    <MenuTrigger>
+      <AriaButton aria-label={direction ? `${label}, sorted ${direction}` : `${label}, sort options`}
+        className={({ isFocusVisible, isHovered }) => cx('srn-table-sort', direction ? 'text-caption-strong-medium' : 'text-caption-medium', align === 'end' && 'is-end', 'motion-feedback-hover', isHovered && 'is-hovered', isFocusVisible && 'effect-focus-neutral')}>
+        <span>{label}</span>
+        {direction && <Icon name={direction === 'ascending' ? 'arrow-up' : 'arrow-down'} size={16} bold />}
+      </AriaButton>
+      <MenuPopover placement={align === 'end' ? 'bottom end' : 'bottom start'} className="srn-popover--menu">
+        <Menu aria-label={`${label} column`} selectionMode="single" selectedKeys={direction ? [direction] : []} onAction={(k) => onSortChange({ column: id, direction: String(k) })}>
+          <MenuItem id="ascending" leading={<Icon name="arrow-up" size={16} />}>Sort ascending</MenuItem>
+          <MenuItem id="descending" leading={<Icon name="arrow-down" size={16} />}>Sort descending</MenuItem>
+        </Menu>
+      </MenuPopover>
+    </MenuTrigger>
   );
 }
 
