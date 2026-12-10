@@ -134,6 +134,14 @@ export function reducer(state, action) {
     }
     case 'tasks-clear':
       return { ...state, tasks: [] };
+    // Payments (Dec 10, 2026): pay a bill now or put it on auto-pay from its panel.
+    case 'bill-pay':
+      return { ...state, bills: state.bills.map((b) => b.id === action.id ? { ...b, group: 'paid', status: 'Paid', tone: 'green', paidOn: 'Sep 2, 2026' } : b) };
+    case 'bill-schedule':
+      return { ...state, bills: state.bills.map((b) => b.id === action.id ? { ...b, group: 'scheduled', status: 'Auto-pay', tone: 'neutral' } : b) };
+    // The reminder Banner on Home: dismissed for this message, it does not come back (Banner § Interaction).
+    case 'reminder-dismiss':
+      return { ...state, dismissed: { ...(state.dismissed || {}), [action.id]: true } };
     case 'settings':
       return { ...state, settings: { ...state.settings, ...action.patch } };
     default:

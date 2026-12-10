@@ -167,7 +167,7 @@ function QueuePage({ actions, columns, rows, views, view, onView, onAction, empt
           rows={rows.map((r) => Object.fromEntries([['id', r[0]], ...columns.map((c, i) => [c, Array.isArray(r[i]) ? <Tone tone={r[i][1]}>{r[i][0]}</Tone> : r[i]])]))} />
         {!error && (
           <div className="lh-table-bar">
-            <div className="lh-table-views"><SegmentedControl label="Views" items={views} value={view} onChange={onView} />{iconButton('Add view', 'plus', { onPress: () => toast('Filters open to make a view') })}</div>
+            <div className="lh-table-views"><SegmentedControl label="Views" items={views} value={view} onChange={onView} /></div>
             <Pagination page={1} pages={1} />
           </div>
         )}

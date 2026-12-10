@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
 import { FileTrigger, MenuTrigger } from 'react-aria-components';
-import { Button, ButtonIcon } from '../serenity/Button.jsx';
-import { toast, Popover, Menu, MenuItem } from '../serenity/Overlays.jsx';
+import { Button, ButtonGroup, ButtonIcon } from '../serenity/Button.jsx';
+import { toast, Popover, Menu, MenuItem, Dialog, Modal, Sheet } from '../serenity/Overlays.jsx';
+import { KpiStrip, SplitBar } from '../serenity/Summary.jsx';
+import { DescriptionList } from '../serenity/Content.jsx';
 import { Icon } from '../icons.jsx';
 import { useWide, usePreset, useMedia } from '../hooks.js';
 import { TableBar } from '../serenity/TableBar.jsx';
@@ -23,14 +25,25 @@ const go = (h) => { location.hash = h; };
 const VIEWS = [{ id: 'inbox', label: 'Inbox' }, { id: 'approval', label: 'To pay' }, { id: 'scheduled', label: 'Scheduled' }, { id: 'paid', label: 'Paid' }];
 const GROUPS = [
   ['Overdue', (b) => /late/.test(b.status), (b) => b.status],
-  ['Due soon', (b) => /^Due/.test(b.status), (b) => b.status],
+  ['Due soon', (b) => /^Due (tomorrow|in)/.test(b.status), (b) => b.status],
   ['To pay', (b) => b.group === 'approval', (b) => `Due · ${b.due}`],
   ['Scheduled', (b) => b.group === 'scheduled', (b) => `Auto-pay, ${b.due}`],
   ['Drafts', (b) => b.status === 'Draft', (b) => (/^No /.test(b.invoice) ? 'Draft, no invoice no.' : `Draft, due ${b.due}`)],
   ['Paid', (b) => b.group === 'paid', (b) => `Paid · ${b.due}`],
 ];
 
-export function Payments({ preset: initial }) {
+// Dec 10, 2026: a bill opens in a panel over the list (Sheet from the end edge from 768, a centred Modal below it, SR-276),
+// with Pay now and Put on auto-pay; the list stays. Route #/payments/<bill>.
+export function Payments({ preset: initial, parts = [] }) {
+  return (
+    <>
+      <PaymentList preset={initial} />
+      {!IOS && <BillPanel key={parts[0] || 'none'} id={parts[0]} />}
+    </>
+  );
+}
+
+function PaymentList({ preset: initial }) {
   const preset = usePreset('payments', initial);
   const { state } = useStore();
   const wide = useMedia('(min-width: 768px)') && !IOS;
@@ -40,11 +53,16 @@ export function Payments({ preset: initial }) {
   const all = load === 'empty' ? [] : state.bills;
   const open = all.filter((b) => b.group !== 'paid');
   const bills = view === 'inbox' ? open : all.filter((b) => b.group === view);
-  const inbox = all.filter((b) => b.group === 'inbox' && b.status !== 'Draft');
-  const toPay = inbox.reduce((s, b) => s + b.amount, 0);
-  const overdue = inbox.filter((b) => /late/.test(b.status)).reduce((s, b) => s + b.amount, 0);
-  const soon = inbox.filter((b) => /^Due/.test(b.status));
-  const openBill = (k) => { const b = state.bills.find((x) => x.id === k); toast(`${b.vendor}: bill details open here in the product`); };
+  // The summary after Kevin Dukkon (Dec 10, 2026): what is open, what is late, what is due this week (Sep 2–8, 2026) and
+  // what pays itself; the bar splits the open total by when it is due.
+  const sum = (l) => l.reduce((s, b) => s + b.amount, 0);
+  const unpaid = open.filter((b) => b.status !== 'Draft');
+  const late = unpaid.filter((b) => /late/.test(b.status));
+  const soon = unpaid.filter((b) => /^Due (tomorrow|in)/.test(b.status));
+  const auto = unpaid.filter((b) => b.group === 'scheduled');
+  const later = unpaid.filter((b) => !late.includes(b) && !soon.includes(b) && !auto.includes(b));
+  const oldest = late.reduce((m, b) => Math.max(m, parseInt(b.status, 10) || 0), 0);
+  const openBill = (k) => (IOS ? toast(`${state.bills.find((x) => x.id === k).vendor}: bill details open here in the product`) : go(`#/payments/${k}`));
   const rows = bills.map((b) => ({ id: b.id, Vendor: b.vendor, Invoice: b.invoice, Due: b.due, Amount: `${fmt(b.amount)} USDC`, Status: <Tone tone={b.tone}>{b.status}</Tone> }));
   const viewEmpty = { approval: 'No bills to pay', scheduled: 'Nothing scheduled', paid: 'No bills paid yet', inbox: 'Nothing to pay' }[view];
   // Page actions at the top right in the PageHeader on every width (comment #47, Dec 8, 2026); below 768 Upload bill moves into More.
@@ -85,11 +103,19 @@ export function Payments({ preset: initial }) {
       <div className="lh-section lh-stack">
         {nothing || (
           <>
-            <div className="lh-pay-summary">
-              <Stat size="l" value={fmt(toPay)}>To pay, USDC</Stat>
-              <div className="srn-stat"><Meter label="Overdue" value={toPay ? (overdue / toPay) * 100 : 0} valueLabel={`${fmt(overdue)} of ${fmt(toPay)} USDC`} tone="neutral" /><p className="text-web-label-small srn-stat-desc">Oldest 21 days late</p></div>
-              <Stat value={fmt(soon.reduce((s, b) => s + b.amount, 0))} description={`${soon.length} bills, by Sep 5, 2026`}>Due this week, USDC</Stat>
-            </div>
+            <KpiStrip title="Bills to pay" aside="Sep 2, 2026 · USDC" items={[
+              { label: 'Open', value: fmt(sum(unpaid)), desc: `${unpaid.length} bills` },
+              { label: 'Overdue', value: fmt(sum(late)), tone: late.length ? 'danger' : undefined, desc: late.length ? `${late.length} bills, oldest ${oldest} days late` : 'Nothing late' },
+              { label: 'Due this week', value: fmt(sum(soon)), desc: `${soon.length} bills, by Sep 8, 2026` },
+              { label: 'On auto-pay', value: fmt(sum(auto)), desc: `${auto.length} bills pay themselves` },
+            ]}>
+              <SplitBar label="Open bills by when they are due" items={[
+                { label: 'Overdue', value: sum(late), display: fmt(sum(late)), color: 'var(--color-chart-danger-bold)' },
+                { label: 'This week', value: sum(soon), display: fmt(sum(soon)), color: 'var(--color-chart-warning-bold)' },
+                { label: 'Later', value: sum(later), display: fmt(sum(later)), color: 'var(--color-chart-neutral-default)' },
+                { label: 'Auto-pay', value: sum(auto), display: fmt(sum(auto)), color: 'var(--color-stroke-strong)' },
+              ]} />
+            </KpiStrip>
             {wide
               ? <Table label={`Bills: ${VIEWS.find((v) => v.id === view).label}`} columns={[{ label: 'Vendor', strong: true }, { label: 'Status' }, { label: 'Invoice' }, { id: 'Due', label: view === 'paid' ? 'Paid on' : 'Due' }, { label: 'Amount', align: 'end' }]} rows={rows}
                   onAction={openBill} empty={<EmptyState title={viewEmpty} description="Bills you upload or forward to bills@firefly.lighthouse.co land here." />} />
@@ -109,6 +135,37 @@ export function Payments({ preset: initial }) {
       {!IOS && !nothing && <div className="lh-section lh-table-bar"><TableBar part="pages" views={VIEWS} value={view} onChange={setView} /></div>}
     </>
   );
+}
+
+// The bill in a panel (Dialog isDismissible): status, amount, the facts and the bill's one or two actions in the footer.
+function BillPanel({ id }) {
+  const { state, dispatch } = useStore();
+  const wide = useMedia('(min-width: 768px)');
+  const [pending, setPending] = useState(false);
+  const b = id && state.bills.find((x) => x.id === id);
+  const close = () => go('#/payments');
+  const pay = () => { setPending(true); setTimeout(() => { dispatch({ type: 'bill-pay', id: b.id }); toast(`Paid ${b.vendor}`, 'success', { description: `${fmt(b.amount)} USDC from Operating ••4417` }); close(); }, 600); };
+  const schedule = () => { dispatch({ type: 'bill-schedule', id: b.id }); toast(`${b.vendor} is on auto-pay`, 'success', { description: `Pays on ${b.due}` }); close(); };
+  let footer;
+  if (b && b.group === 'paid') footer = <Button size="m" variant="outlined" tone="secondary" onPress={() => toast('The receipt downloads in the product')}>Download receipt</Button>;
+  else if (b && b.status === 'Draft') footer = <Button size="m" onPress={() => toast('The bill opens for editing in the product')}>Finish bill</Button>;
+  else if (b && b.group === 'scheduled') footer = <><Button size="m" variant="outlined" tone="secondary" onPress={() => toast('Auto-pay turned off in the product')}>Turn off auto-pay</Button><Button size="m" onPress={pay} isPending={pending} pendingLabel="Paying">Pay now</Button></>;
+  else if (b) footer = <>{!/late/.test(b.status) && <Button size="m" variant="outlined" tone="secondary" onPress={schedule}>Pay on due date</Button>}<Button size="m" onPress={pay} isPending={pending} pendingLabel="Paying">{`Pay ${fmt(b.amount)} USDC`}</Button></>;
+  const body = b && (
+    <Dialog isDismissible title={b.vendor} footer={<ButtonGroup>{footer}</ButtonGroup>}>
+      <div><Tone tone={b.tone}>{b.status}</Tone></div>
+      <Stat size="m" value={fmt(b.amount)}>Amount, USDC</Stat>
+      <DescriptionList items={[
+        ['Invoice', b.invoice],
+        [b.group === 'paid' ? 'Paid on' : 'Due', b.paidOn || b.due],
+        [b.group === 'paid' ? 'Paid from' : 'Pay from', 'Operating ••4417'],
+        ['Method', 'Bank transfer, no fee'],
+        ['Added', b.status === 'Draft' ? 'Uploaded by you' : 'Forwarded to bills@firefly.lighthouse.co'],
+      ]} />
+    </Dialog>
+  );
+  if (wide) return <Sheet position="end" isOpen={!!b} onOpenChange={(o) => !o && close()}>{body}</Sheet>;
+  return <Modal width="m" isOpen={!!b} onOpenChange={(o) => !o && close()}>{body}</Modal>;
 }
 
 // Money movement (Figma 84:7472): Money in · Money spent (SegmentedControl), the month stepper, the month total, the bar

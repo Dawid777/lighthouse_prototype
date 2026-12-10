@@ -53,6 +53,7 @@ export const SCREENS = {
   'verify-failed': { route: 'verify', step: 'failed' },
   // Home and its flows
   home: { route: 'home' },
+  'home-no-reminder': { route: 'home', preset: { noReminder: true } },
   'home-loading': { route: 'home', preset: { load: 'loading' } },
   'home-empty': { route: 'home', preset: { load: 'empty' } },
   'home-error': { route: 'home', preset: { load: 'error' } },
@@ -119,6 +120,7 @@ export const SCREENS = {
   'transactions-error': { route: 'transactions', preset: { state: 'error' } },
   'transactions-bank-pending': { route: 'transactions', preset: { bankPending: true } },
   'transaction-detail': { route: 'transactions', step: 't3' },
+  'transaction-failed': { route: 'transactions', step: 't5' },
   'send-money': { route: 'transactions', step: 'send' },
   transfer: { route: 'transactions', overlay: { kind: 'transfer' } },
   'transfer-review': { route: 'transactions', overlay: { kind: 'transfer', step: 'review' } },
@@ -126,6 +128,10 @@ export const SCREENS = {
   'payments-approval': { route: 'payments', preset: { view: 'approval' } },
   'payments-scheduled': { route: 'payments', preset: { view: 'scheduled' } },
   'payments-paid': { route: 'payments', preset: { view: 'paid' } },
+  'payment-bill': { route: 'payments', step: 'b1' },
+  'payment-bill-due': { route: 'payments', step: 'b4' },
+  'payment-bill-scheduled': { route: 'payments', step: 'b8' },
+  'payment-bill-paid': { route: 'payments', step: 'b13' },
   'payments-caught-up': { route: 'payments', preset: { state: 'empty' } },
   'payments-error': { route: 'payments', preset: { state: 'error' } },
   'money-movement': { route: 'money-movement' },
@@ -149,6 +155,9 @@ export const SCREENS = {
   'task-deposit': { route: 'tasks', step: 'k7' },
   'task-tax': { route: 'tasks', step: 'k8' },
   'tasks-done': { route: 'tasks', seed: [{ type: 'tasks-clear' }] },
+  'tasks-filters': { route: 'tasks', preset: { filtersOpen: true } },
+  'tasks-filtered': { route: 'tasks', preset: { filters: { kinds: ['Payment disputes'], statuses: [] } } },
+  'tasks-filtered-none': { route: 'tasks', preset: { filters: { kinds: ['Cards'], statuses: ['In review'] } } },
   settings: { route: 'settings' },
   'settings-preferences': { route: 'settings', step: 'preferences' },
   'settings-privacy': { route: 'settings', step: 'privacy' },
@@ -356,7 +365,7 @@ export function App({ initial, initialTheme, lab = false }) {
               {route === 'home' ? (lab ? <HomeLab open={open} /> : <Home open={open} preset={preset && preset.route === 'home' ? preset.preset : undefined} />)
                 : route === 'cards' ? <Cards parts={rest} preset={preset && preset.route === 'cards' ? preset.preset : undefined} open={open} />
                 : route === 'transactions' ? <Transactions parts={rest} open={open} preset={preset && preset.route === 'transactions' ? preset.preset : undefined} />
-                : route === 'payments' ? <Payments preset={preset && preset.route === 'payments' ? preset.preset : undefined} />
+                : route === 'payments' ? <Payments parts={rest} preset={preset && preset.route === 'payments' ? preset.preset : undefined} />
                 : route === 'money-movement' ? <MoneyMovement parts={rest} />
                 : route === 'move-money' ? <MoveMoney open={open} />
                 : route === 'invoices' ? <Invoices parts={rest} />

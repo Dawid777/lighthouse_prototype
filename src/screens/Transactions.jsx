@@ -2,7 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { Form, MenuTrigger } from 'react-aria-components';
 import { Button, ButtonGroup, ButtonIcon, cx } from '../serenity/Button.jsx';
 import { TextField, NumberField, Select } from '../serenity/Fields.jsx';
-import { Dialog, Modal, toast, Popover, Menu, MenuItem, MenuSection } from '../serenity/Overlays.jsx';
+import { Dialog, Modal, Sheet, toast, Popover, Menu, MenuItem, MenuSection } from '../serenity/Overlays.jsx';
+import { KpiStrip } from '../serenity/Summary.jsx';
 import { Stat, DescriptionList, EmptyState } from '../serenity/Content.jsx';
 import { Header, Table, Tone, Switch, DropZone, H2, Item } from '../serenity/Data.jsx';
 import { SearchField, Input, Group } from 'react-aria-components';
@@ -34,12 +35,19 @@ const describe = (t, card) => {
   return `${t.status === 'Completed' ? '' : `${t.status} · `}${what}, ${time}`;
 };
 
+// Dec 10, 2026: on the web a transaction opens in a panel over the list (Sheet from the end edge from 768, a centred Modal
+// below it, SR-276), never its own page; the list keeps its view and filter. The iPhone keeps the pushed page.
 export function Transactions({ parts = [], open, preset: initial }) {
   const preset = usePreset('transactions', initial);
   const [id] = parts;
   if (id === 'send') return <SendMoney open={open} />;
-  if (id) return <TransactionDetail id={id} />;
-  return <TransactionList open={open} preset={preset} />;
+  if (id && IOS) return <TransactionDetail id={id} />;
+  return (
+    <>
+      <TransactionList open={open} preset={preset} />
+      {!IOS && <TransactionPanel key={id || 'none'} id={id} />}
+    </>
+  );
 }
 
 function TransactionList({ open, preset = {} }) {
@@ -50,9 +58,13 @@ function TransactionList({ open, preset = {} }) {
   const byType = type === 'All types' ? state.transactions : state.transactions.filter((t) => t.type === type);
   const list = dir === 'all' ? byType : byType.filter((t) => (dir === 'in' ? t.amount > 0 : t.amount < 0));
   const card = type === 'Card payment';
-  const inSum = list.filter((t) => t.amount > 0).reduce((s, t) => s + t.amount, 0);
-  const outSum = list.filter((t) => t.amount < 0).reduce((s, t) => s - t.amount, 0);
+  // Sums leave out what did not go through (Failed); Pending counts, as the money is on its way.
+  const counted = list.filter((t) => t.status !== 'Failed');
+  const inSum = counted.filter((t) => t.amount > 0).reduce((s, t) => s + t.amount, 0);
+  const outSum = counted.filter((t) => t.amount < 0).reduce((s, t) => s - t.amount, 0);
   const pending = list.filter((t) => t.amount < 0 && t.status === 'Pending').reduce((s, t) => s - t.amount, 0);
+  const pendingAll = list.filter((t) => t.status === 'Pending').reduce((s, t) => s + Math.abs(t.amount), 0);
+  const count = (f) => counted.filter(f).length;
   const roomy = useMedia('(min-width: 768px)') && !IOS;
   const desk = useMedia('(min-width: 1280px)') && !IOS;
   const desktop = useWide();
@@ -98,12 +110,19 @@ function TransactionList({ open, preset = {} }) {
         {/* FilterBar (Tag: Filter "Type is Card payments", Clear all, the result count), only while the filter applies. */}
         <FilterBar filters={type === 'All types' ? [] : [{ id: 'type', field: 'Type', operator: 'is', value: type === 'Card payment' ? 'Card payments' : type }]}
           onRemove={() => setType('All types')} onClearAll={() => setType('All types')} count={`${list.length} results`} />
-        <h2 className="text-subtitle-small">{card ? 'Card spend · August 2026' : 'August 2026'}</h2>
-        <div className="lh-stat-row">
-          {card
-            ? <><Stat value={`−${fmt(outSum - pending)}`}>Spent, USDC</Stat><Stat value={`−${fmt(pending)}`}>Pending, USDC</Stat></>
-            : <><Stat value={`+${fmt(inSum)}`}>Money in, USDC</Stat><Stat value={`−${fmt(outSum)}`}>Money out, USDC</Stat></>}
-        </div>
+        {/* The month in one card after Kevin Dukkon (Dec 10, 2026): the numbers side by side, the label over the number. */}
+        <KpiStrip title={card ? 'Card spend, August 2026' : 'August 2026'} aside={`Aug 1–27, 2026 · USDC`} items={card
+          ? [
+            { label: 'Spent', value: `−${fmt(outSum - pending)}`, desc: `${count((t) => t.amount < 0 && t.status === 'Completed')} card payments` },
+            { label: 'Pending', value: `−${fmt(pending)}`, desc: `${count((t) => t.amount < 0 && t.status === 'Pending')} card payments` },
+            { label: 'Average payment', value: fmt(outSum / Math.max(1, count((t) => t.amount < 0 && t.status !== 'Failed'))), desc: 'Per card payment' },
+          ]
+          : [
+            { label: 'Money in', value: `+${fmt(inSum)}`, desc: `${count((t) => t.amount > 0)} transactions` },
+            { label: 'Money out', value: `−${fmt(outSum)}`, desc: `${count((t) => t.amount < 0)} transactions` },
+            { label: 'Net', value: signed(inSum - outSum), desc: 'In minus out' },
+            { label: 'Pending', value: fmt(pendingAll), desc: `${count((t) => t.status === 'Pending')} not settled yet` },
+          ]} />
         {/* Tables B2: a table from 768 (Status after the merchant, SR-205; below 1024 without the Type column), a list by day on a phone. */}
         {roomy
           ? <Table label="Transactions" columns={[{ label: 'Merchant', strong: true }, { label: 'Status' }, (card || desktop) && { label: card ? 'Card' : 'Type', id: 'Type' }, { label: 'Date' }, { label: 'Amount', align: 'end' }].filter(Boolean)} rows={rows} onAction={openRow} />
@@ -119,26 +138,56 @@ function TransactionList({ open, preset = {} }) {
   );
 }
 
+// What a transaction shows, in the panel and on the iPhone page: the amount, its details and, for a card payment, the receipt.
+function TxFacts({ t, size = 'm', heading }) {
+  const { dispatch } = useStore();
+  const rows = [['Type', t.type], t.card && ['Card', t.method], !t.card && t.method && ['Method', t.method], ['Account', t.account], ['Date', t.date], ['Category', t.category], ['Reference', t.ref]];
+  return (
+    <>
+      <Stat size={size} value={signed(t.amount)}>Amount, USDC</Stat>
+      {heading ? <section className="lh-stack" aria-labelledby="tx-details"><H2 id="tx-details">Details</H2><DescriptionList items={rows} /></section> : <DescriptionList items={rows} />}
+      {t.type === 'Card payment' && (
+        <section className="lh-stack" aria-labelledby="tx-receipt"><H2 id="tx-receipt">Receipt</H2>
+          <DropZone label="Add a receipt" description={Math.abs(t.amount) > 75 ? 'Required above 75.00 USDC. PDF, JPG or PNG, up to 10 MB' : 'PDF, JPG or PNG, up to 10 MB'} file={t.receipt}
+            onFile={(f) => { dispatch({ type: 'tx-receipt', id: t.id, file: f }); toast('Receipt added', 'success'); }} />
+        </section>
+      )}
+    </>
+  );
+}
+
+// The panel over the list (Dialog isDismissible): the name, the status Badge, the facts; one footer action where the
+// transaction has one (a failed withdrawal: Try again; a settled card payment: Report a problem).
+function TransactionPanel({ id }) {
+  const { state } = useStore();
+  const wide = useMedia('(min-width: 768px)');
+  const t = id && state.transactions.find((x) => x.id === id);
+  const close = () => go('#/transactions');
+  const action = !t ? null : t.status === 'Failed' && t.type === 'Withdrawal'
+    ? <Button size="m" onPress={() => { close(); toast('Withdrawal sent again', 'success', { description: `${signed(t.amount).replace('−', '')} USDC to DBS ••4417` }); }}>Try again</Button>
+    : t.type === 'Card payment' && t.status === 'Completed'
+      ? <Button size="m" variant="outlined" tone="secondary" onPress={() => toast('Report a problem opens here', undefined, { description: 'The dispute form of Cards 1.5.d' })}>Report a problem</Button>
+      : null;
+  const body = t && (
+    <Dialog isDismissible title={t.name} footer={action ? <ButtonGroup>{action}</ButtonGroup> : undefined}>
+      <div><Tone tone={statusTone[t.status] || 'neutral'}>{t.status}</Tone></div>
+      <TxFacts t={t} />
+    </Dialog>
+  );
+  if (wide) return <Sheet position="end" isOpen={!!t} onOpenChange={(o) => !o && close()}>{body}</Sheet>;
+  return <Modal width="m" isOpen={!!t} onOpenChange={(o) => !o && close()}>{body}</Modal>;
+}
+
+// iPhone: the transaction as a pushed page (Toolbar with Back).
 function TransactionDetail({ id }) {
-  const { state, dispatch } = useStore();
+  const { state } = useStore();
   const t = state.transactions.find((x) => x.id === id);
   if (!t) return <div className="lh-section"><p className="text-body-medium">This transaction isn’t here anymore. <a href="#/transactions">Back to Transactions</a></p></div>;
   return (
     <>
       <Header title={t.name} crumbs={[{ label: 'Transactions', href: '#/transactions' }, { label: t.name }]} badges={<Tone tone={statusTone[t.status] || 'neutral'}>{t.status}</Tone>} />
-      <div className="lh-section lh-detail">
-        <div className="lh-detail-main lh-stack">
-          <Stat size="l" value={signed(t.amount)}>Amount, USDC</Stat>
-          <section className="lh-stack" aria-labelledby="tx-details"><H2 id="tx-details">Details</H2>
-            <DescriptionList items={[['Type', t.type], t.card && ['Card', t.method], ['Account', t.account], ['Date', t.date], ['Reference', t.ref], ['Category', t.category]]} />
-          </section>
-        </div>
-        {t.type === 'Card payment' && (
-          <section className="lh-detail-side lh-stack" aria-labelledby="tx-receipt"><H2 id="tx-receipt">Receipt</H2>
-            <DropZone label="Add a receipt" description={Math.abs(t.amount) > 75 ? 'Required above 75.00 USDC. PDF, JPG or PNG, up to 10 MB' : 'PDF, JPG or PNG, up to 10 MB'} file={t.receipt}
-              onFile={(f) => { dispatch({ type: 'tx-receipt', id, file: f }); toast('Receipt added', 'success'); }} />
-          </section>
-        )}
+      <div className="lh-section lh-stack">
+        <TxFacts t={t} size="l" heading />
       </div>
     </>
   );
