@@ -363,13 +363,6 @@ const LISTS = [
     ['Try again (couldn’t load)', 'Loads Home again.'],
     TABS,
   ] },
-  { path: 'home', title: 'Home, simple', actions: [
-    ['Search', 'Opens search: go to any section, or start an action.'],
-    ['Notifications', 'Shows what’s new. Nothing is waiting yet.'],
-    ['Send', 'Sends USDC: the payment, the review, then Payment sent.'],
-    ['Needs you', '6 tasks waiting opens Tasks; 3 invoices overdue opens Invoices.'],
-    TABS,
-  ] },
 
   // ——— Cards
   { path: 'cards/new', title: 'New card', actions: [

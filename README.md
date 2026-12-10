@@ -52,7 +52,7 @@ State lives in memory, so reloading the page resets it.
 
 Every screen and state has an address, `?screen=<id>`, and `?theme=dark` or `?theme=light` picks the mode:
 
-`home`, `home-after-actions`, `home-rail`, `send-form`, `send-review`, `send-done`, `add-money`, `expense`, `detail-transaction`, `detail-card`, `detail-account`, `search`, `drawer`, `cards`.
+`home`, `home-after-actions`, `send-form`, `send-review`, `send-done`, `add-money`, `expense`, `detail-transaction`, `detail-card`, `detail-account`, `search`, `drawer`, `cards`.
 
 For example `/?screen=send-review&theme=dark`. The map is `SCREENS` in `src/App.jsx`.
 
