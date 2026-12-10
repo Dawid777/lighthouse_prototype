@@ -134,7 +134,7 @@ function Record({ id, crumbs, title, caption, badges, tabs, more, actions, activ
     <>
       <Header inline togglesCentred title={title} caption={caption} crumbs={crumbs} badges={badges}
         toggles={<TabNav name={id} label={`${caption} sections`} items={tabs.map((t) => ({ id: t, label: t }))} value={tab} onChange={setTab} />}
-        actions={<>{more && <MoreMenu items={more} />}{actions}</>} />
+        actions={<>{actions}{more && <MoreMenu items={more} />}</>} />
       <TabPanelOf name={id}>
         <div className="lh-section lh-stack lh-stack--40">
           {tab === tabs[0] ? children : tab === 'Activity' && activity ? <ActivityTable rows={activity} /> : <EmptyState size="s" headingLevel={2} icon="inbox" title={`No ${tab.toLowerCase()} yet`} description={`${tab} for ${caption} will appear here.`} />}
@@ -198,7 +198,7 @@ function ComplianceQueue({ tab = 'unclaimed' }) {
     <QueuePage view={view} onView={setView} views={[{ id: 'unclaimed', label: 'Unclaimed' }, { id: 'mine', label: 'My cases' }, { id: 'statutory', label: 'Statutory' }]}
       columns={['ID', 'Status', 'Case', 'Subject', 'Clock', 'Time left', 'Owner']} rows={rows}
       onAction={(k) => (CQ_LINK[k] ? go(CQ_LINK[k]) : toast(`${k} opens here`))}
-      actions={<>{iconButton('Search cases', 'search', { onPress: () => toast('Search opens here') })}{iconButton('Filters', 'filter', { onPress: () => toast('Filters open here') })}{iconButton('Export', 'download', { onPress: () => toast('Queue exported') })}<Button size="s" onPress={() => go('#/SCR-2291')}>Take next case</Button></>} />
+      actions={<><Button size="s" onPress={() => go('#/SCR-2291')}>Take next case</Button>{iconButton('Search cases', 'search', { onPress: () => toast('Search opens here') })}{iconButton('Filters', 'filter', { onPress: () => toast('Filters open here') })}{iconButton('Export', 'download', { onPress: () => toast('Queue exported') })}</>} />
   );
 }
 
@@ -227,7 +227,7 @@ function ScreeningCase({ preset }) {
     <>
       <Record id="scr-2291" initialTab={preset.tab} activity={[['Today 10:04am', 'You', 'photo', 'Took the case from the queue'], ['Today 9:58am', 'Sumsub', 'system', 'Made the passport retrievable for this case'], ['Today 7:04am', 'System', 'system', 'Opened the case: OFAC SDN match, score 87']]} crumbs={crumbs} title="Onboarding screening match" caption="SCR-2291" tabs={['Overview', 'Evidence', 'Notes', 'Activity']}
         badges={<><Tone tone="azure">In review</Tone><Tone tone="yellow">Customer waiting</Tone></>} more={release('#/')}
-        actions={<>{reassign}<Button size="s" onPress={() => setDecide(true)}>Record decision</Button></>}>
+        actions={<><Button size="s" onPress={() => setDecide(true)}>Record decision</Button>{reassign}</>}>
         <Pair>
           <KV title="What fired" items={[['Configuration', 'screening-config v12'], ['List', 'OFAC SDN, refreshed 6:00am UTC Nov 24, 2026'], ['Matched entity', 'Daniel R. Ramos · SDN-44120'], ['Match score', '87 (name 92, date of birth 0, nationality 0)']]} />
           <KV title="Customer" items={[['Name', 'Daniel R••• R•••s'], ['Residence', 'Singapore, declared and verified'], ['Risk rating', 'Medium, model v3, no override'], ['Status', 'Onboarding blocked'], ['Clock', '3h left, internal target'], ['Owner', 'You, since 10:04am UTC']]} />
@@ -305,7 +305,7 @@ function EddCase({ preset }) {
     <>
       <Record id="edd-0331" initialTab={preset.tab} activity={[['Today 10:21am', 'You', 'photo', 'Read the customer record'], ['Nov 21, 2026', 'Mei Lin T••', 'icon', 'Sent bank statements and an employment letter'], ['9:00am Nov 18, 2026', 'You', 'photo', 'Requested source of funds, bank statements and an employment letter'], ['8:40am Nov 18, 2026', 'System', 'system', 'Opened the case: card spend above 50,000.00 USDC in 30 days']]} crumbs={[{ label: 'My cases', href: '#/mine' }, { label: 'Enhanced due diligence' }]} title="Enhanced due diligence" caption="EDD-0331" tabs={['Overview', 'Evidence', 'Notes', 'Activity']}
         badges={<><Tone tone="azure">In review</Tone><Tone tone="yellow">{applied ? 'Restricted' : 'Internal window'}</Tone></>} more={release('#/')}
-        actions={<>{reassign}{!applied && <Button size="s" onPress={() => setDecide(true)}>Record decision</Button>}</>}>
+        actions={<>{!applied && <Button size="s" onPress={() => setDecide(true)}>Record decision</Button>}{reassign}</>}>
         {applied && <Banner tone="danger" title="Card block failed, retrying">The ledger hold is in force. Card payments are still possible until the Reap block applies; operations have been alerted.</Banner>}
         <Pair>
           <KV title="What triggered it" items={[['Configuration', 'risk-config v8'], ['Trigger', 'Card spend above 50,000.00 USDC in 30 days'], ['Requested', 'Source of funds, bank statements, employment letter'], ['Received', '2 of 3: bank statements, employment letter'], ['Clock', '2d left, internal window']]} />
@@ -344,7 +344,7 @@ function FourEyes() {
     <>
       <Record id="edd-0329" crumbs={[{ label: 'Approvals', href: '#/approval' }, { label: 'Approve a decision' }]} title="Approve a decision" caption="EDD-0329" tabs={['Overview', 'Evidence', 'Activity']}
         badges={<><Tone tone="azure">Awaiting your approval</Tone><Tone tone="yellow">Internal window</Tone></>}
-        actions={<>{sButton('Return with reason', () => setRet(true), 'outlined')}<Button size="s" onPress={() => { toast('Decision approved · passkey confirmed', 'success'); go('#/'); }}>Approve</Button></>}>
+        actions={<><Button size="s" onPress={() => { toast('Decision approved · passkey confirmed', 'success'); go('#/'); }}>Approve</Button>{sButton('Return with reason', () => setRet(true), 'outlined')}</>}>
         <Pair>
           <KV title="Submitted decision" items={[['Outcome', 'Exit the relationship'], ['Rationale', 'Source of funds not provided after two reminders. Statements show pass-through transfers to unrelated third parties.'], ['Configuration', 'risk-config v8'], ['Submitted by', 'Priya Nair at 9:12am UTC'], ['Clock', '1d left, keeps running']]} />
           <KV title="Case at submission" items={[['Customer', 'CUS-•••2287, United Arab Emirates'], ['Risk rating', 'High, model v3'], ['Restrictions', 'None in force']]} />
@@ -369,7 +369,7 @@ function Breach({ preset = {} }) {
   return (
     <Record id="bre-0042" initialTab={preset.tab} activity={[['9:30am Nov 24, 2026', 'System', 'system', 'Extracted 412 UAE customers'], ['8:02am Nov 24, 2026', 'Sam Park', 'icon', 'Added Cayman Islands to the scope'], ['9:40pm Nov 23, 2026', 'Sam Park', 'icon', 'Opened the scope: UAE and Singapore'], ['9:10pm Nov 23, 2026', 'Sam Park', 'icon', 'Set the trigger: unauthorised access to a support export']]} crumbs={[{ label: 'Privacy and breach', href: '#/BRE-0042' }, { label: 'Breach event' }]} title="Breach event" caption="BRE-0042" tabs={['Overview', 'Customers', 'Activity']}
       badges={<><Tone tone="azure">In review</Tone><Tone tone="red">Statutory</Tone></>}
-      actions={<>{sButton('Revise scope', () => toast('Scope editor opens here'), 'outlined')}<Button size="s" onPress={() => { setExtracted(['UAE', 'Singapore', 'Cayman Islands']); toast('Affected customers extracted'); }}>Extract customers</Button></>}>
+      actions={<><Button size="s" onPress={() => { setExtracted(['UAE', 'Singapore', 'Cayman Islands']); toast('Affected customers extracted'); }}>Extract customers</Button>{sButton('Revise scope', () => toast('Scope editor opens here'), 'outlined')}</>}>
       <Banner tone="warning" title="UAE notice due in 14h20m">Notify the UAE Data Office by 9:10pm Nov 26, 2026 UTC (10:10pm your time), 72h from the trigger.</Banner>
       <RecordTable title="Clocks" columns={['Jurisdiction', 'Regulator', 'Window', 'Time left', 'Status']}
         rows={[['United Arab Emirates', 'UAE Data Office', '72h', '14h left', ['At risk', 'red']], ['Singapore', 'PDPC', '3 calendar days', '2d left', ['Approaching', 'yellow']], ['Cayman Islands', 'Ombudsman', '5 days', '3d left', ['Normal', 'neutral']]]} />
@@ -597,7 +597,7 @@ function MoneyCase({ preset = {} }) {
       <Record id="mc-0213" initialTab={preset.tab} activity={[['Today 10:14am', 'System', 'system', 'Custody partner located the deposit'], ['2:02pm Nov 22, 2026', 'Priya Nair', 'icon', 'Raised PE-0097 with Reap custody'], ['11:41am Nov 22, 2026', 'System', 'system', 'Opened the money case for Priya Nair'], ['11:40am Nov 22, 2026', 'Mei Lin T••', 'icon', 'Reported the missing deposit in the funding journey']]} crumbs={[{ label: 'Money cases', href: '#/MC-0213' }, { label: 'Reported missing deposit' }]} title="Reported missing deposit" caption="MC-0213" tabs={['Overview', 'Evidence', 'Activity']}
         badges={<Tone tone="yellow">{requested ? 'Correction requested' : 'Correction to request'}</Tone>}
         more={[['recheck', 'Re-check status', () => toast('Status re-checked · still located')], ['close', 'Close with outcome', () => toast('Choose an outcome to close')]]}
-        actions={<>{reassign}{!requested && <Button size="s" onPress={() => setDialog('correction')}>Request correction</Button>}</>}>
+        actions={<>{!requested && <Button size="s" onPress={() => setDialog('correction')}>Request correction</Button>}{reassign}</>}>
         <Pair>
           <KV title="What was reported" items={[['Network', 'USDC on Solana'], ['Reference', '5hT9…aQ2e'], ['Amount', '1,250.00 USDC'], ['Reported', '11:40am Nov 22, 2026 UTC, funding journey'], ['Owner', 'Priya Nair, opened Nov 22, 2026']]} />
           <KV title="Where the money is" items={[['Last known', 'Not located, not seen by Lighthouse'], ['Fresh status', 'Located: received to the deposit address 10:14am UTC'], ['Why', 'The memo was missing, so it wasn’t credited'], ['Close with', 'Credited or returned, not creditable, or never received']]} />
@@ -624,7 +624,7 @@ function Correction({ preset = {} }) {
   return (
     <Record id="mc-0213-approve" crumbs={[{ label: 'Approvals', href: '#/correction' }, { label: 'Approve a correction' }]} title="Approve a correction" caption="MC-0213" tabs={['Overview', 'Evidence']}
       badges={<Tone tone="azure">Awaiting your approval</Tone>}
-      actions={<>{sButton('Reject with reason', () => { toast('Returned to Priya with your reason'); go('#/'); }, 'outlined')}<Button size="s" isPending={passkey === 'waiting'} pendingLabel="Waiting for your passkey" onPress={() => verify(() => { toast('Correction posted · passkey confirmed', 'success'); go('#/'); })}>{passkey === 'failed' ? 'Try again' : 'Approve'}</Button></>}>
+      actions={<><Button size="s" isPending={passkey === 'waiting'} pendingLabel="Waiting for your passkey" onPress={() => verify(() => { toast('Correction posted · passkey confirmed', 'success'); go('#/'); })}>{passkey === 'failed' ? 'Try again' : 'Approve'}</Button>{sButton('Reject with reason', () => { toast('Returned to Priya with your reason'); go('#/'); }, 'outlined')}</>}>
       {passkey === 'failed'
         ? <Banner tone="danger" title="Passkey not confirmed">Nothing was approved. Try again when you’re ready.</Banner>
         : <Banner tone="info" title="Your passkey confirms it">{passkey === 'waiting' ? 'Confirm with your passkey in the window your browser opens. This approval covers this correction only.' : 'Approving asks for your passkey. Mei Lin sees the correction attached to the deposit it corrects.'}</Banner>}

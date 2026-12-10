@@ -131,9 +131,8 @@ function CardList({ preset = {}, selected: openId }) {
 
   const actions = (
     <>
-      {iconButton('Search cards', 'search-s', { onPress: () => { setSearching(!searching); if (searching) setQuery(''); } })}
-      <FilterButton filters={filters} />
       <PageActions
+        tools={<>{iconButton('Search cards', 'search-s', { onPress: () => { setSearching(!searching); if (searching) setQuery(''); } })}<FilterButton filters={filters} /></>}
         more={[{ id: 'export', label: chosen.length ? `Export ${chosen.length} selected as CSV` : 'Export as CSV', icon: 'download', onPress: () => exportCsv(toExport) }]}
         primary={{ id: 'new', label: 'New card', icon: 'plus', onPress: () => go('#/cards/new') }} />
     </>
@@ -340,7 +339,7 @@ function CardDetail({ id, tab, preset, open }) {
   const header = (
     <Header inline togglesCentred title={c.name} caption={`••${c.last4}`} crumbs={[{ label: 'Cards', href: '#/cards' }, { label: c.name }]}
       toggles={toggles}
-      actions={unavailable ? undefined : <PageActions detail more={more} primary={{ id: 'edit', label: 'Edit', icon: 'edit', onPress: () => editCard(id, location.hash) }} />} />
+      actions={unavailable ? undefined : <PageActions more={more} primary={{ id: 'edit', label: 'Edit', icon: 'edit', onPress: () => editCard(id, location.hash) }} />} />
   );
   const meter = <Meter label="Spent this month" value={Math.min(100, (c.spent / c.limit) * 100)} valueLabel={`${fmt(c.spent)} of ${fmt(c.limit)} USDC`} tone="neutral" />;
 
@@ -413,10 +412,9 @@ function CardDetail({ id, tab, preset, open }) {
       {c.frozen && <Banner tone="info" title={`Frozen ${c.frozenAt || 'today'} by Dawid`}>{`Card payments, online, in shops, at ATMs and in Apple Pay, are declined, and subscriptions on this card will fail.${c.reserved ? ` A ${fmt(c.reserved.amount)} USDC payment already approved may still complete.` : ''} Unfreeze to use it again.`}</Banner>}
       {!unavailable && (
         <div className="lh-split-actions">
+          {c.frozen && <Button size="l" onPress={freeze}>Unfreeze</Button>}
           <Button size="l" variant="outlined" tone="secondary" onPress={reveal}>Show details</Button>
-          {c.frozen
-            ? <Button size="l" onPress={freeze}>Unfreeze</Button>
-            : <Button size="l" variant="outlined" tone="secondary" onPress={freeze}>Freeze</Button>}
+          {!c.frozen && <Button size="l" variant="outlined" tone="secondary" onPress={freeze}>Freeze</Button>}
         </div>
       )}
       {IOS && !unavailable && !c.inWallet && <Button size="l" className="lh-wide-button lh-wallet-button" onPress={addToWallet}>Add to Apple Wallet</Button>}
@@ -526,10 +524,9 @@ function CardAside({ id, preset }) {
         {c.replaces && <Banner tone="success" title={`This card replaces ••${c.replaces}`}>{`••${c.replaces} is blocked for good. Update the card where ••${c.replaces} was saved.`}</Banner>}
         {c.frozen && <Banner tone="info" title={`Frozen ${c.frozenAt || 'today'} by Dawid`}>Card payments are declined and subscriptions on this card will fail. Unfreeze to use it again.</Banner>}
         <div className="lh-card-aside-actions">
+          {!unavailable && c.frozen && <Button size="l" onPress={freeze}>Unfreeze</Button>}
           {!unavailable && <Button size="l" variant="outlined" tone="secondary" onPress={() => editCard(c.id, location.hash)}>Edit card</Button>}
-          {!unavailable && (c.frozen
-            ? <Button size="l" onPress={freeze}>Unfreeze</Button>
-            : <Button size="l" variant="outlined" tone="secondary" onPress={freeze}>Freeze</Button>)}
+          {!unavailable && !c.frozen && <Button size="l" variant="outlined" tone="secondary" onPress={freeze}>Freeze</Button>}
           {more}
         </div>
         <Meter label="Spent this month" value={Math.min(100, (c.spent / c.limit) * 100)} valueLabel={`${fmt(c.spent)} USDC`} tone="neutral" />
