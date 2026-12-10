@@ -1,4 +1,5 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Form, MenuTrigger, SearchField, Input, Group } from 'react-aria-components';
 import { Button, ButtonGroup, ButtonIcon, Link, cx } from '../serenity/Button.jsx';
 import { TextField, NumberField, Select } from '../serenity/Fields.jsx';
@@ -46,15 +47,50 @@ function takePreset(preset) {
   return preset;
 }
 
+// Docked card panel (Figma Cards 1.0.j Card selected, Dec 10, 2026, after Mercury): from 1024 on the web a card opens beside
+// the list in the second Pane of the shell (Sheet § Docked panel, as on Tasks), the list stays where it was and the open
+// row is marked; the panel holds the card, Edit card, Freeze and More, what it spent this month and its facts. The card's
+// own page (Overview, Transactions) moves to #/cards/<id>/overview and stays one click away (More › Open card page).
+// Below 1024 and on iOS a card still opens its page. Routes: #/cards/<id> (the panel from 1024), #/cards/<id>/overview.
 export function Cards({ parts = [], preset, open }) {
   const [id, sub] = parts;
   const [p] = useState(() => takePreset(preset));
   useEffect(() => { if (p.toast) { const [title, tone, extra] = p.toast; toast(title, tone, extra); } }, [p]);
+  const docked = useWide() && !IOS;
   if (id === 'new') return <NewCard />;
   if (id && sub === 'edit') return <EditCard id={id} />;
   if (id && sub === 'ready') return <CardReady id={id} />;
-  if (id) return <CardDetail id={id} tab={sub === 'transactions' ? 'transactions' : 'overview'} preset={p} open={open} />;
-  return <CardList preset={p} />;
+  if (id && (sub || !docked)) return <CardDetail id={id} tab={sub === 'transactions' ? 'transactions' : 'overview'} preset={p} open={open} />;
+  return (
+    <>
+      <CardList preset={p} selected={docked ? id : undefined} />
+      {docked && <CardAside id={id} preset={p} />}
+    </>
+  );
+}
+
+const dockedNow = () => !IOS && window.matchMedia('(min-width: 1024px)').matches;
+// The page of a card is #/cards/<id>/overview; #/cards/<id> is the docked panel from 1024 (and the page below it).
+const cardPage = (id) => `#/cards/${id}/overview`;
+// Edit card goes back where it was opened from: the panel or the card's page.
+let editBack = null;
+const editCard = (id, from) => { editBack = { id, h: from }; go(`#/cards/${id}/edit`); };
+
+// Opening another card swaps the panel; opening and closing it morph the two Panes (Expand/Morph, View Transitions API),
+// as on Tasks: the update callback waits with timers, never requestAnimationFrame, until the list names the open card.
+function navCard(h) {
+  if (location.hash === h) return;
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (reduced || !('startViewTransition' in document)) { go(h); return; }
+  const want = h.split('/')[2] || '';
+  const shown = () => (document.querySelector('[data-open-card]')?.dataset.openCard ?? '') === want;
+  const vt = document.startViewTransition(() => new Promise((resolve) => {
+    go(h);
+    const t0 = performance.now();
+    const check = () => (shown() || performance.now() - t0 > 300 ? resolve() : setTimeout(check, 8));
+    setTimeout(check, 0);
+  }));
+  vt.ready.catch(() => {});
 }
 
 const iconButton = (label, icon, props = {}) => <ButtonIcon size="s" isSquare={false} aria-label={label} {...props}><Icon name={icon} size={16} /></ButtonIcon>;
@@ -71,7 +107,7 @@ function exportCsv(cards) {
 }
 
 // 1.0 Default · 1.0.b Card cancelled · 1.0.f Filtered: Suspended (cards-suspended)
-function CardList({ preset = {} }) {
+function CardList({ preset = {}, selected: openId }) {
   const { state } = useStore();
   const [load, setLoad] = useState(preset.list || 'ready');
   // Tables B2: the table from 768, the list on a phone (SR-082).
@@ -145,7 +181,7 @@ function CardList({ preset = {} }) {
             count={`${cards.length} ${cards.length === 1 ? 'result' : 'results'}`} />
         </div>
       )}
-      <div className="lh-section">
+      <div className="lh-section" data-open-card={openId || ''}>
         {load === 'error'
           ? <EmptyState size="m" headingLevel={2} icon="cloud-off" title="We couldn’t load cards" description="Check your connection and try again." action={<Button size="s" variant="outlined" tone="secondary" onPress={() => setLoad('ready')}>Try again</Button>} />
           : load === 'empty'
@@ -156,7 +192,7 @@ function CardList({ preset = {} }) {
                 <Table label="Cards" selectionMode="multiple" selectedKeys={selected} onSelectionChange={setSelected}
                   columns={[{ label: 'Card' }, { label: 'Status' }, { label: 'Type' }, { id: 'Spent', label: 'Spent this month', align: 'end' }]}
                   rows={cards.map((c) => ({ id: c.id, Card: <span className="lh-card-name"><CardThumb design={c.design} frozen={c.frozen} />{c.name}</span>, CardText: c.name, Type: `${c.type} ••${c.last4}`, Spent: `${fmt(c.spent)} USDC`, Status: <Tone tone={statusTone[c.status] || 'neutral'}>{c.status}</Tone> }))}
-                  onAction={(k) => go(`#/cards/${k}`)} empty={empty} />
+                  currentKey={openId} onAction={(k) => (dockedNow() ? navCard(`#/cards/${k}`) : go(`#/cards/${k}`))} empty={empty} />
               </>
             )
             : cards.length
@@ -212,10 +248,12 @@ function useConfirm(initial = null) {
   return [ask, dialog];
 }
 
-function CardDetail({ id, tab, preset, open }) {
-  const { state, dispatch } = useStore();
-  const wide = useWide();
-  const c = state.cards.find((x) => x.id === id);
+// What a card can do, with its dialogs: Show details (passkey first), Freeze (asks first), Copy billing address, Report lost or
+// stolen, Spend controls. The card's page and the docked panel share it, so both ask the same way. page(id) is where the
+// card shows after it is replaced.
+function useCardActions(c, preset = {}, page = (x) => `#/cards/${x}`) {
+  const { dispatch } = useStore();
+  const id = c && c.id;
   // dialog: report · freeze · reveal (shown or ended) · spend
   const [dialog, setDialog] = useState(preset.cancel ? 'report' : preset.dialog || null);
   const [left, setLeft] = useState(preset.reveal === 'ended' ? 0 : REVEAL_SECONDS);
@@ -227,47 +265,11 @@ function CardDetail({ id, tab, preset, open }) {
     const t = setInterval(() => setLeft((x) => Math.max(0, x - 1)), 1000);
     return () => clearInterval(t);
   }, [dialog, left, recording]);
-  // Every hook runs before the early returns below (a replaced card renders null for one pass, React #300).
   const roomy = useMedia('(min-width: 768px)');
-  if (!c) {
-    const replaced = state.cards.find((x) => x.id === `${id}r`);
-    if (replaced) { go(`#/cards/${replaced.id}`); return null; }
-    return <Missing what="card" back="#/cards" />;
-  }
-  const unavailable = c.status === 'Unavailable';
-  const status = c.frozen ? 'Frozen' : c.status;
-  const ctl = controlsOf(c);
-  const available = Math.max(0, c.limit - c.spent);
+  if (!c) return { dialogs: null };
   const reveal = () => confirm(() => { setLeft(REVEAL_SECONDS); setHelp(false); setDialog('reveal'); });
   const freeze = () => { if (c.frozen) { dispatch({ type: 'toggle-freeze', id }); toast('Card unfrozen', 'success', { description: `${c.name} ••${c.last4}`, quiet: true }); } else setDialog('freeze'); };
   const copyAddress = () => { try { navigator.clipboard.writeText('21 Duxton Hill, #04-02, Singapore 089600'); } catch { /* */ } toast('Address copied', 'success'); };
-  const addToWallet = () => { dispatch({ type: 'card-wallet', id }); toast('Added to Apple Wallet', 'success', { description: 'Prototype only: Apple’s own sheet adds the card in the app.' }); };
-  const toggles = <TabNav name="card" label="Card sections" items={[{ id: 'overview', label: 'Overview' }, { id: 'transactions', label: 'Transactions' }]} value={tab} onChange={(v) => v !== tab && go(`#/cards/${id}${v === 'transactions' ? '/transactions' : ''}`)} />;
-  const more = (
-    <MenuTrigger>
-      {iconButton('More', 'more')}
-      <Popover placement="bottom end" className="srn-popover--menu">
-        <Menu aria-label="Card actions" onAction={(k) => {
-          if (k === 'details') reveal();
-          else if (k === 'freeze') freeze();
-          else if (k === 'copy') copyAddress();
-          else if (k === 'report') setDialog('report');
-        }}>
-          <MenuItem id="details">Show details</MenuItem>
-          <MenuItem id="freeze" description={c.frozen ? 'Allows new payments again' : 'Stops new payments. You can undo it.'}>{c.frozen ? 'Unfreeze card' : 'Freeze card'}</MenuItem>
-          <MenuItem id="copy">Copy billing address</MenuItem>
-          <MenuItem id="report" className="is-danger" description="Blocks it for good and sends a new one">Report lost or stolen</MenuItem>
-        </Menu>
-      </Popover>
-    </MenuTrigger>
-  );
-  const header = (
-    <Header inline togglesCentred title={c.name} caption={`••${c.last4}`} crumbs={[{ label: 'Cards', href: '#/cards' }, { label: c.name }]}
-      toggles={toggles}
-      actions={unavailable ? undefined : <>{iconButton('Edit card', 'edit', { onPress: () => go(`#/cards/${id}/edit`) })}{more}</>} />
-  );
-  const meter = <Meter label="Spent this month" value={Math.min(100, (c.spent / c.limit) * 100)} valueLabel={`${fmt(c.spent)} of ${fmt(c.limit)} USDC`} tone="neutral" />;
-
   const freezeInstead = <Button size={IOS ? 'l' : roomy ? 'm' : 's'} variant="outlined" tone="secondary" onPress={() => { setDialog(null); if (!c.frozen) { dispatch({ type: 'toggle-freeze', id }); toast('Card frozen', 'success', { description: `${c.name} ••${c.last4}`, quiet: true }); } }}>Freeze instead</Button>;
   const dialogs = (
     <>
@@ -280,7 +282,7 @@ function CardDetail({ id, tab, preset, open }) {
             <ButtonGroup>
               <Button slot="close" size="m" variant="outlined" tone="secondary">Cancel</Button>
               {(roomy || IOS) && freezeInstead}
-              <Button size="m" tone="danger" onPress={() => { setDialog(null); dispatch({ type: 'card-replace', id }); toast('Card blocked, replacement on its way', 'success', { description: `${c.name} ••7781`, quiet: true }); go(`#/cards/${id}r`); }}>Report and replace</Button>
+              <Button size="m" tone="danger" onPress={() => { setDialog(null); dispatch({ type: 'card-replace', id }); toast('Card blocked, replacement on its way', 'success', { description: `${c.name} ••7781`, quiet: true }); go(page(`${id}r`)); }}>Report and replace</Button>
             </ButtonGroup>
           )}>
           {!roomy && !IOS && <div>{freezeInstead}</div>}
@@ -319,6 +321,54 @@ function CardDetail({ id, tab, preset, open }) {
       {confirmDialog}
     </>
   );
+
+  return { dialog, setDialog, reveal, freeze, copyAddress, dialogs };
+}
+
+function CardDetail({ id, tab, preset, open }) {
+  const { state, dispatch } = useStore();
+  const wide = useWide();
+  const c = state.cards.find((x) => x.id === id);
+  // The card's page keeps its own route: #/cards/<id>/overview from 1024 on the web, #/cards/<id> below it and on iOS.
+  const here = (x) => (dockedNow() ? cardPage(x) : `#/cards/${x}`);
+  const { setDialog, reveal, freeze, copyAddress, dialogs } = useCardActions(c, preset, here);
+  // Every hook runs before the early returns below (a replaced card renders null for one pass, React #300).
+  const roomy = useMedia('(min-width: 768px)');
+  if (!c) {
+    const replaced = state.cards.find((x) => x.id === `${id}r`);
+    if (replaced) { go(here(replaced.id)); return null; }
+    return <Missing what="card" back="#/cards" />;
+  }
+  const unavailable = c.status === 'Unavailable';
+  const status = c.frozen ? 'Frozen' : c.status;
+  const ctl = controlsOf(c);
+  const available = Math.max(0, c.limit - c.spent);
+  const addToWallet = () => { dispatch({ type: 'card-wallet', id }); toast('Added to Apple Wallet', 'success', { description: 'Prototype only: Apple’s own sheet adds the card in the app.' }); };
+  const toggles = <TabNav name="card" label="Card sections" items={[{ id: 'overview', label: 'Overview' }, { id: 'transactions', label: 'Transactions' }]} value={tab} onChange={(v) => v !== tab && go(v === 'transactions' ? `#/cards/${id}/transactions` : here(id))} />;
+  const more = (
+    <MenuTrigger>
+      {iconButton('More', 'more')}
+      <Popover placement="bottom end" className="srn-popover--menu">
+        <Menu aria-label="Card actions" onAction={(k) => {
+          if (k === 'details') reveal();
+          else if (k === 'freeze') freeze();
+          else if (k === 'copy') copyAddress();
+          else if (k === 'report') setDialog('report');
+        }}>
+          <MenuItem id="details">Show details</MenuItem>
+          <MenuItem id="freeze" description={c.frozen ? 'Allows new payments again' : 'Stops new payments. You can undo it.'}>{c.frozen ? 'Unfreeze card' : 'Freeze card'}</MenuItem>
+          <MenuItem id="copy">Copy billing address</MenuItem>
+          <MenuItem id="report" className="is-danger" description="Blocks it for good and sends a new one">Report lost or stolen</MenuItem>
+        </Menu>
+      </Popover>
+    </MenuTrigger>
+  );
+  const header = (
+    <Header inline togglesCentred title={c.name} caption={`••${c.last4}`} crumbs={[{ label: 'Cards', href: '#/cards' }, { label: c.name }]}
+      toggles={toggles}
+      actions={unavailable ? undefined : <>{iconButton('Edit card', 'edit', { onPress: () => editCard(id, location.hash) })}{more}</>} />
+  );
+  const meter = <Meter label="Spent this month" value={Math.min(100, (c.spent / c.limit) * 100)} valueLabel={`${fmt(c.spent)} of ${fmt(c.limit)} USDC`} tone="neutral" />;
 
   if (tab === 'transactions') {
     const txs = state.cardTransactions;
@@ -442,6 +492,89 @@ function CardDetail({ id, tab, preset, open }) {
   );
 }
 
+// Figma Cards 1.0.j Card selected: the docked panel. An aside in the second Pane, never a dialog: no ModalOverlay, focus is
+// not trapped and Esc does not close it; its X and ⌘. (Ctrl+. on Windows and Linux) do. Another row swaps what it shows.
+// Focus moves to its title when a card opens. Edit card opens 1.2 Edit card, which comes back here.
+function CardAside({ id, preset }) {
+  const { state } = useStore();
+  const [slot, setSlot] = useState(null);
+  useEffect(() => { setSlot(document.getElementById('lh-aside')); }, []);
+  const c = id && state.cards.find((x) => x.id === id);
+  const { reveal, freeze, copyAddress, setDialog, dialogs } = useCardActions(c || undefined, preset, (x) => `#/cards/${x}`);
+  const head = useRef(null);
+  useEffect(() => {
+    if (!c) return undefined;
+    const r = setTimeout(() => head.current?.focus({ preventScroll: true }), 60);
+    const onKey = (e) => { if ((e.metaKey || e.ctrlKey) && e.key === '.') { e.preventDefault(); navCard('#/cards'); } };
+    document.addEventListener('keydown', onKey);
+    return () => { clearTimeout(r); document.removeEventListener('keydown', onKey); };
+  }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (id && !c) {
+    const replaced = state.cards.find((x) => x.id === `${id}r`);
+    if (replaced) { go(`#/cards/${replaced.id}`); return null; }
+  }
+  if (!slot || !c) return null;
+  const unavailable = c.status === 'Unavailable';
+  const status = c.frozen ? 'Frozen' : c.status;
+  const ctl = controlsOf(c);
+  const period = c.period || 'Monthly';
+  const more = (
+    <MenuTrigger>
+      <ButtonIcon size="m" isSquare={false} aria-label="More"><Icon name="more" size={20} /></ButtonIcon>
+      <Popover placement="bottom end" className="srn-popover--menu">
+        <Menu aria-label="Card actions" onAction={(k) => {
+          if (k === 'page') go(cardPage(c.id));
+          else if (k === 'details') reveal();
+          else if (k === 'copy') copyAddress();
+          else if (k === 'spend') setDialog('spend');
+          else if (k === 'report') setDialog('report');
+        }}>
+          <MenuItem id="page">Open card page</MenuItem>
+          {!unavailable && <MenuItem id="details">Show details</MenuItem>}
+          {!unavailable && <MenuItem id="spend">Spend controls</MenuItem>}
+          <MenuItem id="copy">Copy billing address</MenuItem>
+          {!unavailable && <MenuItem id="report" className="is-danger" description="Blocks it for good and sends a new one">Report lost or stolen</MenuItem>}
+        </Menu>
+      </Popover>
+    </MenuTrigger>
+  );
+  return createPortal(
+    <aside key={c.id} className="lh-aside motion-expand-morph" aria-labelledby="card-aside-title">
+      <div className="srn-dialog-head">
+        <div className="srn-dialog-titles">
+          <h2 id="card-aside-title" ref={head} tabIndex={-1} className="text-subtitle-small srn-dialog-title lh-flush">{c.name}</h2>
+        </div>
+        <ButtonIcon size="s" isSquare={false} aria-label="Close" onPress={() => navCard('#/cards')}><Icon name="close" size={20} /></ButtonIcon>
+      </div>
+      <div className="srn-dialog-body lh-card-aside">
+        <PaymentCard name={c.name} last4={c.last4} design={c.design} format={c.type} frozen={c.frozen} status={status} />
+        {unavailable && <Banner tone="neutral" title="This card is unavailable" action={<Link href="#/help">Contact support</Link>}>It can’t be used right now. Contact support to find out more.</Banner>}
+        {c.replaces && <Banner tone="success" title={`This card replaces ••${c.replaces}`}>{`••${c.replaces} is blocked for good. Update the card where ••${c.replaces} was saved.`}</Banner>}
+        {c.frozen && <Banner tone="info" title={`Frozen ${c.frozenAt || 'today'} by Dawid`}>Card payments are declined and subscriptions on this card will fail. Unfreeze to use it again.</Banner>}
+        <div className="lh-card-aside-actions">
+          {!unavailable && <Button size="l" variant="outlined" tone="secondary" onPress={() => editCard(c.id, location.hash)}>Edit card</Button>}
+          {!unavailable && (c.frozen
+            ? <Button size="l" onPress={freeze}>Unfreeze</Button>
+            : <Button size="l" variant="outlined" tone="secondary" onPress={freeze}>Freeze</Button>)}
+          {more}
+        </div>
+        <Meter label="Spent this month" value={Math.min(100, (c.spent / c.limit) * 100)} valueLabel={`${fmt(c.spent)} USDC`} tone="neutral" />
+        <DescriptionList items={[
+          ['Status', status],
+          period === 'Monthly' ? ['Monthly limit', `${fmt(c.limit)} USDC`] : ['Limit', limitText(c)],
+          ['Type', `${c.type} ••${c.last4}`],
+          ['Account', c.account],
+          ['Per payment', ctl.perPayment ? `${fmt(ctl.perPayment)} USDC` : 'No limit'],
+          ['Created', c.created],
+        ]} />
+        <div><Button size="l" variant="ghost" tone="secondary" onPress={() => go(`#/cards/${c.id}/transactions`)}>All transactions on this card</Button></div>
+      </div>
+      {dialogs}
+    </aside>,
+    slot,
+  );
+}
+
 // 1.6 Spend controls: limits per payment, day and month, and merchant categories. They only lower what the card can
 // spend and apply to new payments; saving asks for the passkey (Face ID on the iPhone). 1.6.a Toast.
 function SpendControls({ card, isOpen, onClose, confirm }) {
@@ -484,6 +617,7 @@ function EditCard({ id }) {
   const c = state.cards.find((x) => x.id === id);
   const [v, setV] = useState(() => c && { name: c.name, account: c.account, period: c.period || 'Monthly', limit: c.limit, frozen: !!c.frozen });
   const [err, setErr] = useState('');
+  const back = editBack && editBack.id === id ? editBack.h : `#/cards/${id}`;
   if (!c) return <Missing what="card" back="#/cards" />;
   const save = (e) => {
     e.preventDefault();
@@ -493,11 +627,11 @@ function EditCard({ id }) {
     if (v.frozen !== !!c.frozen) dispatch({ type: 'toggle-freeze', id });
     dispatch({ type: 'card-update', id, patch });
     toast('Changes saved', 'success', { description: `${patch.name} ••${c.last4}`, quiet: true });
-    go(`#/cards/${id}`);
+    go(back);
   };
   return (
     <>
-      <Header inline title="Edit card" crumbs={[{ label: 'Cards', href: '#/cards' }, { label: c.name, href: `#/cards/${id}` }, { label: 'Edit card' }]} />
+      <Header inline title="Edit card" crumbs={[{ label: 'Cards', href: '#/cards' }, { label: c.name, href: back }, { label: 'Edit card' }]} />
       <Form onSubmit={save} className="lh-section lh-form lh-form--centred">
         <TextField label="Card name" size="l" value={v.name} onChange={(x) => { setV({ ...v, name: x }); setErr(''); }} isInvalid={!!err} errorMessage={err} />
         <Select label="Account" size="l" items={ACCOUNTS} selectedKey={v.account} onSelectionChange={(x) => setV({ ...v, account: x })} />

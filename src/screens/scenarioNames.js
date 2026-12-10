@@ -100,6 +100,8 @@ export const SCENARIO_NAMES = {
   'cards-cancelled': 'Cancelled cards',
   'cards-suspended': 'Filtered: Suspended',
   'cards-approval': 'Online payment to approve',
+  'card-selected': 'Card selected: panel beside the list',
+  'card-selected-frozen': 'Card selected: frozen',
   'card-detail': 'Card details',
   'card-detail-sms': 'Card details by SMS code',
   'card-details-confirm': 'Show details: confirm it’s you',

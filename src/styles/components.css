@@ -751,6 +751,7 @@ a.srn-button { text-decoration: none; }
 .srn-table-col--select, .srn-table-cell--select { width: var(--size-44); padding-inline: var(--gap-12) var(--gap-0); }
 .srn-checkbox--quiet { gap: var(--gap-0); }
 .srn-table-row.is-selected { background: var(--color-fill-selected-default); }
+.srn-table-row.is-current { background: var(--color-fill-selected-default); }
 .srn-pagination { display: flex; align-items: center; justify-content: flex-end; gap: var(--gap-8); color: var(--color-text-secondary); }
 .srn-pagination-page { display: inline-flex; align-items: center; gap: var(--gap-8); }
 .srn-pagination-current { display: inline-grid; place-items: center; min-width: var(--size-40); height: var(--size-32); padding-inline: var(--gap-8); border: var(--stroke-default) solid var(--color-stroke-default); border-radius: var(--radius-control-m); color: var(--color-text-primary); }
