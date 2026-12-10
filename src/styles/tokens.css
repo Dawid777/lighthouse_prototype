@@ -2192,31 +2192,31 @@
 }
 
 .effect-focus-neutral {
-  box-shadow: 0 0 0 4px var(--color-stroke-focus-neutral), 0 0 0 2px var(--color-surface-default);
+  box-shadow: 0 0 0 2px var(--color-surface-default), 0 0 0 4px var(--color-stroke-focus-neutral);
 }
 
 .effect-focus-brand {
-  box-shadow: 0 0 0 4px var(--color-stroke-focus-brand), 0 0 0 2px var(--color-surface-default);
+  box-shadow: 0 0 0 2px var(--color-surface-default), 0 0 0 4px var(--color-stroke-focus-brand);
 }
 
 .effect-focus-danger {
-  box-shadow: 0 0 0 4px var(--color-stroke-focus-danger), 0 0 0 2px var(--color-surface-default);
+  box-shadow: 0 0 0 2px var(--color-surface-default), 0 0 0 4px var(--color-stroke-focus-danger);
 }
 
 .effect-focus-inset-neutral {
-  box-shadow: inset 0 0 0 4px var(--color-surface-default), inset 0 0 0 2px var(--color-stroke-focus-neutral);
+  box-shadow: inset 0 0 0 2px var(--color-stroke-focus-neutral), inset 0 0 0 4px var(--color-surface-default);
 }
 
 .effect-focus-inverse-neutral {
-  box-shadow: 0 0 0 4px var(--prim-colors-mono-white), 0 0 0 2px var(--color-stroke-focus-neutral);
+  box-shadow: 0 0 0 2px var(--color-stroke-focus-neutral), 0 0 0 4px var(--prim-colors-mono-white);
 }
 
 .effect-focus-inverse-brand {
-  box-shadow: 0 0 0 4px var(--prim-colors-mono-white), 0 0 0 2px var(--color-stroke-focus-brand);
+  box-shadow: 0 0 0 2px var(--color-stroke-focus-brand), 0 0 0 4px var(--prim-colors-mono-white);
 }
 
 .effect-focus-inverse-danger {
-  box-shadow: 0 0 0 4px var(--prim-colors-mono-white), 0 0 0 2px var(--color-stroke-focus-danger);
+  box-shadow: 0 0 0 2px var(--color-stroke-focus-danger), 0 0 0 4px var(--prim-colors-mono-white);
 }
 
 .effect-field-default {
@@ -2243,33 +2243,33 @@
 }
 
 .effect-focus-staticwhite {
-  box-shadow: 0 0 0 4px var(--color-shadow-staticwhite), 0 0 0 2px var(--color-stroke-focus-staticwhite);
+  box-shadow: 0 0 0 2px var(--color-stroke-focus-staticwhite), 0 0 0 4px var(--color-shadow-staticwhite);
 }
 
 .effect-focus-staticwhite-blurred {
-  box-shadow: 0 0 0 4px var(--color-shadow-staticwhite), 0 0 0 2px var(--color-stroke-focus-staticwhite);
+  box-shadow: 0 0 0 2px var(--color-stroke-focus-staticwhite), 0 0 0 4px var(--color-shadow-staticwhite);
   -webkit-backdrop-filter: blur(40px);
   backdrop-filter: blur(40px);
 }
 
 .effect-focus-staticblack {
-  box-shadow: 0 0 0 4px var(--color-shadow-staticblack), 0 0 0 2px var(--color-stroke-focus-staticblack);
+  box-shadow: 0 0 0 2px var(--color-stroke-focus-staticblack), 0 0 0 4px var(--color-shadow-staticblack);
 }
 
 .effect-focus-staticblack-blurred {
-  box-shadow: 0 0 0 4px var(--color-shadow-staticblack), 0 0 0 2px var(--color-stroke-focus-staticblack);
+  box-shadow: 0 0 0 2px var(--color-stroke-focus-staticblack), 0 0 0 4px var(--color-shadow-staticblack);
   -webkit-backdrop-filter: blur(40px);
   backdrop-filter: blur(40px);
 }
 
 .effect-focus-brand-blurred {
-  box-shadow: 0 0 0 4px var(--color-stroke-focus-brand), 0 0 0 2px var(--color-surface-default);
+  box-shadow: 0 0 0 2px var(--color-surface-default), 0 0 0 4px var(--color-stroke-focus-brand);
   -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
 }
 
 .effect-focus-neutral-blurred {
-  box-shadow: 0 0 0 4px var(--color-stroke-focus-neutral), 0 0 0 2px var(--color-surface-default);
+  box-shadow: 0 0 0 2px var(--color-surface-default), 0 0 0 4px var(--color-stroke-focus-neutral);
   -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
 }
