@@ -353,14 +353,34 @@ try {
       check('Invoices: an item adds to the total and the invoice sends', totalText.includes('6,400.00') && (await page.getByRole('heading', { name: 'Invoice sent' }).count()) >= 1, totalText);
     });
     await part('Tasks', async () => {
+      // Docked panel (Figma Tasks 1.2.b, the default): the task opens beside the board, no dialog.
       await page.goto(`${ORIGIN}/?theme=light#/tasks`);
       await page.waitForTimeout(600);
-      await page.getByText('Send a proof of address').first().click();
+      await page.getByRole('button', { name: /Send a proof of address/ }).first().click();
       await page.waitForTimeout(800);
-      await page.getByRole('dialog').getByRole('button', { name: 'Upload document' }).click();
+      const aside = page.locator('aside.lh-aside');
+      check('Tasks: the task opens beside the board, not in a dialog', (await aside.count()) === 1 && (await page.getByRole('dialog').count()) === 0);
+      check('Tasks: the open card is selected', (await page.locator('.lh-task-card[aria-current="true"]').count()) === 1);
+      await aside.getByRole('button', { name: 'Send document' }).click();
+      await page.waitForTimeout(300);
+      check('Tasks: Send document without a file says what is missing', (await aside.getByRole('alert').innerText()).includes('Add your document first.'));
+      await aside.locator('input[type="file"]').setInputFiles({ name: 'statement.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4') });
+      await page.waitForTimeout(200);
+      await aside.getByRole('button', { name: 'Send document' }).click();
       await page.waitForTimeout(1100);
       const inReview = await page.getByRole('heading', { name: /^In review/ }).first().innerText();
-      check('Tasks: Upload document moves the task to In review', /5/.test(inReview), inReview.replace(/\s+/g, ' '));
+      check('Tasks: Send document moves the task to In review', /5/.test(inReview), inReview.replace(/\s+/g, ' '));
+      check('Tasks: the panel closes after sending', (await page.locator('aside.lh-aside').count()) === 0);
+      // Centred dialog (Figma 1.2.c): the scenario opens tasks in a Modal with Cancel and the action.
+      await page.goto(`${ORIGIN}/?screen=tasks-dialog&theme=light`);
+      await page.waitForTimeout(600);
+      await page.getByRole('button', { name: /Verify your identity again/ }).first().click();
+      await page.waitForTimeout(800);
+      const dlg = page.getByRole('dialog');
+      check('Tasks: in the dialog scenario the task opens in a dialog with Cancel', (await dlg.count()) === 1 && (await dlg.getByRole('button', { name: 'Cancel' }).count()) === 1 && (await page.locator('aside.lh-aside').count()) === 0);
+      await dlg.getByRole('button', { name: 'Cancel' }).click();
+      await page.waitForTimeout(600);
+      check('Tasks: Cancel closes the dialog', (await page.getByRole('dialog').count()) === 0);
     });
     await part('Settings', async () => {
       await page.goto(`${ORIGIN}/?theme=light#/settings/preferences`);

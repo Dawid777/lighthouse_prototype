@@ -148,6 +148,9 @@ export const SCREENS = {
   reminders: { route: 'invoices', step: 'reminders' },
   tasks: { route: 'tasks' },
   'task-request': { route: 'tasks', step: 'k1' },
+  // The same tasks opening in a centred dialog (Figma 1.2.c) instead of the docked panel (1.2.b); the choice lasts the visit.
+  'tasks-dialog': { route: 'tasks', preset: { panel: 'dialog' } },
+  'task-request-dialog': { route: 'tasks', step: 'k1', preset: { panel: 'dialog' } },
   'task-verify': { route: 'tasks', step: 'k2' },
   'task-activate': { route: 'tasks', step: 'k3' },
   'task-dispute': { route: 'tasks', step: 'k4' },
@@ -229,6 +232,8 @@ export function App({ initial, initialTheme, lab = false }) {
   const [theme, setTheme] = useState(initialTheme || storage.get('lh.theme') || 'system');
   const [scrolled, setScrolled] = useState(false);
   const isCompact = useMediaQuery('(max-width: 1023px)');
+  // From 768 a task opens over or beside the board, so the board stays mounted (no page fade) while tasks open and close.
+  const isNarrow = useMediaQuery('(max-width: 767px)');
   const mainRef = useRef(null);
 
   // The last overlay of each kind stays mounted while it closes, so Exit/Dialog, Exit/Sheet and Exit/Scrim can play;
@@ -239,12 +244,17 @@ export function App({ initial, initialTheme, lab = false }) {
   const isOpen = (kind) => overlay?.kind === kind;
 
   useEffect(() => {
+    let prev = routeFromHash();
     const onHash = () => {
       const r = routeFromHash();
+      // Opening and closing a task keeps the board where it was: no jump to the top, focus goes to the task (Tasks).
+      const inTasks = r === 'tasks' && prev === 'tasks' && window.matchMedia('(min-width: 768px)').matches;
+      prev = r;
       setRoute(r);
       setStep(stepFromHash());
       setRest(restFromHash());
       setOverlay((o) => (o?.kind === 'drawer' || FOCUS_ROUTES[r] ? null : o));
+      if (inTasks) return;
       requestAnimationFrame(() => (mainRef.current || document.getElementById('main'))?.focus({ preventScroll: true }));
       window.scrollTo(0, 0);
     };
@@ -361,7 +371,7 @@ export function App({ initial, initialTheme, lab = false }) {
         )}
         <main id="main" ref={mainRef} tabIndex={-1} className="lh-main">
           <div className="lh-pane">
-            <div key={`${route}/${rest.join('/')}`} className="lh-page motion-navigate-fade">
+            <div key={route === 'tasks' && !isNarrow ? route : `${route}/${rest.join('/')}`} className="lh-page motion-navigate-fade">
               {route === 'home' ? (lab ? <HomeLab open={open} /> : <Home open={open} preset={preset && preset.route === 'home' ? preset.preset : undefined} />)
                 : route === 'cards' ? <Cards parts={rest} preset={preset && preset.route === 'cards' ? preset.preset : undefined} open={open} />
                 : route === 'transactions' ? <Transactions parts={rest} open={open} preset={preset && preset.route === 'transactions' ? preset.preset : undefined} />
@@ -375,6 +385,8 @@ export function App({ initial, initialTheme, lab = false }) {
                 : <Placeholder title={ROUTES[route] || 'Not found'} />}
             </div>
           </div>
+          {/* The second Pane of the shell: an aside a page puts beside itself (Tasks, docked panel, Figma 1.2.b). */}
+          <div id="lh-aside" className="lh-aside-slot" />
         </main>
       </div>
 

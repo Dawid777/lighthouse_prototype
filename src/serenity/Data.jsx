@@ -203,14 +203,19 @@ export function RadioGroup({ label, description, options, errorMessage, ...props
   );
 }
 
-// Serenity DropZone with a FileTrigger: drop a file or press the button to choose one.
+// Serenity DropZone with a FileTrigger: drop a file or press the button to choose one. Library recipe (Dec 10, 2026):
+// Surface/Default, Stroke/Control dashed, Corner radius/Control/XL, padding Gap/24, gap Gap/16, centred; the upload icon at
+// Icon/Size/L in Icon/Secondary, the label in Label/Strong/Medium over the description in Body/Medium, Text/Secondary;
+// isDropTarget: Fill/Selected/Default with a solid Stroke/Selected/Default.
 export function DropZone({ label, description, button = 'Choose a file', onFile, file }) {
   return (
     <AriaDropZone onDrop={async (e) => { const f = e.items.find((i) => i.kind === 'file'); if (f) onFile(f.name); }}
       className={({ isDropTarget, isFocusVisible }) => cx('srn-dropzone', isDropTarget && 'is-target', isFocusVisible && 'effect-focus-neutral')}>
-      <span className="srn-dropzone-icon" aria-hidden="true"><Icon name="file" size={20} /></span>
-      <Text slot="label" className="text-body-strong-medium">{file || label}</Text>
-      <span className="text-body-small lh-secondary">{file ? 'Added' : description}</span>
+      <span className="srn-dropzone-icon" aria-hidden="true"><Icon name={file ? 'file' : 'upload'} size={24} /></span>
+      <span className="srn-dropzone-content">
+        <Text slot="label" className="text-label-strong-medium">{file || label}</Text>
+        <span className="text-body-medium lh-secondary">{file ? 'Added' : description}</span>
+      </span>
       <FileTrigger onSelect={(files) => { const f = files && files[0]; if (f) onFile(f.name); }}>
         <Button size="s" variant="outlined" tone="secondary">{file ? 'Replace' : button}</Button>
       </FileTrigger>

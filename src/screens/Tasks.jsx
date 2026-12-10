@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { Form, MenuTrigger, Button as AriaButton, CheckboxGroup, Label } from 'react-aria-components';
 import { Checkbox } from '../serenity/Fields.jsx';
 import { Disclosure } from '../serenity/Layout.jsx';
@@ -8,7 +9,7 @@ import { TextField, Select } from '../serenity/Fields.jsx';
 import { Dialog, Modal, Sheet, toast, Popover, Menu, MenuItem } from '../serenity/Overlays.jsx';
 import { Icon } from '../icons.jsx';
 import { Stat, DescriptionList, EmptyState, Avatar, Badge } from '../serenity/Content.jsx';
-import { Header, Tone, SegmentedControl, Switch, H2, Item } from '../serenity/Data.jsx';
+import { Header, Tone, SegmentedControl, Switch, H2, Item, DropZone } from '../serenity/Data.jsx';
 import { useStore } from '../data.js';
 import { fmt } from '../format.js';
 import { useWide, useMedia } from '../hooks.js';
@@ -22,13 +23,25 @@ const go = (h) => { location.hash = h; };
 // In review, Done; no view switcher since Dec 10, 2026), three columns from 1024 and the groups one under another below it,
 // 1.0.d all caught up, and 1.1 the task in
 // a Sheet from the end edge from 768; on a phone and on iOS the task opens as its own page. Routes: #/tasks, #/tasks/<id>.
+// Two ways a task opens (Figma Tasks 1.2.b Docked panel and 1.2.c Centred dialog, Dec 10, 2026; the designer kept both to
+// compare): docked (the default) puts the task in a second Pane beside the board from 1024, with no ModalOverlay (Sheet §
+// Docked panel), and in a Sheet from the end edge from 768 to 1023; dialog opens it in a Modal width=m from 768. Below 768
+// and on iOS the task is its own page either way. The scenario picks the way (Tasks: dialog), so it lasts for the visit.
+let panelMode = 'docked';
+
 export function Tasks({ parts = [], preset }) {
+  if (preset && preset.panel) panelMode = preset.panel;
   const sheet = useMedia('(min-width: 768px)') && !IOS;
-  if (parts[0] && !sheet) return <TaskDetail id={parts[0]} />;
+  const wide = useWide();
+  const id = parts[0];
+  if (id && !sheet) return <TaskDetail id={id} />;
+  const docked = panelMode === 'docked' && wide;
   return (
     <>
-      <TaskList preset={preset} />
-      {sheet && <TaskSheet key={parts[0] || 'none'} id={parts[0]} />}
+      <TaskList preset={preset} selected={docked ? id : undefined} />
+      {sheet && (docked ? <TaskAside id={id} />
+        : panelMode === 'dialog' ? <TaskModal key={id || 'none'} id={id} />
+        : <TaskSheet key={id || 'none'} id={id} />)}
     </>
   );
 }
@@ -48,7 +61,7 @@ const STATUSES = ['To do', 'In review', 'Done'];
 const NONE = { kinds: [], statuses: [] };
 const list = (a) => (a.length > 2 ? `${a.slice(0, 2).join(', ')} +${a.length - 2}` : a.join(', '));
 
-function TaskList({ preset = {} }) {
+function TaskList({ preset = {}, selected }) {
   const { state } = useStore();
   const wide = useWide();
   const [filters, setFilters] = useState(preset.filters || NONE);
@@ -78,7 +91,7 @@ function TaskList({ preset = {} }) {
           : applied && !shown
             ? <EmptyState size="m" headingLevel={2} icon="filter" title="No tasks match these filters" description="Remove a filter or clear them all." action={<Button size="s" variant="outlined" tone="secondary" onPress={() => setFilters(NONE)}>Clear filters</Button>} />
             : (
-              <div className={cx('lh-task-board', wide && 'lh-task-board--columns')} style={wide ? { '--lh-task-cols': groups.length } : undefined}>
+              <div className={cx('lh-task-board', wide && 'lh-task-board--columns', selected && 'lh-task-board--docked')} style={wide ? { '--lh-task-cols': groups.length } : undefined}>
                 {!wide && !open.length && !applied && <EmptyState size="m" {...CAUGHT_UP} />}
                 {groups.map(([label, tone]) => {
                   const items = itemsOf(label);
@@ -92,7 +105,7 @@ function TaskList({ preset = {} }) {
                       {!items.length && applied && <p className="text-body-small lh-secondary lh-task-none">No tasks here match.</p>}
                       {items.length > 0 && (
                         <div className="lh-task-cards">
-                          {items.map((t) => <TaskCard key={t.id} t={t} done={isDone} onPress={isDone ? undefined : () => go(`#/tasks/${t.id}`)} />)}
+                          {items.map((t) => <TaskCard key={t.id} t={t} done={isDone} isSelected={selected === t.id} onPress={isDone ? undefined : () => openTask(t.id, !!selected || panelMode === 'docked')} />)}
                         </div>
                       )}
                     </section>
@@ -141,7 +154,7 @@ function FiltersDialog({ isOpen, onClose, value, onApply }) {
 // task as an Entity on a round plate beside the title and its type (two lines, cut with an ellipsis), then one footer line
 // with the date on the left (Text/Warning when it is due soon) and the amount on the right when the task has one. Every
 // card has the same two rows, so cards in a column line up; Done cards look the same and do not open.
-function TaskCard({ t, done, onPress }) {
+function TaskCard({ t, done, onPress, isSelected }) {
   const meta = done ? t.date : t.meta;
   const body = (
     <>
@@ -159,13 +172,13 @@ function TaskCard({ t, done, onPress }) {
     </>
   );
   if (!onPress) return <div className="lh-task-card is-done">{body}</div>;
-  return <AriaButton onPress={onPress} className={({ isFocusVisible }) => cx('lh-task-card', 'motion-feedback-press', isFocusVisible && 'effect-focus-neutral')}>{body}</AriaButton>;
+  return <AriaButton onPress={onPress} aria-current={isSelected || undefined} className={({ isFocusVisible }) => cx('lh-task-card', 'motion-feedback-press', isSelected && 'is-selected', isFocusVisible && 'effect-focus-neutral')}>{body}</AriaButton>;
 }
 
 // What each task shows (Figma Tasks 1.1.a–1.1.e): the panel title, the badge, the Stat (or none), the details and the one
 // main action (SheetContent footer: one primary button). A task in review has no action: we tell the owner when we reply.
 const DETAILS = {
-  k1: { title: 'Send a proof of address', badge: ['Due Sep 12, 2026', 'amber'], rows: [['What we need', 'A bank statement or utility bill'], ['Dated', 'In the last 3 months'], ['Name on it', 'Dawid Nowak'], ['Address', 'The one on your account']], action: 'Upload document' },
+  k1: { title: 'Send a proof of address', badge: ['Due Sep 12, 2026', 'amber'], desc: 'We need it to confirm your business address.', rows: [['What we need', 'A bank statement or a utility\u00A0bill'], ['Dated', 'In the last 3 months'], ['Name on it', 'Dawid Nowak'], ['Address', 'The one on file']], action: 'Send document' },
   k2: { title: 'Verify your identity again', badge: ['Due Sep 30, 2026', 'azure'], rows: [['Why', 'We check every account once a year'], ['Takes', 'About 3 minutes'], ['You need', 'Your ID and your phone']], action: 'Verify again' },
   k3: { title: 'Activate Spare card', badge: ['Delivered Sep 4, 2026', 'neutral'], rows: [['Card', 'Physical ••3745'], ['Delivered to', 'Your address on file'], ['Until then', 'Use Main card or a virtual card']], action: 'Activate card' },
   k4: { title: 'Grab', badge: ['Payment dispute', 'azure'], stat: ['18.20', 'Amount, USDC', 'Card payment · Aug 23, 2026'], rows: [['Card', 'Main card ••5555'], ['Questions', '3, about 2 minutes'], ['Opened', 'Sep 3, 2026']], action: 'Answer questions' },
@@ -185,7 +198,15 @@ const detailsOf = (t) => DETAILS[t.id] || { title: t.title, badge: [t.status, t.
 function useTaskAction(t) {
   const { dispatch } = useStore();
   const [pending, setPending] = useState(false);
+  // A document task takes its file in the DropZone first; Send document stays on and, pressed early, the DropZone says what
+  // is missing (SR-130).
+  const [file, setFileName] = useState(null);
+  const [missing, setMissing] = useState(false);
+  const setFile = (f) => { setFileName(f); setMissing(false); };
+  const tid = t && t.id;
+  useEffect(() => { setFileName(null); setMissing(false); setPending(false); }, [tid]);
   const run = () => {
+    if (t.action === 'upload' && !file) { setMissing(true); return; }
     setPending(true);
     setTimeout(() => {
       if (t.action === 'activate') { dispatch({ type: 'task-resolve', id: t.id, result: 'Physical card ••3745', status: 'Done', tone: 'green' }); toast('Spare card is active', 'success', { description: 'Physical card ••3745' }); }
@@ -197,7 +218,39 @@ function useTaskAction(t) {
       go('#/tasks');
     }, 600);
   };
-  return { pending, run };
+  return { pending, run, file, setFile, missing };
+}
+
+// What every way of opening a task shows (Figma 1.2.b and 1.2.c): the badge, a line on why we ask, the details and, for a
+// document, the DropZone (Serenity DropZone with a FileTrigger).
+function TaskBody({ t, a, size, heading, badge = true }) {
+  const d = detailsOf(t);
+  return (
+    <>
+      {badge && <div><Tone tone={d.badge[1]}>{d.badge[0]}</Tone></div>}
+      {d.desc && <p className="text-body-medium lh-secondary lh-flush">{d.desc}</p>}
+      <TaskFacts t={t} size={size} heading={heading} />
+      {t.action === 'upload' && (
+        <div className="lh-stack lh-stack--tight">
+          <DropZone label="Drag your document here" description="PDF, JPG or PNG, up to 10 MB" button="Choose file" file={a.file} onFile={a.setFile} />
+          {a.missing && <span role="alert" className="text-body-small srn-field-error">Add your document first.</span>}
+        </div>
+      )}
+    </>
+  );
+}
+
+const closeTask = () => go('#/tasks');
+
+// Docked: the board stays in view and the task fills the next card in the shell; the two Panes morph into place
+// (Expand/Morph through the View Transitions API; the size switches at once under reduced motion).
+const openTask = (id, morph) => navTask(`#/tasks/${id}`, morph);
+function navTask(h, morph) {
+  if (location.hash === h) return;
+  if (morph && 'startViewTransition' in document) {
+    const vt = document.startViewTransition(() => new Promise((r) => { go(h); requestAnimationFrame(() => requestAnimationFrame(r)); }));
+    vt.ready.catch(() => {});
+  } else go(h);
 }
 
 function TaskFacts({ t, size = 'm', heading }) {
@@ -221,13 +274,66 @@ function TaskSheet({ id }) {
   return (
     <Sheet position="end" isOpen={!!t} onOpenChange={(o) => !o && close()}>
       {t && (
-        <Dialog isDismissible title={d.title}
+        <Dialog isDismissible title={d.title} className="lh-task-dialog"
           footer={d.action && t.action ? <ButtonGroup><Button size="m" onPress={a.run} isPending={a.pending} pendingLabel="Working">{d.action}</Button></ButtonGroup> : undefined}>
-          <div><Tone tone={d.badge[1]}>{d.badge[0]}</Tone></div>
-          <TaskFacts t={t} />
+          <TaskBody t={t} a={a} />
         </Dialog>
       )}
     </Sheet>
+  );
+}
+
+// Figma 1.2.c Centred dialog: a Modal width=m over the ModalOverlay. A task with an action collects it there, so the footer
+// holds Cancel before the action and there is no X (SR-059); a task in review only informs, so it keeps the X.
+function TaskModal({ id }) {
+  const { state } = useStore();
+  const t = id && state.tasks.find((x) => x.id === id);
+  const a = useTaskAction(t || {});
+  const d = t ? detailsOf(t) : {};
+  const acts = t && d.action && t.action;
+  return (
+    <Modal width="m" isOpen={!!t} onOpenChange={(o) => !o && closeTask()}>
+      {t && (
+        <Dialog isDismissible={!acts} title={d.title}
+          footer={acts ? <ButtonGroup><Button slot="close" variant="outlined" tone="secondary" size="m">Cancel</Button><Button size="m" onPress={a.run} isPending={a.pending} pendingLabel="Working">{d.action}</Button></ButtonGroup> : undefined}>
+          <TaskBody t={t} a={a} />
+        </Dialog>
+      )}
+    </Modal>
+  );
+}
+
+// Figma 1.2.b Docked panel: an aside in the second Pane of the shell (Sheet § Docked panel), never a dialog: no ModalOverlay,
+// focus is not trapped and Esc does not close it; its X and ⌘. (Ctrl+. on Windows and Linux) do. Another card swaps what
+// it shows. Focus moves to its title when a task opens.
+function TaskAside({ id }) {
+  const { state } = useStore();
+  const [slot, setSlot] = useState(null);
+  useEffect(() => { setSlot(document.getElementById('lh-aside')); }, []);
+  const t = id && state.tasks.find((x) => x.id === id);
+  const a = useTaskAction(t || {});
+  const head = useRef(null);
+  useEffect(() => {
+    if (!t) return undefined;
+    const r = setTimeout(() => head.current?.focus({ preventScroll: true }), 60);
+    const onKey = (e) => { if ((e.metaKey || e.ctrlKey) && e.key === '.') { e.preventDefault(); closeTask(); } };
+    document.addEventListener('keydown', onKey);
+    return () => { clearTimeout(r); document.removeEventListener('keydown', onKey); };
+  }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!slot || !t) return null;
+  const d = detailsOf(t);
+  return createPortal(
+    <aside key={t.id} className="lh-aside motion-expand-morph" aria-labelledby="task-aside-title">
+      <div className="srn-dialog-head">
+        <div className="srn-dialog-titles">
+          <h2 id="task-aside-title" ref={head} tabIndex={-1} className="text-subtitle-small srn-dialog-title lh-flush">{d.title}</h2>
+        </div>
+        <ButtonIcon size="s" isSquare={false} aria-label="Close" onPress={() => navTask('#/tasks', true)}><Icon name="close" size={20} /></ButtonIcon>
+      </div>
+      <div className="srn-dialog-body"><TaskBody key={t.id} t={t} a={a} /></div>
+      {d.action && t.action && <div className="srn-dialog-foot"><ButtonGroup><Button size="m" onPress={a.run} isPending={a.pending} pendingLabel="Working">{d.action}</Button></ButtonGroup></div>}
+    </aside>,
+    slot,
   );
 }
 
@@ -243,7 +349,7 @@ function TaskDetail({ id }) {
       <Header inline title={d.title} crumbs={[{ label: 'Tasks', href: '#/tasks' }, { label: d.title }]} badges={<Tone tone={d.badge[1]}>{d.badge[0]}</Tone>} />
       <div className="lh-section lh-stack lh-inv-detail">
         <div className="lh-detail-main lh-stack">
-          <TaskFacts t={t} size="l" heading />
+          <TaskBody t={t} a={a} size="l" heading badge={false} />
           {d.action && t.action && <div className="lh-stack lh-stack--tight lh-draft-actions"><Button size="l" onPress={a.run} isPending={a.pending} pendingLabel="Working">{d.action}</Button></div>}
         </div>
       </div>

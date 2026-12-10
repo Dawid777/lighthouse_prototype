@@ -531,7 +531,7 @@ const LISTS = [
   // ——— Tasks, Settings, Help, More, map
   { path: 'tasks/*', title: 'Task', actions: [
     BACK,
-    ['Upload document, Verify again, Activate card or Answer questions', 'Does the task. What you send moves to In review with the date we reply by; an activated card moves to Done.'],
+    ['Send document, Verify again, Activate card or Answer questions', 'Does the task. What you send moves to In review with the date we reply by; an activated card moves to Done.'],
     TABS,
   ] },
   { path: 'tasks', title: 'Tasks', actions: [
