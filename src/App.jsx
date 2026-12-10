@@ -93,7 +93,7 @@ export const SCREENS = {
   'cards-error': { route: 'cards', preset: { list: 'error' } },
   'cards-suspended': { route: 'cards', preset: { status: 'Suspended' } },
   'cards-cancelled': { route: 'cards', seed: [{ type: 'card-cancel', id: 'c4' }], preset: { toast: ['Card cancelled', 'neutral', { icon: 'notifications', description: 'AWS billing ••0330', quiet: true }] } },
-  'card-detail': { route: 'cards', step: 'c4' },
+  'card-detail': { route: 'cards', step: 'c3' },
   'card-frozen': { route: 'cards', step: 'c4', seed: [{ type: 'toggle-freeze', id: 'c4' }] },
   'card-report': { route: 'cards', step: 'c4', preset: { cancel: true } },
   'card-freeze': { route: 'cards', step: 'c4', preset: { dialog: 'freeze' } },

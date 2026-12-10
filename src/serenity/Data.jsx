@@ -318,14 +318,19 @@ export function SwatchPicker({ label, designs, value, onChange }) {
 // PaymentCard (Figma component in the Lighthouse file): design graphite · sand · aurora · photo · forest, isFrozen. Frozen
 // turns Graphite and Sand silver; every frozen card carries the Frozen Badge. The company, the type Badge, the number,
 // the expiry and the Visa mark; 400 × 252 at most, Corner radius 16.
-export function PaymentCard({ name, last4, design = 'graphite', company = 'Firefly LLC', format = 'Virtual', expiry = '10/27', frozen, shown }) {
+// status (optional, Cards 1.1 from Dec 10, 2026): the card's status Badge in the top corner of the card instead of the
+// page header (Figma PaymentCard, property status; Frozen keeps its own azure Badge there).
+const CARD_STATUS_TONE = { Active: 'green', Suspended: 'red', Unavailable: 'neutral' };
+export function PaymentCard({ name, last4, design = 'graphite', company = 'Firefly LLC', format = 'Virtual', expiry = '10/27', frozen, shown, status }) {
   const silver = frozen && (design === 'graphite' || design === 'sand');
   const light = silver || design === 'sand';
+  const state = frozen ? null : status;
   return (
-    <div className={cx('lh-payment-card', light && 'is-light', silver && 'is-silver')} style={{ background: DESIGN_BG[silver ? 'frozen' : design] }} role="img" aria-label={`${name}, ${format.toLowerCase()} card ending ${last4}${frozen ? ', frozen' : ''}`}>
+    <div className={cx('lh-payment-card', light && 'is-light', silver && 'is-silver')} style={{ background: DESIGN_BG[silver ? 'frozen' : design] }} role="img" aria-label={`${name}, ${format.toLowerCase()} card ending ${last4}${frozen ? ', frozen' : state ? `, ${state.toLowerCase()}` : ''}`}>
       <div className="lh-payment-card-top">
         <span className="lh-payment-card-owner"><span className="text-body-strong-medium">{company}</span><span className="lh-payment-card-type text-caption-strong-small">{format}</span></span>
         {frozen && <Badge tone="azure" size="s">Frozen</Badge>}
+        {state && <Badge tone={CARD_STATUS_TONE[state] || 'neutral'} size="s">{state}</Badge>}
       </div>
       <span className="lh-payment-card-number num">{shown ? `4242  4242  4242  ${last4}` : `••••  ••••  ••••  ${last4}`}</span>
       <div className="lh-payment-card-bottom"><span className="text-caption-small lh-payment-card-expiry">Valid thru {expiry}</span><VisaMark /></div>
