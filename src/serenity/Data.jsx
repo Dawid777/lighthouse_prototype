@@ -153,7 +153,7 @@ export function Breadcrumbs({ items }) {
 // Serenity PageHeader with its parts: Breadcrumbs, the title (Subtitle/Medium) with a caption and Badges, a SegmentedControl
 // and the page actions at the trailing edge. inline (the Cards frames): Badges sit above the title, the SegmentedControl
 // follows the title on the same row from 1024 up and drops to its own row below (centred with togglesCentred).
-// navCentred: the PageHeader Navigation slot of breakpoint=desktop, the view switch centred in the title row (from 1280).
+// navCentred (name kept): the PageHeader Navigation slot of breakpoint=desktop, the view switch right after the title, at the start of the title row.
 export function Header({ title, caption, crumbs, badges, toggles, actions, description, inline, togglesCentred, navCentred, titleHiddenOnPhone }) {
   if (inline) {
     return (

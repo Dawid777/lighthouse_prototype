@@ -722,12 +722,10 @@ a.srn-button { text-decoration: none; }
 .srn-page-header--inline .srn-page-caption { margin-inline-start: var(--gap-4); color: var(--color-text-primary); }
 .srn-page-toggles { display: flex; }
 .srn-page-bar .srn-page-actions { margin-inline-start: auto; flex-wrap: nowrap; gap: var(--gap-4); }
-/* PageHeader breakpoint=desktop: the Navigation slot (the view switch) sits centred in the title row, right of the title.
-   From 1280: at 1024 the expanded Sidebar leaves too little room for the title, the views and the page actions. */
-@media (min-width: 1280px) {
-  .srn-page-header--inline.is-nav-centred .srn-page-bar { display: grid; grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr); }
-  .srn-page-header--inline.is-nav-centred .srn-page-toggles { grid-column: 2; }
-  .srn-page-header--inline.is-nav-centred .srn-page-actions { grid-column: 3; justify-self: end; }
+/* PageHeader breakpoint=desktop: the Navigation slot (the view switch) sits right after the title, at the start of the
+   title row (user, Dec 10, 2026: on desktop the view switch goes left, not centred); the page actions stay at the end. */
+@media (min-width: 1024px) {
+  .srn-page-header--inline.is-nav-centred .srn-page-bar { column-gap: var(--gap-24); }
 }
 .srn-page-toggles > .srn-table-bar, .lh-views-row > .srn-table-bar { padding-block: var(--gap-0); }
 @media (max-width: 1023px) {
