@@ -8,58 +8,64 @@ import { Stat, DescriptionList, EmptyState, Avatar, Badge } from '../serenity/Co
 import { Header, Tone, SegmentedControl, Switch, H2, Item } from '../serenity/Data.jsx';
 import { useStore } from '../data.js';
 import { fmt } from '../format.js';
-import { useWide, useMedia, usePreset } from '../hooks.js';
+import { useWide, useMedia } from '../hooks.js';
 import { IOS } from '../platform.js';
 
 const go = (h) => { location.hash = h; };
 
 // Tasks (Figma 63:5057, rebuilt Dec 8, 2026 for one person, decision 1B): Stage 1 has one account owner (specification for the
 // designer, section 2), so a task is something Lighthouse asks the owner to do (5.1 documents and yearly checks, 5.4 card
-// activation and dispute questions), never an approval between people. 1.0 Incomplete · Completed as TaskCards grouped by status
-// (To do, In review; Done), a board from 1024 and the groups one under another below it, 1.0.d all caught up, and 1.1 the task in
+// activation and dispute questions), never an approval between people. 1.0 one board of TaskCards grouped by status (To do,
+// In review, Done; no view switcher since Dec 10, 2026), three columns from 1024 and the groups one under another below it,
+// 1.0.d all caught up, and 1.1 the task in
 // a Sheet from the end edge from 768; on a phone and on iOS the task opens as its own page. Routes: #/tasks, #/tasks/<id>.
-export function Tasks({ parts = [], preset }) {
+export function Tasks({ parts = [] }) {
   const sheet = useMedia('(min-width: 768px)') && !IOS;
   if (parts[0] && !sheet) return <TaskDetail id={parts[0]} />;
   return (
     <>
-      <TaskList preset={preset} />
+      <TaskList />
       {sheet && <TaskSheet key={parts[0] || 'none'} id={parts[0]} />}
     </>
   );
 }
 
-const GROUPS = {
-  open: [['To do', 'azure'], ['In review', 'neutral']],
-  done: [['Done', 'green']],
-};
+// One board, three columns, no view switcher (decision 1A, Dec 10, 2026; Figma Tasks 1.0.a, 1.0.b, 1.0.d, 1.0.e): To do and
+// In review hold the open tasks, Done what is finished. With nothing open, To do shows the all-caught-up EmptyState (s on the
+// board, m above the Done group below 1024); with no task at all, one EmptyState for the page.
+const GROUPS = [['To do', 'azure'], ['In review', 'neutral'], ['Done', 'green']];
+const CAUGHT_UP = { icon: 'check-circle', title: 'You’re all caught up', description: 'When we need something from you, like a document or a check, it shows up here.' };
 
-function TaskList({ preset }) {
+function TaskList() {
   const { state } = useStore();
-  const p = usePreset('tasks', preset);
-  const [view, setView] = useState(p.view || 'open');
   const wide = useWide();
-  const open = view === 'open';
-  const list = open ? state.tasks : state.completedTasks;
-  const caption = open ? (state.tasks.length ? `${state.tasks.length} open` : 'No open tasks') : `${state.completedTasks.length} completed this month`;
+  const open = state.tasks;
+  const done = state.completedTasks;
+  const caption = open.length ? `${open.length} open` : 'No open tasks';
+  const itemsOf = (label) => (label === 'Done' ? done : open.filter((t) => t.status === label));
   return (
     <>
-      <Header inline navCentred title="Tasks" description={caption} toggles={<SegmentedControl label="View" items={[{ id: 'open', label: 'Incomplete' }, { id: 'done', label: 'Completed' }]} value={view} onChange={setView} />} />
+      <Header inline title="Tasks" description={caption} />
       <div className="lh-section">
-        {!list.length
-          ? <EmptyState icon="check-circle" title="You’re all caught up" description="When we need something from you, like a document or a check, it shows up here." />
+        {!open.length && !done.length
+          ? <EmptyState {...CAUGHT_UP} />
           : (
             <div className={cx('lh-task-board', wide && 'lh-task-board--columns')}>
-              {GROUPS[view].map(([label, tone]) => {
-                const items = list.filter((t) => (open ? t.status : 'Done') === label);
+              {!wide && !open.length && <EmptyState size="m" {...CAUGHT_UP} />}
+              {GROUPS.map(([label, tone]) => {
+                const items = itemsOf(label);
+                const isDone = label === 'Done';
                 if (!items.length && !wide) return null;
                 const hid = `tg-${label.replace(/\s/g, '')}`;
                 return (
                   <section key={label} className="lh-task-col" aria-labelledby={hid}>
                     <h2 id={hid} className="lh-task-col-head"><Badge tone={tone}>{label}</Badge><span className="text-body-medium lh-secondary num">{items.length}</span></h2>
-                    <div className="lh-task-cards">
-                      {items.map((t) => <TaskCard key={t.id} t={t} done={!open} onPress={open ? () => go(`#/tasks/${t.id}`) : undefined} />)}
-                    </div>
+                    {label === 'To do' && !open.length && <EmptyState size="s" {...CAUGHT_UP} />}
+                    {items.length > 0 && (
+                      <div className="lh-task-cards">
+                        {items.map((t) => <TaskCard key={t.id} t={t} done={isDone} onPress={isDone ? undefined : () => go(`#/tasks/${t.id}`)} />)}
+                      </div>
+                    )}
                   </section>
                 );
               })}
@@ -156,7 +162,7 @@ function TaskDetail({ id }) {
   const { state } = useStore();
   const t = state.tasks.find((x) => x.id === id);
   const a = useTaskAction(t);
-  if (!t) return <div className="lh-section"><EmptyState size="m" headingLevel={1} icon="check-circle" title="This task is done" description="You’ll find it under Completed." action={<Button size="s" variant="outlined" tone="secondary" href="#/tasks">Back to Tasks</Button>} /></div>;
+  if (!t) return <div className="lh-section"><EmptyState size="m" headingLevel={1} icon="check-circle" title="This task is done" description="You’ll find it under Done." action={<Button size="s" variant="outlined" tone="secondary" href="#/tasks">Back to Tasks</Button>} /></div>;
   const d = detailsOf(t);
   return (
     <>

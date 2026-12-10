@@ -145,7 +145,6 @@ export const SCREENS = {
   'task-activate': { route: 'tasks', step: 'k3' },
   'task-dispute': { route: 'tasks', step: 'k4' },
   'task-review': { route: 'tasks', step: 'k5' },
-  'tasks-completed': { route: 'tasks', preset: { view: 'done' } },
   'tasks-done': { route: 'tasks', seed: [{ type: 'tasks-clear' }] },
   settings: { route: 'settings' },
   'settings-preferences': { route: 'settings', step: 'preferences' },
