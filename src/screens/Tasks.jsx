@@ -106,7 +106,7 @@ const DETAILS = {
   k5: { title: 'Deli 77', badge: ['In review', 'neutral'], stat: ['63.53', 'Amount, USDC', 'Card payment · Aug 27, 2026'], rows: [['Card', 'Main card ••5555'], ['Sent', 'Sep 2, 2026'], ['We reply by', 'Sep 26, 2026']] },
   k6: { title: 'Your sending wallet', badge: ['In review', 'neutral'], rows: [['Wallet', '0x71C2…9A4F'], ['Network', 'Base'], ['We reply by', 'Sep 8, 2026']] },
   // More examples (Dec 10, 2026; Figma Tasks 1.0): a deposit we need details for, the yearly tax residency check, a second
-  // dispute and a phone number change in review. Their panels are not drawn in Figma yet (decision in the report).
+  // dispute and a phone number change in review. Panels: Figma Tasks 1.1.f Deposit details and 1.1.g Tax residency.
   k7: { title: 'Add details to a deposit', badge: ['Due Sep 15, 2026', 'azure'], stat: ['25,000.00', 'Amount, USDC', 'Bank transfer · Sep 3, 2026'], rows: [['From', 'Northwind Ltd'], ['To', 'Operating'], ['What we need', 'What the payment was for'], ['Takes', 'About 2 minutes']], action: 'Add details' },
   k8: { title: 'Confirm your tax residency', badge: ['Due Oct 1, 2026', 'azure'], rows: [['Why', 'We check every account once a year'], ['Country on file', 'Singapore'], ['Takes', 'About 1 minute']], action: 'Confirm' },
   k9: { title: 'Uber', badge: ['In review', 'neutral'], stat: ['24.60', 'Amount, USDC', 'Card payment · Aug 25, 2026'], rows: [['Card', 'Main card ••5555'], ['Sent', 'Sep 4, 2026'], ['We reply by', 'Sep 24, 2026']] },
