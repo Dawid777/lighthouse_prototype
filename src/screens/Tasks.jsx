@@ -91,7 +91,7 @@ function TaskList({ preset = {}, selected }) {
           : applied && !shown
             ? <EmptyState size="m" headingLevel={2} icon="filter" title="No tasks match these filters" description="Remove a filter or clear them all." action={<Button size="s" variant="outlined" tone="secondary" onPress={() => setFilters(NONE)}>Clear filters</Button>} />
             : (
-              <div className={cx('lh-task-board', wide && 'lh-task-board--columns', selected && 'lh-task-board--docked')} style={wide ? { '--lh-task-cols': groups.length } : undefined}>
+              <div data-open-task={selected || ''} className={cx('lh-task-board', wide && 'lh-task-board--columns', selected && 'lh-task-board--docked')} style={wide ? { '--lh-task-cols': groups.length } : undefined}>
                 {!wide && !open.length && !applied && <EmptyState size="m" {...CAUGHT_UP} />}
                 {groups.map(([label, tone]) => {
                   const items = itemsOf(label);
@@ -244,13 +244,23 @@ const closeTask = () => go('#/tasks');
 
 // Docked: the board stays in view and the task fills the next card in the shell; the two Panes morph into place
 // (Expand/Morph through the View Transitions API; the size switches at once under reduced motion).
+// The browser holds the old picture until the update callback resolves, and it draws no frames meanwhile, so the callback
+// waits with timers (never requestAnimationFrame, which would stall it until the 4 s timeout) for the board to show the
+// new task: data-open-task on the board names it.
 const openTask = (id, morph) => navTask(`#/tasks/${id}`, morph);
 function navTask(h, morph) {
   if (location.hash === h) return;
-  if (morph && 'startViewTransition' in document) {
-    const vt = document.startViewTransition(() => new Promise((r) => { go(h); requestAnimationFrame(() => requestAnimationFrame(r)); }));
-    vt.ready.catch(() => {});
-  } else go(h);
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (!morph || reduced || !('startViewTransition' in document)) { go(h); return; }
+  const want = h.split('/')[2] || '';
+  const shown = () => (document.querySelector('[data-open-task]')?.dataset.openTask || '') === want;
+  const vt = document.startViewTransition(() => new Promise((resolve) => {
+    go(h);
+    const t0 = performance.now();
+    const check = () => (shown() || performance.now() - t0 > 300 ? resolve() : setTimeout(check, 8));
+    setTimeout(check, 0);
+  }));
+  vt.ready.catch(() => {});
 }
 
 function TaskFacts({ t, size = 'm', heading }) {
