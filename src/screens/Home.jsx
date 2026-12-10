@@ -22,13 +22,14 @@ export function Home({ open, preset: initial }) {
   return <HomeWidgets open={open} load={preset.load} noReminder={preset.noReminder} />;
 }
 
-// Home (Figma 1.0.cy AE Simple cards, Dec 10, 2026; 1440 1184:8556, 768 1194:149093, 390 1194:149359; after the Payments
+// Home (Figma 1.0.a Home, Dec 10, 2026, the simple cards of 1.0.cy AE; 1440 1202:92773, 768 1148:36434, 390 1148:36659;
+// with the reminder 1.0.b 1202:99204, 1202:98711, 1202:98835; after the Payments
 // card the designer drew, 1181:413669): eight cards, one per part of the product: Balance, Cash flow, Invoices, Payments,
 // Tasks, Cards, Expenses and Recent recipients. Each card is its name, the number and one sentence about it; the whole card
 // opens its page. USDC is named once, in the Balance sentence (decision 1A, Dec 10, 2026). Four columns from 1024, two
 // from 768, one on a phone. The numbers come from the same store as the pages, so a paid bill or a finished task changes
 // Home too.
-// States (Figma 1.0.c–1.0.e, Dec 10, 2026): load = loading (a Skeleton in place of the number and the sentence, the same
+// States (Figma 1.0.c–1.0.e, Dec 10, 2026, with the simple cards): load = loading (a Skeleton in place of the number and the sentence, the same
 // height as the text, Loop/Shimmer), empty (a new account with no money yet) and error (EmptyState m with Try again; the
 // PageHeader and its actions keep working).
 const EMPTY = {
@@ -108,7 +109,7 @@ function HomeWidgets({ open, load: initialLoad, noReminder }) {
           <ReminderBanner icon="file" vertical={!roomy} title="Send a proof of address by Sep 12, 2026"
             link={{ label: 'Upload document', props: { href: '#/tasks/k1' } }} onDismiss={() => dispatch({ type: 'reminder-dismiss', id: 'k1' })}>
             {roomy ? 'A bank statement or a utility bill from the last 3 months, with your name and address. It takes about 2 minutes.'
-              : 'Send a proof of address by Sep 12, 2026: a bank statement or a utility bill from the last 3 months.'}
+              : 'A bank statement or a utility bill from the last 3 months.'}
           </ReminderBanner>
         </div>
       )}
