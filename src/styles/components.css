@@ -404,11 +404,15 @@
 
 /* ---------- Sidebar, NavigationTreeItem, NavigationTreeItem: Icon (size m 40, l 48) ---------- */
 .srn-sidebar { display: flex; flex-direction: column; gap: var(--gap-24); height: 100%; padding: var(--gap-16) var(--gap-12) var(--gap-12); }
-.srn-sidebar-top { display: flex; align-items: center; gap: var(--gap-8); min-height: var(--size-32); }
-.srn-brand { position: relative; flex: 1 1 0; min-width: var(--size-0); display: flex; align-items: center; gap: var(--gap-8); height: var(--size-32); padding: var(--gap-0); border: none; border-radius: var(--radius-control-l); background: transparent; color: var(--color-text-primary); cursor: pointer; }
+.srn-sidebar-top { display: flex; align-items: center; gap: var(--gap-8); min-height: var(--size-40); }
+/* Sidebar Brand (Serenity Sidebar § Anatomy, RQ-119): the logo (space tile) 24 px, 32 at size l, centred in a cell as large as an
+   item, on the item-icon axis; the name Gap/16 after it. Size m: the item icon (20) starts Gap/12 in, so the 24 logo starts Gap/10 in. */
+.srn-brand { position: relative; flex: 1 1 0; min-width: var(--size-0); display: flex; align-items: center; gap: var(--gap-16); height: var(--size-40); padding: var(--gap-0) var(--gap-0) var(--gap-0) var(--gap-10); border: none; border-radius: var(--radius-control-l); background: transparent; color: var(--color-text-primary); cursor: pointer; }
 .srn-brand-logo { display: inline-grid; flex: none; }
 .srn-brand-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.srn-brand--rail { flex: none; width: var(--size-32); justify-content: center; }
+.srn-brand--rail { flex: none; width: var(--size-40); justify-content: center; padding: var(--gap-0); }
+.srn-sidebar--l .srn-brand { height: var(--size-48); padding-inline-start: var(--gap-8); }
+.srn-sidebar--l .srn-brand--rail { width: var(--size-48); padding: var(--gap-0); }
 .srn-brand-expand { position: absolute; inset: 0; display: grid; place-items: center; border-radius: var(--radius-control-l); background: var(--color-fill-tertiary-hover); color: var(--color-icon-secondary); opacity: 0; }
 .srn-brand--rail:is([data-hovered], [data-focus-visible]) .srn-brand-logo { opacity: 0; }
 .srn-brand--rail:is([data-hovered], [data-focus-visible]) .srn-brand-expand { opacity: 1; }
@@ -461,7 +465,7 @@
 .srn-sidebar.is-rail .srn-sidebar-top { justify-content: center; }
 .srn-sidebar.is-rail .srn-sidebar-bottom { justify-content: center; }
 .srn-sidebar.is-rail .srn-sidebar-slot { overflow: visible; }
-.srn-sidebar--l .srn-sidebar-top { min-height: var(--size-44); }
+.srn-sidebar--l .srn-sidebar-top { min-height: var(--size-48); }
 .srn-account { display: inline-grid; padding: var(--gap-0); border: none; border-radius: var(--radius-control-full); background: transparent; cursor: pointer; }
 
 /* ---------- TopBar, breakpoint mobile (isSticky: Scroll/Lift shows the Separator once content scrolls) ---------- */

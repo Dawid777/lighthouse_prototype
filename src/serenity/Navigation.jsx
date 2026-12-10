@@ -72,13 +72,13 @@ export function Sidebar({ route, isExpanded = true, size = 'm', onToggle, onClos
           <Tooltip content={<>Expand sidebar <Keyboard size="s" className="srn-tooltip-kbd">⌘B</Keyboard></>} placement="end">
             <AriaButton aria-label="Expand sidebar" aria-keyshortcuts="Meta+B Control+B" onPress={onToggle}
               className={({ isFocusVisible }) => cx('srn-brand', 'srn-brand--rail', 'motion-feedback-hover', isFocusVisible && 'effect-focus-neutral')}>
-              <span className="srn-brand-logo"><Logo /></span>
+              <span className="srn-brand-logo"><Logo size={24} /></span>
               <span className="srn-brand-expand" aria-hidden="true"><Icon name="sidebar" /></span>
             </AriaButton>
           </Tooltip>
         ) : (
           <AriaLink href={homeHref} onPress={onNavigate} aria-label={`${brand}, Home`} className={({ isFocusVisible }) => cx('srn-brand', isFocusVisible && 'effect-focus-neutral')}>
-            <span className="srn-brand-logo"><Logo size={size === 'l' ? 40 : 32} /></span>
+            <span className="srn-brand-logo"><Logo size={size === 'l' ? 32 : 24} /></span>
             <span className="srn-brand-name text-body-strong-medium">{brand}</span>
           </AriaLink>
         )}
