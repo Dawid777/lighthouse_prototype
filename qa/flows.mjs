@@ -332,7 +332,7 @@ try {
       await page.waitForTimeout(400);
       await page.getByRole('button', { name: 'Create card' }).click();
       await page.waitForTimeout(600);
-      check('Cards: a new card lands on Card ready', (await page.getByRole('heading', { name: 'Card ready' }).count()) === 1);
+      check('Cards: a new card opens Card ready in a centred dialog over the list', (await page.getByRole('dialog').getByRole('heading', { name: 'Subscriptions is active' }).count()) === 1 && (await page.getByRole('heading', { name: 'Cards', level: 1 }).count()) === 1);
       await page.getByRole('button', { name: 'Continue' }).click();
       await page.waitForTimeout(600);
       check('Cards: Continue opens the new card', (await page.locator('aside.lh-aside').getByRole('heading', { name: 'Subscriptions' }).count()) === 1);

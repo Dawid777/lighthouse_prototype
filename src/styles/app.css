@@ -280,6 +280,7 @@
 :root.lh-vt-card::view-transition-old(root), :root.lh-vt-card::view-transition-new(root) { animation: none; }
 ::view-transition-old(new-card-art), ::view-transition-new(new-card-art) { animation-duration: var(--motion-duration-toggle); animation-timing-function: var(--motion-easing-default); }
 .lh-card-ready { padding-block-start: var(--gap-24); }
+.lh-card-ready-art .lh-payment-card { max-width: none; }
 @media (max-width: 1023px) {
   .lh-card-detail { grid-template-columns: minmax(0, 1fr); gap: var(--gap-32); }
   .lh-card-cancel { justify-content: center; }

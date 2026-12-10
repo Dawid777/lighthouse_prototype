@@ -64,7 +64,9 @@ export function Cards({ parts = [], preset, open }) {
   const docked = useWide() && !IOS;
   if (id === 'new') return <NewCard />;
   if (id && sub === 'edit') return <EditCard id={id} />;
-  if (id && sub === 'ready') return <CardReady id={id} />;
+  // 1.4 Card ready (Dec 11, 2026): on the web a centred Modal over the Cards list, where the new card already shows;
+  // on the iPhone still its own screen with Add to Apple Wallet (iOS 2.1).
+  if (id && sub === 'ready') return IOS ? <CardReady id={id} /> : <><CardList preset={p} /><CardReadyModal id={id} /></>;
   if (id && (sub || !docked)) return <CardDetail id={id} tab={sub === 'transactions' ? 'transactions' : 'overview'} preset={p} open={open} />;
   return (
     <>
@@ -722,6 +724,28 @@ function CardReady({ id }) {
         </div>
       </div>
     </>
+  );
+}
+
+// 1.4 Card ready as a Modal (Figma 1.4 Default at 1440, 768 and 390, Dec 11, 2026): width s, centred at every width (SR-060),
+// the title names the card, the card itself, what it spends from, then Create another card (outlined) and Continue
+// (solid, last). Continue, Escape and a press outside open the new card (the docked panel from 1024).
+function CardReadyModal({ id }) {
+  const { state } = useStore();
+  const c = state.cards.find((x) => x.id === id);
+  const [open, setOpen] = useState(true);
+  if (!c) return null;
+  const limit = { Monthly: 'a month', 'Per transaction': 'per payment', Total: 'in total', 'Single use': 'for a single use' }[c.period || 'Monthly'];
+  // Exit/Dialog plays (Duration/Exit/M) before the route changes.
+  const leave = (h) => { setOpen(false); setTimeout(() => go(h), window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 200); };
+  return (
+    <Modal isOpen={open} onOpenChange={(o) => !o && leave(`#/cards/${id}`)}>
+      <Dialog title={`${c.name} is active`}
+        footer={<ButtonGroup><Button size="m" variant="outlined" tone="secondary" onPress={() => leave('#/cards/new')}>Create another card</Button><Button size="m" autoFocus onPress={() => leave(`#/cards/${id}`)}>Continue</Button></ButtonGroup>}>
+        <div className="lh-card-ready-art"><PaymentCard name={c.name} last4={c.last4} design={c.design} format={c.type} /></div>
+        <p className="text-body-medium lh-secondary">{c.limit > 0 ? `It spends from the account balance, up to ${fmt(c.limit)} USDC ${limit}.` : 'It spends from the account balance.'}</p>
+      </Dialog>
+    </Modal>
   );
 }
 
