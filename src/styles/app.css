@@ -202,6 +202,29 @@
 .lh-card-detail-main { display: flex; flex-direction: column; gap: var(--gap-24); min-width: var(--size-0); }
 .lh-card-detail-side { display: flex; flex-direction: column; gap: var(--gap-40); min-width: var(--size-0); }
 .lh-split-actions { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap-16); }
+/* Cards 1.1 Recent transactions on this card (Dec 10, 2026): the KPI card's box (Stroke/Subtle, Container/M), Gap/24 inside, the
+   title, a short Table and the link to the card's Transactions; the first text 24 from the box edge, like the KPI cells. */
+.lh-card-recent { display: flex; flex-direction: column; gap: var(--gap-16); padding: var(--gap-24); }
+.lh-card-recent-title { margin: var(--gap-0); }
+.lh-card-recent > div:last-child { margin-inline-start: calc(-1 * var(--gap-12)); }
+/* Its table as drawn in Figma 1.1 (Home/Table row): the header on a Surface/Sunken band, rows without lines, the columns over the
+   whole width and the amount at the end; a departure from SR-273 the designer chose with the screen (Dec 10, 2026). */
+.lh-card-recent-table { margin-inline: var(--gap-0); overflow-x: visible; }
+.lh-card-recent-table .srn-table { min-width: var(--size-0); }
+.lh-card-recent-table :is(.srn-table-col, .srn-table-cell) { width: auto; padding: var(--gap-10) var(--gap-12); border-bottom: none; }
+.lh-card-recent-table :is(.srn-table-col, .srn-table-cell).is-end { width: 1%; }
+.lh-card-recent-table .srn-table-col { background: var(--color-surface-sunken); }
+.lh-card-recent-table .srn-table-col:first-child { border-start-start-radius: var(--radius-container-xs); border-end-start-radius: var(--radius-container-xs); }
+.lh-card-recent-table .srn-table-col:last-child { border-start-end-radius: var(--radius-container-xs); border-end-end-radius: var(--radius-container-xs); }
+.lh-card-recent-table :is(.srn-table-head > tr, .srn-table-row)::after { display: none; }
+@media (max-width: 1023px) { .lh-card-detail-main { gap: var(--gap-32); } }
+@media (max-width: 767px) {
+  .lh-card-recent { padding: var(--gap-16); }
+  /* Below 768 the three numbers of a card stack, one per row with a line between (Figma 1.1 Default 390). */
+  .lh-card-kpis .lh-kpi-strip { grid-template-columns: minmax(0, 1fr); }
+  .lh-card-kpis .lh-kpi-strip .lh-kpi-cell { grid-column: auto; border-inline-start: none; border-top: none; }
+  .lh-card-kpis .lh-kpi-strip .lh-kpi-cell + .lh-kpi-cell { border-top: var(--stroke-default) solid var(--color-stroke-subtle); }
+}
 .lh-card-cancel { display: flex; }
 /* 1.1.g: the card details can't be selected or copied (in the product they sit in the card partner's frame). */
 .lh-no-copy { user-select: none; -webkit-user-select: none; }

@@ -11,6 +11,7 @@ import { Icon } from '../icons.jsx';
 import { useStore } from '../data.js';
 import { useWide, useMedia } from '../hooks.js';
 import { TableBar } from '../serenity/TableBar.jsx';
+import { KpiStrip } from '../serenity/Summary.jsx';
 
 const CARD_VIEWS = [{ id: 'all', label: 'All cards' }, { id: 'Physical', label: 'Physical' }, { id: 'Virtual', label: 'Virtual' }];
 import { CARD_DESIGNS } from '../seed.js';
@@ -262,7 +263,7 @@ function CardDetail({ id, tab, preset, open }) {
   );
   const header = (
     <Header inline togglesCentred title={c.name} caption={`••${c.last4}`} crumbs={[{ label: 'Cards', href: '#/cards' }, { label: c.name }]}
-      badges={<Tone tone={statusTone[status] || 'neutral'}>{status}</Tone>} toggles={toggles}
+      toggles={toggles}
       actions={unavailable ? undefined : <>{iconButton('Edit card', 'edit', { onPress: () => go(`#/cards/${id}/edit`) })}{more}</>} />
   );
   const meter = <Meter label="Spent this month" value={Math.min(100, (c.spent / c.limit) * 100)} valueLabel={`${fmt(c.spent)} of ${fmt(c.limit)} USDC`} tone="neutral" />;
@@ -346,51 +347,95 @@ function CardDetail({ id, tab, preset, open }) {
     ['Status', status],
     ['Type', c.type],
     ['Account', c.account],
-    ['Available to spend', `${fmt(available)} USDC, what’s left of this month’s limit`],
-    c.reserved && ['Reserved', `${fmt(c.reserved.amount)} USDC, ${c.reserved.merchant}, not yet complete`],
     IOS && ['Online payment checks', c.checks === 'sms' ? 'We text a code to +65 •••• 4417 when a shop asks. Type it in at checkout.' : 'Approve in this app with Face ID'],
     ['Created', c.replaces ? `${c.created}, replacing ••${c.replaces}` : c.created],
     IOS && c.inWallet && ['Apple Wallet', 'Added on this iPhone, Dec 2, 2026'],
   ].filter(Boolean);
+  // Cards 1.1 (Figma 1166:34958, Dec 10, 2026): what the card can still spend, this month and in flight, as one KPI card;
+  // the latest payments on the card (the one in flight first); Available to spend and Reserved left the Details list.
+  const pending = c.reserved ? c.reserved.amount : 0;
+  const kpis = (
+    <div className="lh-card-kpis"><KpiStrip label="This card in numbers" items={[
+      { label: 'Available to spend, USDC', value: fmt(available) },
+      { label: 'Spent this month, USDC', value: fmt(c.spent) },
+      { label: 'Pending, USDC', value: fmt(pending) },
+    ]} /></div>
+  );
+  const day = (d) => (/^\d/.test(d) ? d.replace(/^\S+\s/, '') : d);
+  const recent = [
+    ...(c.reserved ? [{ id: 'reserved', Type: 'Card payment', Merchant: c.reserved.merchant, Date: 'Today', Amount: signed(-c.reserved.amount) }] : []),
+    ...state.transactions.filter((t) => t.card === `••${c.last4}`).map((t) => ({ id: t.id, Type: t.type || 'Card payment', Merchant: t.name, Date: day(t.date), Amount: signed(t.amount) })),
+  ].slice(0, 3);
+  const recentCard = (
+    <section className="lh-kpi-card lh-card-recent" aria-labelledby="card-recent">
+      <h2 id="card-recent" className="text-subtitle-small lh-card-recent-title">Recent transactions on this card</h2>
+      {recent.length
+        ? <Table label="Recent transactions on this card" className="lh-card-recent-table"
+            columns={[...(roomy && wide ? [{ label: 'Type' }] : []), { label: 'Merchant' }, ...(roomy ? [{ label: 'Date' }] : []), { label: 'Amount', align: 'end' }]}
+            rows={recent} onAction={(k) => (k === 'reserved' ? go(`#/cards/${id}/transactions`) : open && open({ kind: 'detail', key: `tx:${k}` }))} />
+        : <p className="text-body-medium lh-secondary">No payments on this card yet.</p>}
+      <div><Button size="s" variant="ghost" tone="secondary" onPress={() => go(`#/cards/${id}/transactions`)}>All transactions on this card</Button></div>
+    </section>
+  );
+  const banners = (
+    <>
+      {unavailable && <Banner tone="neutral" title="This card is unavailable" action={<Link href="#/help">Contact support</Link>}>It can’t be used right now, and you can’t unfreeze it from here. Contact support to find out more.</Banner>}
+      {c.replaces && <Banner tone="success" title={`This card replaces ••${c.replaces}`} action={<Link href={`#/cards/${id}/transactions`}>See transactions</Link>}>{`••${c.replaces} is blocked for good. Update the card where ••${c.replaces} was saved: Amazon Web Services and AWS Marketplace charge it every month. Blocking doesn’t bring back payments already made, so report any you don’t recognise from Transactions.`}</Banner>}
+    </>
+  );
+  const cardBlock = (
+    <>
+      <PaymentCard name={c.name} last4={c.last4} design={c.design} format={c.type} frozen={c.frozen} status={status} />
+      {c.frozen && <Banner tone="info" title={`Frozen ${c.frozenAt || 'today'} by Dawid`}>{`Card payments, online, in shops, at ATMs and in Apple Pay, are declined, and subscriptions on this card will fail.${c.reserved ? ` A ${fmt(c.reserved.amount)} USDC payment already approved may still complete.` : ''} Unfreeze to use it again.`}</Banner>}
+      {!unavailable && (
+        <div className="lh-split-actions">
+          <Button size="l" variant="outlined" tone="secondary" onPress={reveal}>Show details</Button>
+          {c.frozen
+            ? <Button size="l" onPress={freeze}>Unfreeze</Button>
+            : <Button size="l" variant="outlined" tone="secondary" onPress={freeze}>Freeze</Button>}
+        </div>
+      )}
+      {IOS && !unavailable && !c.inWallet && <Button size="l" className="lh-wide-button lh-wallet-button" onPress={addToWallet}>Add to Apple Wallet</Button>}
+    </>
+  );
+  const controls = (
+    <section className="lh-stack" aria-labelledby="card-controls">
+      <div className="lh-row-between"><H2 id="card-controls">Spend controls</H2>{!unavailable && <Button size="s" variant="ghost" tone="secondary" onPress={() => setDialog('spend')}>Edit</Button>}</div>
+      <DescriptionList columns items={[
+        ['Per payment', ctl.perPayment ? `${fmt(ctl.perPayment)} USDC` : 'No limit'],
+        ['Per day', ctl.perDay ? `${fmt(ctl.perDay)} USDC` : 'No limit'],
+        ['Per month', `${fmt(c.limit)} USDC, ${fmt(c.spent)} spent, resets ${c.id === 'c3' ? 'Sep 1, 2026' : 'Jan 1, 2027'}`],
+        ['Merchant categories', categoriesText(ctl.categories)],
+      ]} />
+    </section>
+  );
+  const facts = (
+    <>
+      <section className="lh-stack" aria-labelledby="card-details"><H2 id="card-details">Details</H2>
+        <DescriptionList columns items={details} />
+      </section>
+      <section className="lh-stack" aria-labelledby="card-billing">
+        <div className="lh-row-between"><H2 id="card-billing">Billing address</H2><Button size="s" variant="ghost" tone="secondary" onPress={copyAddress}>Copy</Button></div>
+        <DescriptionList columns items={[['Address', '21 Duxton Hill, #04-02, Singapore 089600']]} />
+      </section>
+      {!unavailable && <div className="lh-card-cancel"><Button size="l" variant="ghost" tone="danger" onPress={() => setDialog('report')}>Report lost or stolen</Button></div>}
+    </>
+  );
+  // From 1024 two columns: the card, its buttons and Spend controls on the left; the numbers, the latest payments and the
+  // facts on the right. Below 1024 one column in the order of Figma 768 and 390: card, buttons, numbers, payments,
+  // Spend controls, Details, Billing address.
   return (
     <>
       {header}
       <TabPanelOf name="card"><div className="lh-section lh-card-detail">
-        <div className="lh-card-detail-main">
-          {unavailable && <Banner tone="neutral" title="This card is unavailable" action={<Link href="#/help">Contact support</Link>}>It can’t be used right now, and you can’t unfreeze it from here. Contact support to find out more.</Banner>}
-          {c.replaces && <Banner tone="success" title={`This card replaces ••${c.replaces}`} action={<Link href={`#/cards/${id}/transactions`}>See transactions</Link>}>{`••${c.replaces} is blocked for good. Update the card where ••${c.replaces} was saved: Amazon Web Services and AWS Marketplace charge it every month. Blocking doesn’t bring back payments already made, so report any you don’t recognise from Transactions.`}</Banner>}
-          <PaymentCard name={c.name} last4={c.last4} design={c.design} format={c.type} frozen={c.frozen} />
-          {c.frozen && <Banner tone="info" title={`Frozen ${c.frozenAt || 'today'} by Dawid`}>{`Card payments, online, in shops, at ATMs and in Apple Pay, are declined, and subscriptions on this card will fail.${c.reserved ? ` A ${fmt(c.reserved.amount)} USDC payment already approved may still complete.` : ''} Unfreeze to use it again.`}</Banner>}
-          {!unavailable && (
-            <div className="lh-split-actions">
-              <Button size="l" variant="outlined" tone="secondary" onPress={reveal}>Show details</Button>
-              {c.frozen
-                ? <Button size="l" onPress={freeze}>Unfreeze</Button>
-                : <Button size="l" variant="outlined" tone="secondary" onPress={freeze}>Freeze</Button>}
-            </div>
-          )}
-          {IOS && !unavailable && !c.inWallet && <Button size="l" className="lh-wide-button lh-wallet-button" onPress={addToWallet}>Add to Apple Wallet</Button>}
-          {meter}
-        </div>
-        <div className="lh-card-detail-side">
-          <section className="lh-stack" aria-labelledby="card-details"><H2 id="card-details">Details</H2>
-            <DescriptionList columns items={details} />
-          </section>
-          <section className="lh-stack" aria-labelledby="card-controls">
-            <div className="lh-row-between"><H2 id="card-controls">Spend controls</H2>{!unavailable && <Button size="s" variant="ghost" tone="secondary" onPress={() => setDialog('spend')}>Edit</Button>}</div>
-            <DescriptionList columns items={[
-              ['Per payment', ctl.perPayment ? `${fmt(ctl.perPayment)} USDC` : 'No limit'],
-              ['Per day', ctl.perDay ? `${fmt(ctl.perDay)} USDC` : 'No limit'],
-              ['Per month', `${fmt(c.limit)} USDC, ${fmt(c.spent)} spent, resets Jan 1, 2027`],
-              ['Merchant categories', categoriesText(ctl.categories)],
-            ]} />
-          </section>
-          <section className="lh-stack" aria-labelledby="card-billing">
-            <div className="lh-row-between"><H2 id="card-billing">Billing address</H2><Button size="s" variant="ghost" tone="secondary" onPress={copyAddress}>Copy</Button></div>
-            <DescriptionList columns items={[['Address', '21 Duxton Hill, #04-02, Singapore 089600']]} />
-          </section>
-          {!unavailable && <div className="lh-card-cancel"><Button size="l" variant="ghost" tone="danger" onPress={() => setDialog('report')}>Report lost or stolen</Button></div>}
-        </div>
+        {wide ? (
+          <>
+            <div className="lh-card-detail-main">{banners}{cardBlock}{controls}</div>
+            <div className="lh-card-detail-side">{kpis}{recentCard}{facts}</div>
+          </>
+        ) : (
+          <div className="lh-card-detail-main">{banners}{cardBlock}{kpis}{recentCard}{controls}{facts}</div>
+        )}
       </div></TabPanelOf>
       {dialogs}
     </>
