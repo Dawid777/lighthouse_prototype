@@ -79,7 +79,7 @@ function InvoiceList() {
             { id: 'reminders', label: 'Reminder settings', icon: 'notifications', onPress: () => go('#/invoices/reminders') },
             { id: 'export', label: 'Export as CSV', icon: 'download', onPress: () => toast('Invoices exported', 'success', { description: `${list.length} rows as CSV` }) },
           ]}
-          secondary={IOS || !by('overdue').length ? undefined : { id: 'remind', label: `Send reminders (${by('overdue').length} overdue)`, onPress: () => toast(`Reminders sent to ${by('overdue').length} customers`, 'success') }}
+          secondary={IOS || !by('overdue').length ? undefined : { id: 'remind', label: 'Send reminders', onPress: () => toast(`Reminders sent to ${by('overdue').length} customers`, 'success') }}
           primary={IOS ? undefined : { id: 'new', label: 'New invoice', icon: 'plus', onPress: () => go('#/invoices/new') }} />} toggles={IOS ? <SegmentedControl label="View" items={LIST_VIEWS} value={view} onChange={setView} /> : desk && state.invoices.length > 0 ? <TableBar part="views" views={LIST_VIEWS} value={view} onChange={setView} /> : undefined} />
       {!IOS && !desk && state.invoices.length > 0 && <div className="lh-section lh-views-row"><TableBar part="views" views={LIST_VIEWS} value={view} onChange={setView} /></div>}
       {/* On the iPhone the create action is the + in the toolbar (iOS 2.4.a, SR-077); the web keeps the button. */}
@@ -300,7 +300,7 @@ function InvoiceDetail({ id }) {
         secondary: { id: 'pdf', label: 'Download PDF', onPress: pdf } };
   return (
     <>
-      <Header title={draft ? 'Draft' : inv.id} crumbs={[{ label: 'Invoices', href: '#/invoices' }, { label: draft ? 'Draft' : inv.id }]} badges={<Tone tone={s.badge[1]}>{s.badge[0]}</Tone>} actions={<PageActions tools={share} {...actions} />} />
+      <Header inline title={draft ? 'Draft' : inv.id} crumbs={[{ label: 'Invoices', href: '#/invoices' }, { label: draft ? 'Draft' : inv.id }]} badges={<Tone tone={s.badge[1]}>{s.badge[0]}</Tone>} actions={<PageActions tools={share} {...actions} />} />
       <div className="lh-section lh-stack lh-inv-detail">
         <div className="lh-detail-main lh-stack">
           <Stat size="l" value={fmt(total)} description={`${inv.customer} · ${sub}`}>Amount, USDC</Stat>
