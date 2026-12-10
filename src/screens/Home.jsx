@@ -9,7 +9,7 @@ import { cx } from '../serenity/Button.jsx';
 import { GridList, GridListItem } from '../serenity/GridList.jsx';
 import { useStore, total } from '../data.js';
 import { usePreset, useMedia } from '../hooks.js';
-import { ReminderBanner } from '../serenity/Status.jsx';
+import { ReminderCard } from '../serenity/Status.jsx';
 import { PageActions } from '../serenity/PageActions.jsx';
 import { fmt, signed, compactK, pct } from '../format.js';
 
@@ -113,11 +113,10 @@ function HomeWidgets({ open, load: initialLoad, noReminder }) {
       {header}
       {reminder && (
         <div className="lh-section">
-          <ReminderBanner icon="file" variant="subtle" vertical={!roomy} title="Send a proof of address by Sep 12, 2026"
-            link={{ label: 'Upload document', props: { href: '#/tasks/k1' } }} onDismiss={() => dispatch({ type: 'reminder-dismiss', id: 'k1' })}>
-            {roomy ? 'A bank statement or a utility bill from the last 3 months, with your name and address. It takes about 2 minutes.'
-              : 'Send a proof of address by Sep 12, 2026: a bank statement or a utility bill from the last 3 months.'}
-          </ReminderBanner>
+          <ReminderCard title="Send a proof of address" badge="Due Sep 12, 2026" stacked={!roomy}
+            action={{ label: 'Upload document', href: '#/tasks/k1' }} onDismiss={() => dispatch({ type: 'reminder-dismiss', id: 'k1' })}>
+            A bank statement or a utility bill from the last 3 months, with your name and address. It takes about 2 minutes.
+          </ReminderCard>
         </div>
       )}
       <div className="lh-section lh-widgets" aria-busy={loading || undefined}>

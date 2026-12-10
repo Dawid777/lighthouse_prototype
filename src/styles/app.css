@@ -583,3 +583,17 @@ button.lh-task-card { cursor: pointer; }
 
 /* The Sort button row of a phone list and of the Tasks board (Dec 10, 2026; SR-287): the button at the start. */
 .lh-sort-row { display: flex; align-items: center; justify-content: space-between; gap: var(--gap-8); }
+
+/* Home reminder card (Figma 1.0.b, version J): Surface/Default, a Stroke/Subtle line, Corner radius/Container/M; padding
+   Gap/16 and Gap/20 at the start, Gap/16 between the text, the Button and the dismiss. The title row wraps (Gap/8), the
+   description is Body/Small in Text/Secondary, Gap/4 under it. Stacked (phone): Gap/12 down the card, the Button hugs. */
+.lh-reminder { display: flex; align-items: center; gap: var(--gap-16); padding: var(--gap-16) var(--gap-16) var(--gap-16) var(--gap-20);
+  background: var(--color-surface-default); border: var(--stroke-default) solid var(--color-stroke-subtle); border-radius: var(--radius-container-m); }
+.lh-reminder-text { flex: 1 1 auto; min-width: var(--size-0); display: flex; flex-direction: column; align-items: flex-start; gap: var(--gap-4); }
+.lh-reminder-title { display: flex; flex-wrap: wrap; align-items: center; gap: var(--gap-8); }
+.lh-reminder-title h2, .lh-reminder-desc { margin: var(--gap-0); }
+.lh-reminder-desc { color: var(--color-text-secondary); }
+.lh-reminder-action, .lh-reminder-close { flex: none; }
+.lh-reminder-close { color: var(--color-icon-secondary); }
+.lh-reminder.is-stacked { align-items: flex-start; gap: var(--gap-8); padding: var(--gap-16) var(--gap-12) var(--gap-16) var(--gap-16); }
+.lh-reminder.is-stacked .lh-reminder-action { margin-top: var(--gap-8); }

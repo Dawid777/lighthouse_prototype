@@ -1,6 +1,7 @@
 import React from 'react';
 import { ProgressBar as AriaProgressBar, Meter as AriaMeter, Label } from 'react-aria-components';
-import { cx, Link, ButtonIcon } from './Button.jsx';
+import { cx, Link, Button, ButtonIcon } from './Button.jsx';
+import { Badge } from './Content.jsx';
 import { Icon } from '../icons.jsx';
 
 // Serenity Banner (variant subtle, orientation horizontal): the tone icon, the title and an optional description, on the tone's
@@ -41,6 +42,32 @@ export function ReminderBanner({ icon = 'notifications', title, children, link, 
       </div>
       {!vertical && link && <Link {...link.props} className="srn-banner-solid-link"><span className="lh-widget-link">{link.label}<Icon name="arrow-right" size={16} /></span></Link>}
       {onDismiss && <ButtonIcon size="xs" isSquare={false} aria-label="Dismiss" className="srn-banner-solid-close" onPress={dismiss}><Icon name="close" size={16} /></ButtonIcon>}
+    </section>
+  );
+}
+
+// Home reminder card (Figma 1.0.b, version J of Dec 11, 2026, after ElevenLabs): a local block on Serenity tokens, as Banner
+// has no form with a Badge and a Button. The title with a Badge for the due date, the description under it, an outlined
+// secondary Button (the header keeps the one solid primary, SR-023) and a ghost xs dismiss. From 768 one row; on a phone
+// the title row wraps, the dismiss sits top right and the Button goes under the description.
+export function ReminderCard({ title, badge, children, action, onDismiss, stacked }) {
+  const [leaving, setLeaving] = React.useState(false);
+  const id = React.useId();
+  const dismiss = () => { setLeaving(true); setTimeout(onDismiss, 200); };
+  const close = onDismiss && <ButtonIcon size="xs" isSquare={false} aria-label="Dismiss" className="lh-reminder-close" onPress={dismiss}><Icon name="close" size={16} /></ButtonIcon>;
+  const button = action && <Button size="s" variant="outlined" tone="secondary" href={action.href} onPress={action.onPress} className="lh-reminder-action">{action.label}</Button>;
+  return (
+    <section aria-labelledby={id} className={cx('lh-reminder', stacked && 'is-stacked', leaving ? 'motion-exit-item' : 'motion-enter-item')}>
+      <div className="lh-reminder-text">
+        <div className="lh-reminder-title">
+          <h2 id={id} className="text-label-medium">{title}</h2>
+          {badge && <Badge size="s">{badge}</Badge>}
+        </div>
+        {children && <p className="text-body-small lh-reminder-desc">{children}</p>}
+        {stacked && button}
+      </div>
+      {!stacked && button}
+      {close}
     </section>
   );
 }
