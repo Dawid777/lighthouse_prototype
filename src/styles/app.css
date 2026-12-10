@@ -498,6 +498,9 @@ button.lh-task-card { cursor: pointer; }
    with vertical Separators, the label over the number; stacked with horizontal Separators below 768. */
 .lh-kpi-card { border: var(--stroke-default) solid var(--color-stroke-subtle); border-radius: var(--radius-container-m); background: var(--color-surface-default);
   display: flex; flex-direction: column; min-width: var(--size-0); }
+/* On a list page (Invoices, Payments, Transactions) the card stands apart from the table under it: Gap/32 in all
+   (the stack's Gap/12 plus Gap/20), not the Gap/12 the stack keeps between its other parts (Dec 10, 2026). */
+.lh-stack > .lh-kpi-card:not(:last-child) { margin-block-end: var(--gap-20); }
 .lh-kpi-head { display: flex; flex-direction: column; gap: var(--gap-2); padding: var(--gap-16); border-bottom: var(--stroke-default) solid var(--color-stroke-subtle); }
 @media (min-width: 768px) { .lh-kpi-head { padding: var(--gap-20) var(--gap-24); } }
 .lh-kpi-head h2 { margin: var(--gap-0); }
