@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { Button as AriaButton, Meter as AriaMeter, Link as AriaLink } from 'react-aria-components';
-import { Button, Link } from '../serenity/Button.jsx';
+import { Button as AriaButton, Meter as AriaMeter, Link as AriaLink, MenuTrigger } from 'react-aria-components';
+import { Button, Link, ButtonIcon } from '../serenity/Button.jsx';
+import { Popover, Menu, MenuItem, MenuSeparator } from '../serenity/Overlays.jsx';
 import { Stat, EmptyState, PageHeader, Avatar, Badge } from '../serenity/Content.jsx';
 import { toast } from '../serenity/Overlays.jsx';
 import { Icon } from '../icons.jsx';
@@ -58,11 +59,28 @@ function HomeWidgets({ open, load: initialLoad, noReminder }) {
   const paid = state.recipients.reduce((s, r) => s + r.amount, 0);
   const since = state.recipients.at(-1)?.when;
   const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+  // More (Figma 1.0.m Home: More menu, Dec 10, 2026; decision 2A): the create actions that are less often needed than Send
+  // and Add money, in a Menu in a Popover under the Button: Icon (outlined, secondary; SR-217, SR-276).
+  const go = (h) => () => { location.hash = h; };
+  const MORE = { move: go('#/move-money'), invoice: go('#/invoices/new'), bill: go('#/transactions/send'), expense: () => open({ kind: 'expense' }), card: go('#/cards/new') };
   const header = (
     <PageHeader toolbar={(
       <div className="lh-header-actions">
         <Button size="m" onPress={() => open({ kind: 'send' })}>Send</Button>
         <Button size="m" variant="outlined" tone="secondary" onPress={() => open({ kind: 'add-money' })}>Add money</Button>
+        <MenuTrigger>
+          <ButtonIcon size="m" variant="outlined" aria-label="More actions"><Icon name="more" size={16} /></ButtonIcon>
+          <Popover placement="bottom end" className="srn-popover--menu">
+            <Menu aria-label="More actions" onAction={(k) => MORE[k]()}>
+              <MenuItem id="move">Move money</MenuItem>
+              <MenuItem id="invoice">New invoice</MenuItem>
+              <MenuItem id="bill">Upload a bill</MenuItem>
+              <MenuItem id="expense">Submit an expense</MenuItem>
+              <MenuSeparator />
+              <MenuItem id="card">New card</MenuItem>
+            </Menu>
+          </Popover>
+        </MenuTrigger>
       </div>
     )}>Home</PageHeader>
   );
@@ -106,10 +124,10 @@ function HomeWidgets({ open, load: initialLoad, noReminder }) {
       {header}
       {reminder && (
         <div className="lh-section">
-          <ReminderBanner icon="file" vertical={!roomy} title="Send a proof of address by Sep 12, 2026"
+          <ReminderBanner icon="file" variant="subtle" vertical={!roomy} title="Send a proof of address by Sep 12, 2026"
             link={{ label: 'Upload document', props: { href: '#/tasks/k1' } }} onDismiss={() => dispatch({ type: 'reminder-dismiss', id: 'k1' })}>
             {roomy ? 'A bank statement or a utility bill from the last 3 months, with your name and address. It takes about 2 minutes.'
-              : 'A bank statement or a utility bill from the last 3 months.'}
+              : 'Send a proof of address by Sep 12, 2026: a bank statement or a utility bill from the last 3 months.'}
           </ReminderBanner>
         </div>
       )}
