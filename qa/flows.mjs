@@ -337,6 +337,15 @@ try {
       await page.waitForTimeout(600);
       check('Cards: Continue opens the new card', (await page.locator('aside.lh-aside').getByRole('heading', { name: 'Subscriptions' }).count()) === 1);
     });
+    await part('Cards: the new card preview', async () => {
+      await page.goto(`${ORIGIN}/?theme=light#/cards/new`);
+      await page.waitForTimeout(600);
+      await page.getByRole('textbox', { name: 'Card nickname' }).fill('Team travel');
+      await page.getByRole('radio', { name: 'Physical' }).click();
+      await page.waitForTimeout(400);
+      const cap = await page.locator('.lh-new-card-caption').innerText();
+      check('Cards: the card beside the form follows the nickname and the format', /Team travel/.test(cap) && /Physical ·/.test(cap) && (await page.getByRole('img', { name: /Team travel, physical card/ }).count()) === 1, cap.replace(/\n/g, ' | '));
+    });
     await part('Cards: search', async () => {
       await page.goto(`${ORIGIN}/?theme=light#/cards`);
       await page.waitForTimeout(600);

@@ -266,6 +266,15 @@
 .lh-form--centred { margin-inline: auto; width: 100%; padding-block-start: var(--gap-40); }
 .lh-card-visual { display: flex; justify-content: center; }
 .lh-wide-button { width: 100%; }
+/* 1.3 New card from 1024 (Figma 1.3 Default, 1.3.a): the form and the card side by side, Gap/40 apart; the card on
+   Surface/Sunken, centred, and in view while the form scrolls. The card's look cross-fades (new-card-art). */
+.lh-new-card { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap-40); align-items: start; }
+.lh-new-card-form { max-width: none; }
+.lh-new-card-preview { position: sticky; top: var(--gap-16); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--gap-24); min-height: calc(var(--size-320) * 2); padding: var(--gap-40); border-radius: var(--radius-container-m); background: var(--color-surface-sunken); }
+.lh-new-card-art { width: 100%; max-width: calc(var(--size-360) + var(--size-40)); view-transition-name: new-card-art; }
+.lh-new-card-caption { display: flex; flex-direction: column; align-items: center; gap: var(--gap-4); text-align: center; }
+:root.lh-vt-card::view-transition-old(root), :root.lh-vt-card::view-transition-new(root) { animation: none; }
+::view-transition-old(new-card-art), ::view-transition-new(new-card-art) { animation-duration: var(--motion-duration-toggle); animation-timing-function: var(--motion-easing-default); }
 .lh-card-ready { padding-block-start: var(--gap-24); }
 @media (max-width: 1023px) {
   .lh-card-detail { grid-template-columns: minmax(0, 1fr); gap: var(--gap-32); }
