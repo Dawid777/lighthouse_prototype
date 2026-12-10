@@ -271,7 +271,7 @@ export function IosApp({ initial, initialTheme }) {
   );
 }
 
-const IOS_GROUPS = [
+export const IOS_GROUPS = [
   ['Sign up and Face ID', (id) => id.startsWith('signup') || id.startsWith('face-id')],
   ['Sign in with Face ID and recovery', (id) => /^(welcome|signin|recovery)/.test(id)],
   ['Identity verification', (id) => id.startsWith('verify')],

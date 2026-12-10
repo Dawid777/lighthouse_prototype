@@ -1048,10 +1048,10 @@ function Switcher({ current, onChange }) {
     <div className="hl-switcher effect-elevation-floating" role="toolbar" aria-label="Home variants">
       <ButtonIcon size="s" isSquare={false} aria-label="Previous variant" aria-keyshortcuts="[" onPress={() => go(i - 1)}><Icon name="chevron-left" size={16} /></ButtonIcon>
       <MenuTrigger>
-        <AriaButton aria-label={`Variant ${v.id}: ${v.name}. Choose another`} className={({ isFocusVisible }) => cx('hl-switcher-btn', 'text-label-medium', isFocusVisible && 'effect-focus-neutral')}>
+        <AriaButton className={({ isFocusVisible }) => cx('hl-switcher-btn', 'text-label-medium', isFocusVisible && 'effect-focus-neutral')}>
           <span className="hl-switcher-letter text-caption-strong-small">{v.id}</span>
           <span className="hl-switcher-name">{v.name}</span>
-          <span className="hl-switcher-count text-caption-small">{i + 1} of {VARIANTS.length}</span>
+          <span className="hl-switcher-count text-caption-small">{i + 1} of {VARIANTS.length}</span><span className="lh-visually-hidden">, choose another variant</span>
           <Icon name="chevron-down" size={16} />
         </AriaButton>
         <Popover placement="top" className="srn-popover--menu">

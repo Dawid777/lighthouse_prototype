@@ -11,7 +11,7 @@ export const PROTOTYPES = [
   { id: 'ios', name: 'Lighthouse iOS app', href: '/ios/', note: 'The customer’s iPhone app' },
 ];
 
-const APP_GROUPS = [
+export const APP_GROUPS = [
   ['Sign up', (id) => id.startsWith('signup')],
   ['Sign in and recovery', (id) => id.startsWith('signin') || id.startsWith('recovery')],
   ['Identity verification', (id) => id.startsWith('verify')],
@@ -19,7 +19,7 @@ const APP_GROUPS = [
   ['Home and the app pages', (id) => !/^(signup|signin|recovery|verify|add-money|map|help)/.test(id)],
   ['Help', (id) => id.startsWith('help')],
 ];
-const label = (id) => id.replace(/-/g, ' ').replace(/^./, (c) => c.toUpperCase());
+export const label = (id) => id.replace(/-/g, ' ').replace(/^./, (c) => c.toUpperCase());
 
 export function PrototypeMap({ screens, current = 'app', title = 'Prototype map', intro, groups = APP_GROUPS }) {
   const ids = Object.keys(screens);

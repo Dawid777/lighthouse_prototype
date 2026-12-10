@@ -14,7 +14,9 @@ import { StoreContext, initialState } from './data.js';
 // /support/. Section 2 of each page, Sign in and session, is here: staff sign in with the company SSO and a passkey
 // (ADR-0001), the console opens only on the Lighthouse network (ADR-0008), the session ends after 15 minutes without
 // activity with a warning a minute before (SES-4, UX-110), and drafts stay saved on their case.
-const PRODUCTS = {
+// The groups of a console's screens, for its prototype map and the PrototypePanel.
+export const consoleGroups = (P) => [['Sign in and session', (id) => /^(signin|signed|idle)/.test(id)], [P.product, (id) => !/^(signin|signed|idle)/.test(id)]];
+export const PRODUCTS = {
   compliance: {
     product: 'Lighthouse Compliance',
     space: 'Compliance', // the Sidebar shows the space, not the product name (SR-040; review decision 3A, Dec 2, 2026)
@@ -196,7 +198,7 @@ export function ConsoleApp({ which, initial, initialTheme }) {
 
   const store = { state: initialState, dispatch: () => {} };
   if (isMap) {
-    const groups = [['Sign in and session', (id) => /^(signin|signed|idle)/.test(id)], [P.product, (id) => !/^(signin|signed|idle)/.test(id)]];
+    const groups = consoleGroups(P);
     return (
       <StoreContext.Provider value={store}>
         <PrototypeMap screens={P.screens} current={which} title={`${P.product}: prototype map`} groups={groups}

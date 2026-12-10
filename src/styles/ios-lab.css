@@ -46,3 +46,4 @@
 .il-device.is-bare .il-phone-screen { height: calc((100dvh - 72px) / var(--il-scale, 1)); border-radius: 0; }
 .il-page.is-bare .hl-switcher { inset-block-end: 12px; }
 @media (max-width: 900px) { .il-note { display: none; } }
+.il-scroll:focus-visible { outline: var(--size-2) solid var(--color-stroke-focus-neutral); outline-offset: calc(-1 * var(--size-2)); }
