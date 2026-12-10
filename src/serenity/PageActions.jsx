@@ -17,7 +17,14 @@ export function PageActions({ tools, more = [], secondary, primary }) {
   const roomy = useMedia('(min-width: 768px)') && !IOS;
   const menu = [...(!roomy && secondary ? [secondary] : []), ...more].filter(Boolean);
   const size = roomy ? 'm' : 's';
+  // iPhone (Dec 11, 2026): every header action is a Button: Icon in the Toolbar: Bar trailing capsule (ios.css lifts the
+  // icon-only actions there), in the same order: the primary first, the tools, More last; the secondary sits in More.
+  const iconOf = (a) => a.icon || { send: 'send', new: 'plus', upload: 'upload', move: 'switch-horizontal', edit: 'edit', remind: 'notifications' }[a.id] || 'plus';
   const button = (a, solid) => {
+    if (IOS) {
+      const i = <ButtonIcon size="m" isSquare={false} aria-label={a.label} onPress={a.file ? undefined : a.onPress}><Icon name={iconOf(a)} size={20} /></ButtonIcon>;
+      return a.file ? <FileTrigger onSelect={a.onSelect}>{i}</FileTrigger> : i;
+    }
     const b = (
       <Button size={size} variant={solid ? undefined : 'outlined'} tone={solid ? undefined : 'secondary'}
         onPress={a.file ? undefined : a.onPress}>{a.label}</Button>

@@ -94,14 +94,14 @@ function InvoiceList({ preset = {} }) {
     : <EmptyState title="No invoices yet" description="Create one in under a minute. Customers pay by card, bank transfer or USDC." action={<Button size="s" variant="outlined" tone="secondary" href="#/invoices/new">New invoice</Button>} />;
   return (
     <>
-      <Header inline togglesCentred navCentred title="Invoices" actions={<PageActions tools={IOS ? <><FilterButton filters={filters} /><ButtonIcon size="s" isSquare={false} aria-label="New invoice" onPress={() => go('#/invoices/new')}><Icon name="plus" size={16} /></ButtonIcon></> : <FilterButton filters={filters} />}
+      <Header inline togglesCentred navCentred title="Invoices" actions={<PageActions tools={<FilterButton filters={filters} />}
           more={[
             { id: 'customers', label: 'Customers', icon: 'users', onPress: () => go('#/invoices/customers') },
             { id: 'reminders', label: 'Reminder settings', icon: 'notifications', onPress: () => go('#/invoices/reminders') },
             { id: 'export', label: 'Export as CSV', icon: 'download', onPress: () => toast('Invoices exported', 'success', { description: `${list.length} rows as CSV` }) },
           ]}
-          secondary={IOS || !by('overdue').length ? undefined : { id: 'remind', label: 'Send reminders', onPress: () => toast(`Reminders sent to ${by('overdue').length} customers`, 'success') }}
-          primary={IOS ? undefined : { id: 'new', label: 'New invoice', icon: 'plus', onPress: () => go('#/invoices/new') }} />} toggles={IOS ? <SegmentedControl label="View" items={LIST_VIEWS} value={view} onChange={setView} /> : desk && state.invoices.length > 0 ? <TableBar part="views" views={LIST_VIEWS} value={view} onChange={setView} /> : undefined} />
+          secondary={!by('overdue').length ? undefined : { id: 'remind', label: 'Send reminders', onPress: () => toast(`Reminders sent to ${by('overdue').length} customers`, 'success') }}
+          primary={{ id: 'new', label: 'New invoice', icon: 'plus', onPress: () => go('#/invoices/new') }} />} toggles={IOS ? <SegmentedControl label="View" items={LIST_VIEWS} value={view} onChange={setView} /> : desk && state.invoices.length > 0 ? <TableBar part="views" views={LIST_VIEWS} value={view} onChange={setView} /> : undefined} />
       {!IOS && !desk && state.invoices.length > 0 && <div className="lh-section lh-views-row"><TableBar part="views" views={LIST_VIEWS} value={view} onChange={setView} /></div>}
       {/* On the iPhone the create action is the + in the toolbar (iOS 2.4.a, SR-077); the web keeps the button. */}
       <div className="lh-section lh-stack">
@@ -381,8 +381,7 @@ function Customers({ preset = {} }) {
   return (
     <>
       <Header title="Customers" crumbs={[{ label: 'Invoices', href: '#/invoices' }, { label: 'Customers' }]}
-        actions={IOS ? <><FilterButton filters={filters} /><ButtonIcon size="s" isSquare={false} aria-label="New customer" onPress={() => setAdding(true)}><Icon name="plus" size={16} /></ButtonIcon></>
-          : <PageActions tools={<FilterButton filters={filters} />} more={[{ id: 'export', label: 'Export as CSV', icon: 'download', onPress: () => toast('Customers exported', 'success', { description: `${list.length} rows as CSV` }) }]}
+        actions={<PageActions tools={<FilterButton filters={filters} />} more={[{ id: 'export', label: 'Export as CSV', icon: 'download', onPress: () => toast('Customers exported', 'success', { description: `${list.length} rows as CSV` }) }]}
             secondary={{ id: 'invoice', label: 'New invoice', onPress: () => go('#/invoices/new') }}
             primary={{ id: 'new', label: 'New customer', icon: 'plus', onPress: () => setAdding(true) }} />} />
       <div className="lh-section lh-stack">
@@ -429,11 +428,10 @@ function Customer({ id }) {
   return (
     <>
       <Header title={c.name} crumbs={[{ label: 'Customers', href: '#/invoices/customers' }, { label: c.name }]}
-        actions={<PageActions more={more} secondary={IOS ? undefined : { id: 'edit', label: 'Edit', onPress: () => toast('Customer details open here') }} primary={IOS ? undefined : { id: 'new', label: 'New invoice', icon: 'plus', onPress: () => go('#/invoices/new') }} />} />
+        actions={<PageActions more={more} secondary={{ id: 'edit', label: 'Edit', onPress: () => toast('Customer details open here') }} primary={{ id: 'new', label: 'New invoice', icon: 'plus', onPress: () => go('#/invoices/new') }} />} />
       <div className="lh-section lh-stack">
         <Stat size="l" value={fmt(invoiced - paid)} description={`${c.email} · ${c.place}`}>Owes you, USDC</Stat>
       </div>
-      {IOS && <div className="lh-actions"><Button size="l" href="#/invoices/new">New invoice</Button><Button size="l" variant="outlined" tone="secondary" href={`mailto:${c.email}`}>Email</Button></div>}
       <section className="lh-section lh-stack" aria-labelledby="cs"><H2 id="cs">Summary</H2><DescriptionList items={[['Invoiced', `${fmt(invoiced)} USDC`], ['Paid', `${fmt(paid)} USDC`], ['Owes you', `${fmt(invoiced - paid)} USDC`]]} /></section>
       <GridList id="cust-invoices" header="Invoices" onAction={(k) => go(`#/invoices/${k}`)}>
         {list.map((i) => <GridListItem key={i.id} id={i.id} description={desc(i)} value={`${fmt(totalOf(i))} USDC`}>{i.id}</GridListItem>)}
