@@ -105,6 +105,12 @@ const DETAILS = {
   k4: { title: 'Grab', badge: ['Payment dispute', 'azure'], stat: ['18.20', 'Amount, USDC', 'Card payment · Aug 23, 2026'], rows: [['Card', 'Main card ••5555'], ['Questions', '3, about 2 minutes'], ['Opened', 'Sep 3, 2026']], action: 'Answer questions' },
   k5: { title: 'Deli 77', badge: ['In review', 'neutral'], stat: ['63.53', 'Amount, USDC', 'Card payment · Aug 27, 2026'], rows: [['Card', 'Main card ••5555'], ['Sent', 'Sep 2, 2026'], ['We reply by', 'Sep 26, 2026']] },
   k6: { title: 'Your sending wallet', badge: ['In review', 'neutral'], rows: [['Wallet', '0x71C2…9A4F'], ['Network', 'Base'], ['We reply by', 'Sep 8, 2026']] },
+  // More examples (Dec 10, 2026; Figma Tasks 1.0): a deposit we need details for, the yearly tax residency check, a second
+  // dispute and a phone number change in review. Their panels are not drawn in Figma yet (decision in the report).
+  k7: { title: 'Add details to a deposit', badge: ['Due Sep 15, 2026', 'azure'], stat: ['25,000.00', 'Amount, USDC', 'Bank transfer · Sep 3, 2026'], rows: [['From', 'Northwind Ltd'], ['To', 'Operating'], ['What we need', 'What the payment was for'], ['Takes', 'About 2 minutes']], action: 'Add details' },
+  k8: { title: 'Confirm your tax residency', badge: ['Due Oct 1, 2026', 'azure'], rows: [['Why', 'We check every account once a year'], ['Country on file', 'Singapore'], ['Takes', 'About 1 minute']], action: 'Confirm' },
+  k9: { title: 'Uber', badge: ['In review', 'neutral'], stat: ['24.60', 'Amount, USDC', 'Card payment · Aug 25, 2026'], rows: [['Card', 'Main card ••5555'], ['Sent', 'Sep 4, 2026'], ['We reply by', 'Sep 24, 2026']] },
+  k10: { title: 'New phone number', badge: ['In review', 'neutral'], rows: [['New number', '+65 •••• 4821'], ['Sent', 'Sep 5, 2026'], ['We reply by', 'Sep 9, 2026']] },
 };
 const detailsOf = (t) => DETAILS[t.id] || { title: t.title, badge: [t.status, t.tone], rows: [['Task', t.type], ['Status', t.status]] };
 
@@ -119,6 +125,8 @@ function useTaskAction(t) {
       if (t.action === 'activate') { dispatch({ type: 'task-resolve', id: t.id, result: 'Physical card ••3745', status: 'Done', tone: 'green' }); toast('Spare card is active', 'success', { description: 'Physical card ••3745' }); }
       else if (t.action === 'upload') { dispatch({ type: 'task-move', id: t.id, title: 'Proof of address', meta: 'We reply by Sep 10, 2026' }); toast('Document sent', 'success', { description: 'We’ll reply by Sep 10, 2026' }); }
       else if (t.action === 'verify') { dispatch({ type: 'task-move', id: t.id, title: 'Identity check', meta: 'We reply by Sep 9, 2026' }); toast('Verification sent', 'success', { description: 'We’ll reply by Sep 9, 2026' }); }
+      else if (t.action === 'deposit') { dispatch({ type: 'task-move', id: t.id, title: 'Deposit details', meta: 'We reply by Sep 12, 2026' }); toast('Details sent', 'success', { description: 'We’ll reply by Sep 12, 2026' }); }
+      else if (t.action === 'tax') { dispatch({ type: 'task-move', id: t.id, title: 'Tax residency', meta: 'We reply by Sep 11, 2026' }); toast('Tax residency sent', 'success', { description: 'We’ll reply by Sep 11, 2026' }); }
       else if (t.action === 'answer') { dispatch({ type: 'task-move', id: t.id, meta: 'We reply by Sep 27, 2026' }); toast('Answers sent', 'success', { description: 'We’ll reply by Sep 27, 2026' }); }
       go('#/tasks');
     }, 600);

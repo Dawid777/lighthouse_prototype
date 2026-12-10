@@ -150,7 +150,7 @@ function HomeSimple({ open, op, month }) {
         </div>
         <div className="lh-column">
           <GridList id="needs" header="Needs you" onAction={(k) => { location.hash = k === 'tasks' ? '#/tasks' : '#/invoices'; }}>
-            <GridListItem id="tasks" description="Send a proof of address">4 tasks waiting</GridListItem>
+            <GridListItem id="tasks" description="Send a proof of address">6 tasks waiting</GridListItem>
             <GridListItem id="invoices" description="39,000.00 USDC across 12 invoices">3 invoices overdue</GridListItem>
           </GridList>
         </div>

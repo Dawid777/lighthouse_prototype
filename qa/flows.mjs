@@ -376,7 +376,7 @@ try {
       await page.getByRole('dialog').getByRole('button', { name: 'Upload document' }).click();
       await page.waitForTimeout(1100);
       const inReview = await page.getByRole('heading', { name: /^In review/ }).first().innerText();
-      check('Tasks: Upload document moves the task to In review', /3/.test(inReview), inReview.replace(/\s+/g, ' '));
+      check('Tasks: Upload document moves the task to In review', /5/.test(inReview), inReview.replace(/\s+/g, ' '));
     });
     await part('Settings', async () => {
       await page.goto(`${ORIGIN}/?theme=light#/settings/preferences`);
