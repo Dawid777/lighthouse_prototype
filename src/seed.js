@@ -102,14 +102,20 @@ export const tasks = [
   { id: 'k2', title: 'Verify your identity again', type: 'Yearly check', status: 'To do', tone: 'azure', icon: 'face-id', meta: 'Due Sep 30, 2026', action: 'verify' },
   { id: 'k3', title: 'Activate Spare card', type: 'Physical card ••3745', status: 'To do', tone: 'azure', icon: 'credit-card', meta: 'Delivered Sep 4, 2026', action: 'activate' },
   { id: 'k4', title: 'Grab', type: 'Payment dispute: 3 questions', amount: 18.2, status: 'To do', tone: 'azure', icon: 'receipt', meta: 'Opened Sep 3, 2026', action: 'answer' },
+  { id: 'k7', title: 'Add details to a deposit', type: 'Deposit check', amount: 25000, status: 'To do', tone: 'azure', icon: 'bank', meta: 'Due Sep 15, 2026', action: 'deposit' },
+  { id: 'k8', title: 'Confirm your tax residency', type: 'Yearly check', status: 'To do', tone: 'azure', icon: 'file', meta: 'Due Oct 1, 2026', action: 'tax' },
   { id: 'k5', title: 'Deli 77', type: 'Payment dispute', amount: 63.53, status: 'In review', tone: 'neutral', icon: 'receipt', meta: 'We reply by Sep 26, 2026' },
   { id: 'k6', title: 'Your sending wallet', type: 'Wallet check', status: 'In review', tone: 'neutral', icon: 'wallet', meta: 'We reply by Sep 8, 2026' },
+  { id: 'k9', title: 'Uber', type: 'Payment dispute', amount: 24.6, status: 'In review', tone: 'neutral', icon: 'receipt', meta: 'We reply by Sep 24, 2026' },
+  { id: 'k10', title: 'New phone number', type: 'Account change', status: 'In review', tone: 'neutral', icon: 'face-id', meta: 'We reply by Sep 9, 2026' },
 ];
 
 export const completedTasks = [
+  { id: 'd0', title: 'Netflix', result: 'Dispute: refunded', amount: 15.99, date: 'Aug 30, 2026', status: 'Done', tone: 'green', icon: 'receipt' },
   { id: 'd1', title: 'Main card activated', result: 'Physical card ••5555', date: 'Aug 28, 2026', status: 'Done', tone: 'green', icon: 'credit-card' },
   { id: 'd2', title: 'DBS ••4417 added', result: 'Bank account', date: 'Aug 22, 2026', status: 'Done', tone: 'green', icon: 'bank' },
   { id: 'd3', title: 'Identity verified', result: 'Account check', date: 'Aug 20, 2026', status: 'Done', tone: 'green', icon: 'face-id' },
+  { id: 'd4', title: 'Phone number confirmed', result: 'Account check', date: 'Aug 19, 2026', status: 'Done', tone: 'green', icon: 'file' },
 ];
 
 export const moneyMovement = {
