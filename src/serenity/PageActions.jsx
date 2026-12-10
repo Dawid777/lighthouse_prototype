@@ -10,6 +10,7 @@ import { IOS } from '../platform.js';
 // One primary and at most one secondary per screen; everything else sits in More.
 // Below 768 and on iPhone the secondary moves to the top of More, the primary stays (768/390 get their own pass next).
 // An action is { id, label, onPress, icon?, description?, danger?, file? }; `file` makes it a FileTrigger (Upload bill).
+// The icon shows only in More; the header buttons are text only, as in Figma.
 export function PageActions({ tools, more = [], secondary, primary }) {
   const roomy = useMedia('(min-width: 768px)') && !IOS;
   const menu = [...(!roomy && secondary ? [secondary] : []), ...more].filter(Boolean);
@@ -17,7 +18,6 @@ export function PageActions({ tools, more = [], secondary, primary }) {
   const button = (a, solid) => {
     const b = (
       <Button size={size} variant={solid ? undefined : 'outlined'} tone={solid ? undefined : 'secondary'}
-        leading={a.icon && !roomy ? <Icon name={a.icon} size={16} /> : undefined}
         onPress={a.file ? undefined : a.onPress}>{a.label}</Button>
     );
     return a.file ? <FileTrigger onSelect={a.onSelect}>{b}</FileTrigger> : b;
