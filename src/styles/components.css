@@ -800,32 +800,38 @@ input[type="search"]::-webkit-search-cancel-button { appearance: none; }
 .srn-table-bar.is-pages { justify-content: flex-end; }
 
 /* ---------- Brand image light (MediaFrame with the Lighthouse brand image) ----------
-   The stage has the image's own ratio and covers the frame (as object-fit: cover), so the lantern sits at the same place on
-   the stage at every size. The light is a warm Fill/Yellow/Subtle, kept in the Light theme because the photo does not change
-   with the mode. Loop: 2 × Duration/Loop/Glow with Easing/Default between keyframes; still under reduced motion. */
+   Figma, Sign up, Brand image: animated lighthouse, "Lighthouse beams turning" (1134:8181). Two beams 180° apart turn at an even
+   speed, seen from the side: on each side the beam is as long as |cos| of the angle, so both sides grow and shrink together, and
+   when a beam faces the viewer the sides vanish and the lantern flares; a warm wash on the wall follows the beams. One turn per
+   2 × Duration/Loop/Glow with Easing/Loop (an even speed); still under reduced motion. The stage has the image's own ratio and
+   covers the frame (as object-fit: cover), so the light stays on the lantern at every size. The light is Fill/Yellow/Subtle,
+   kept in the Light theme because the photo does not change with the mode. */
 .srn-media-frame:has(.lh-brand-stage) { container-type: size; }
 .lh-brand-stage { position: absolute; left: 50%; top: 50%; translate: -50% -50%; aspect-ratio: 4 / 5; width: max(100cqw, 100cqh * 0.8);
-  --lh-lamp-x: 50.8%; --lh-lamp-y: 22.6%; --lh-beam-len: 98%; --lh-beam-h: 16%; }
+  --lh-lamp-x: 50.8%; --lh-lamp-y: 22.6%; --lh-beam-len: 130%; --lh-beam-h: 23%; --lh-halo-h: 48%; --lh-glow: 37.5%; }
 .srn-media-frame--16-9 .lh-brand-stage { aspect-ratio: 16 / 9; width: max(100cqw, 100cqh * 16 / 9);
-  --lh-lamp-x: 49.8%; --lh-lamp-y: 20.8%; --lh-beam-len: 50%; --lh-beam-h: 22%; }
+  --lh-lamp-x: 49.8%; --lh-lamp-y: 20.8%; --lh-beam-len: 70%; --lh-beam-h: 30%; --lh-halo-h: 62%; --lh-glow: 20%; }
 .lh-brand-light { position: absolute; inset: 0; overflow: hidden; pointer-events: none; --lh-light: var(--color-fill-yellow-subtle); }
-.lh-brand-light > * { position: absolute; mix-blend-mode: screen; animation-duration: calc(var(--motion-duration-loop-glow) * 2); animation-timing-function: var(--motion-easing-default); animation-iteration-count: infinite; }
-.lh-brand-wash { left: calc(var(--lh-lamp-x) - 55%); top: calc(var(--lh-lamp-y) - 30%); width: 110%; height: 60%; opacity: 0.5;
-  background: radial-gradient(closest-side, color-mix(in srgb, var(--lh-light) 32%, transparent), color-mix(in srgb, var(--lh-light) 10%, transparent) 50%, transparent);
+.lh-brand-light > * { position: absolute; mix-blend-mode: screen; animation-duration: calc(var(--motion-duration-loop-glow) * 2); animation-timing-function: var(--motion-easing-loop); animation-iteration-count: infinite; }
+.lh-brand-wash { left: calc(var(--lh-lamp-x) - 79%); top: calc(var(--lh-lamp-y) - 32%); width: 158%; height: 64%; opacity: 1;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--lh-light) 50%, transparent), color-mix(in srgb, var(--lh-light) 18%, transparent) 50%, transparent);
   animation-name: lh-brand-wash; }
-.lh-brand-beam { top: calc(var(--lh-lamp-y) - var(--lh-beam-h) / 2); width: var(--lh-beam-len); height: var(--lh-beam-h); opacity: 0; scale: 0.02 1; filter: blur(var(--size-6)); }
-.lh-brand-beam::before { content: ''; position: absolute; inset: 0; }
-.lh-brand-beam--end { left: var(--lh-lamp-x); transform-origin: 0 50%; animation-name: lh-brand-beam-end; }
-.lh-brand-beam--end::before { clip-path: polygon(0 50%, 100% 0, 100% 100%);
-  background: linear-gradient(to right, color-mix(in srgb, var(--lh-light) 75%, transparent), color-mix(in srgb, var(--lh-light) 22%, transparent) 45%, transparent); }
-.lh-brand-beam--start { right: calc(100% - var(--lh-lamp-x)); transform-origin: 100% 50%; animation-name: lh-brand-beam-start; }
-.lh-brand-beam--start::before { clip-path: polygon(100% 50%, 0 0, 0 100%);
-  background: linear-gradient(to left, color-mix(in srgb, var(--lh-light) 75%, transparent), color-mix(in srgb, var(--lh-light) 22%, transparent) 45%, transparent); }
-.lh-brand-glow { left: var(--lh-lamp-x); top: var(--lh-lamp-y); width: 21.6%; aspect-ratio: 1; translate: -50% -50%; opacity: 0.4; scale: 0.85;
-  background: radial-gradient(closest-side, color-mix(in srgb, var(--lh-light) 90%, transparent), color-mix(in srgb, var(--lh-light) 35%, transparent) 35%, transparent);
+.lh-brand-beam, .lh-brand-halo { width: var(--lh-beam-len); animation-name: lh-brand-beam; }
+.lh-brand-beam { top: calc(var(--lh-lamp-y) - var(--lh-beam-h) / 2); height: var(--lh-beam-h); filter: blur(var(--size-4)); }
+.lh-brand-halo { top: calc(var(--lh-lamp-y) - var(--lh-halo-h) / 2); height: var(--lh-halo-h); filter: blur(var(--size-16)); }
+.lh-brand-beam::before, .lh-brand-halo::before { content: ''; position: absolute; inset: 0; }
+.lh-brand-beam--end, .lh-brand-halo--end { left: var(--lh-lamp-x); transform-origin: 0 50%; }
+.lh-brand-beam--start, .lh-brand-halo--start { right: calc(100% - var(--lh-lamp-x)); transform-origin: 100% 50%; }
+.lh-brand-beam--end::before, .lh-brand-halo--end::before { clip-path: polygon(0 50%, 100% 0, 100% 100%); }
+.lh-brand-beam--start::before, .lh-brand-halo--start::before { clip-path: polygon(100% 50%, 0 0, 0 100%); }
+.lh-brand-beam--end::before { background: linear-gradient(to right, var(--lh-light), color-mix(in srgb, var(--lh-light) 50%, transparent) 35%, transparent); }
+.lh-brand-beam--start::before { background: linear-gradient(to left, var(--lh-light), color-mix(in srgb, var(--lh-light) 50%, transparent) 35%, transparent); }
+.lh-brand-halo--end::before { background: linear-gradient(to right, color-mix(in srgb, var(--lh-light) 45%, transparent), color-mix(in srgb, var(--lh-light) 12%, transparent) 50%, transparent); }
+.lh-brand-halo--start::before { background: linear-gradient(to left, color-mix(in srgb, var(--lh-light) 45%, transparent), color-mix(in srgb, var(--lh-light) 12%, transparent) 50%, transparent); }
+.lh-brand-glow { left: var(--lh-lamp-x); top: var(--lh-lamp-y); width: var(--lh-glow); aspect-ratio: 1; translate: -50% -50%; scale: 0.7; opacity: 0.55;
+  background: radial-gradient(closest-side, var(--lh-light), color-mix(in srgb, var(--lh-light) 60%, transparent) 25%, transparent);
   animation-name: lh-brand-glow; }
-@keyframes lh-brand-beam-end { 0% { scale: 0.02 1; opacity: 0; } 25% { scale: 1 1; opacity: 1; } 50%, 100% { scale: 0.02 1; opacity: 0; } }
-@keyframes lh-brand-beam-start { 0%, 50% { scale: 0.02 1; opacity: 0; } 75% { scale: 1 1; opacity: 1; } 100% { scale: 0.02 1; opacity: 0; } }
-@keyframes lh-brand-glow { 0%, 100% { opacity: 0.4; scale: 0.85; } 50% { opacity: 1; scale: 1.15; } }
-@keyframes lh-brand-wash { 0%, 100% { translate: 0; opacity: 0.5; } 25% { translate: 18%; opacity: 0.9; } 50% { translate: 0; opacity: 0.7; } 75% { translate: -18%; opacity: 0.9; } }
+@keyframes lh-brand-beam { 0% { scale: 1.0 1; opacity: 1.0; } 6.25% { scale: 0.924 1; opacity: 0.935; } 12.5% { scale: 0.707 1; opacity: 0.751; } 18.75% { scale: 0.383 1; opacity: 0.475; } 25% { scale: 0.02 1; opacity: 0.15; } 31.25% { scale: 0.383 1; opacity: 0.475; } 37.5% { scale: 0.707 1; opacity: 0.751; } 43.75% { scale: 0.924 1; opacity: 0.935; } 50% { scale: 1.0 1; opacity: 1.0; } 56.25% { scale: 0.924 1; opacity: 0.935; } 62.5% { scale: 0.707 1; opacity: 0.751; } 68.75% { scale: 0.383 1; opacity: 0.475; } 75% { scale: 0.02 1; opacity: 0.15; } 81.25% { scale: 0.383 1; opacity: 0.475; } 87.5% { scale: 0.707 1; opacity: 0.751; } 93.75% { scale: 0.924 1; opacity: 0.935; } 100% { scale: 1.0 1; opacity: 1.0; } }
+@keyframes lh-brand-glow { 0% { scale: 0.7; opacity: 0.55; } 6.25% { scale: 0.703; opacity: 0.551; } 12.5% { scale: 0.812; opacity: 0.606; } 18.75% { scale: 1.26; opacity: 0.83; } 25% { scale: 1.6; opacity: 1.0; } 31.25% { scale: 1.26; opacity: 0.83; } 37.5% { scale: 0.812; opacity: 0.606; } 43.75% { scale: 0.703; opacity: 0.551; } 50% { scale: 0.7; opacity: 0.55; } 56.25% { scale: 0.703; opacity: 0.551; } 62.5% { scale: 0.812; opacity: 0.606; } 68.75% { scale: 1.26; opacity: 0.83; } 75% { scale: 1.6; opacity: 1.0; } 81.25% { scale: 1.26; opacity: 0.83; } 87.5% { scale: 0.813; opacity: 0.606; } 93.75% { scale: 0.703; opacity: 0.551; } 100% { scale: 0.7; opacity: 0.55; } }
+@keyframes lh-brand-wash { 0% { opacity: 1.0; } 6.25% { opacity: 0.951; } 12.5% { opacity: 0.81; } 18.75% { opacity: 0.599; } 25% { opacity: 0.35; } 31.25% { opacity: 0.599; } 37.5% { opacity: 0.81; } 43.75% { opacity: 0.951; } 50% { opacity: 1.0; } 56.25% { opacity: 0.951; } 62.5% { opacity: 0.81; } 68.75% { opacity: 0.599; } 75% { opacity: 0.35; } 81.25% { opacity: 0.599; } 87.5% { opacity: 0.81; } 93.75% { opacity: 0.951; } 100% { opacity: 1.0; } }
 @media (prefers-reduced-motion: reduce) { .lh-brand-light > * { animation: none; } }
