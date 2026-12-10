@@ -402,22 +402,25 @@ button.lh-task-card { cursor: pointer; }
   .lh-home-column .lh-account-tile { flex: 1 1 0; width: auto; min-width: var(--size-0); }
 }
 
-/* Home widgets (Figma 1.0.a Home, Dec 10, 2026): four columns from 1024, two from 768, one on a phone; the widget edge on
-   the title's edge (SR-285). Each widget: Surface/Default, Stroke/Subtle, Corner radius/Container/M, Gap/24 padding and
-   Gap/16 between its parts; the footer adds Gap/8 above the Link. */
+/* Home cards (Figma 1.0.cy AE Simple cards, Dec 10, 2026, after the designer's card 1181:413669): four columns from 1024,
+   two from 768, one on a phone; the card edge on the title's edge (SR-285). Each card: Surface/Raised, Stroke/Subtle,
+   Corner radius/Container/M, Gap/20 padding, Gap/8 between the name and the number, the sentence at the bottom. The name's
+   link covers the card; hover and the focus ring belong to the card. */
 .lh-widgets { display: grid; grid-template-columns: 1fr; gap: var(--gap-16); padding-block-end: var(--gap-128); }
 @media (min-width: 768px) { .lh-widgets { grid-template-columns: repeat(2, minmax(var(--size-0), 1fr)); } }
 @media (min-width: 1024px) { .lh-widgets { grid-template-columns: repeat(4, minmax(var(--size-0), 1fr)); } }
-.lh-widget { display: flex; flex-direction: column; gap: var(--gap-16); min-width: var(--size-0); padding: var(--gap-24);
-  background: var(--color-surface-default); border: var(--stroke-default) solid var(--color-stroke-subtle); border-radius: var(--radius-container-m); color: var(--color-text-primary); }
-.lh-widget-head { display: flex; align-items: center; gap: var(--gap-12); min-height: var(--size-32); }
-.lh-widget-tile { width: var(--size-32); height: var(--size-32); flex: none; display: grid; place-items: center; border: var(--stroke-default) solid var(--color-stroke-subtle);
-  border-radius: var(--radius-container-s); color: var(--color-icon-primary); background: var(--color-surface-default); }
-.lh-widget-title { margin: var(--gap-0); min-width: var(--size-0); }
-.lh-widget-value { display: flex; flex-direction: column; gap: var(--gap-4); }
-.lh-widget-muted { color: var(--color-text-secondary); }
-.lh-widget-desc { margin: var(--gap-0); }
-.lh-widget-foot { padding-block-start: var(--gap-8); margin-block-start: auto; }
+.lh-widget { position: relative; display: flex; flex-direction: column; gap: var(--gap-8); min-width: var(--size-0); min-height: calc(var(--size-160) + var(--size-64));
+  padding: var(--gap-20); background: var(--color-surface-raised); border: var(--stroke-default) solid var(--color-stroke-subtle); border-radius: var(--radius-container-m);
+  color: var(--color-text-primary); transition-property: border-color; transition-duration: var(--motion-duration-feedback); transition-timing-function: var(--motion-easing-default); }
+.lh-widget:has(.lh-widget-cover[data-hovered]) { border-color: var(--color-stroke-default); }
+.lh-widget-ring { position: absolute; inset: var(--size-0); border-radius: var(--radius-container-m); pointer-events: none; }
+.lh-widget-cover[data-focus-visible] + .lh-widget-ring { box-shadow: 0 0 0 var(--size-4) var(--color-stroke-focus-neutral), 0 0 0 var(--size-2) var(--color-surface-default); }
+.lh-widget-title { margin: var(--gap-0); min-width: var(--size-0); color: var(--color-text-secondary); }
+.lh-widget-cover { color: inherit; text-decoration: none; outline: none; cursor: pointer; }
+.lh-widget-cover::after { content: ''; position: absolute; inset: var(--size-0); border-radius: inherit; }
+.lh-widget-number { font-weight: var(--type-weight-semibold); }
+.lh-widget-desc { margin: var(--gap-0); margin-block-start: auto; color: var(--color-text-secondary); }
+/* The link with an arrow, also used by the reminder banner. */
 .lh-widget-link { display: inline-flex; align-items: center; gap: var(--gap-6); }
 /* Home loading (Figma 1.0.c): each Skeleton sits in a line as tall as the text it stands for, so a widget keeps its size. */
 .lh-skeleton-line { display: flex; align-items: center; height: 1lh; }
