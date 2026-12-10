@@ -6,7 +6,6 @@ import { toast } from '../serenity/Overlays.jsx';
 import { Icon } from '../icons.jsx';
 import { IOS } from '../platform.js';
 import { cx } from '../serenity/Button.jsx';
-import { Chart, LinePlot, DonutPlot } from '../serenity/Chart.jsx';
 import { GridList, GridListItem } from '../serenity/GridList.jsx';
 import { useStore, total } from '../data.js';
 import { usePreset, useMedia } from '../hooks.js';
@@ -23,10 +22,31 @@ export function Home({ open, preset: initial }) {
   if (preset.simple) return <HomeSimple open={open} op={op} month={month} />;
   if (IOS) return <HomeIos open={open} openRow={openRow} preset={preset} />;
 
-  // Figma 1.0 Home: one column (Dec 8, 2026, chosen, section 938:24888): one column like the phone, at the start
-  // of the Pane under the title (SR-019, SR-285; Dec 8, 2026, 1A 2A), Send and Add
-  // money in the PageHeader (top right), the total balance and the AccountTiles first, then Transactions, Cards, the
-  // Operating balance chart, the month, spending, Expenses and Recent recipients.
+  return <HomeWidgets open={open} />;
+}
+
+// Home (Figma 1.0.a Home, Dec 10, 2026; 1440 1141:67455, 768 1148:36434, 390 1148:36659; after Midday, without its
+// assistant): eight widgets, one per part of the product: Balance, Cash flow, Invoices, Payments, Tasks, Cards, Expenses and
+// Recent recipients. Each widget: the Home/Widget header (icon tile and title), the number with its label, one line about
+// it and a Link to the page. Four columns from 1024, two from 768, one on a phone. The numbers come from the same store as
+// the pages, so a paid bill or a finished task changes Home too.
+function HomeWidgets({ open }) {
+  const { state } = useStore();
+  const t = total(state);
+  const { month } = state;
+  const unpaid = state.invoices.filter((i) => i.status === 'unpaid' || i.status === 'overdue');
+  const overdueInv = unpaid.filter((i) => i.status === 'overdue');
+  const owed = unpaid.reduce((s, i) => s + i.items.reduce((a, [, q, p]) => a + q * p, 0), 0);
+  const toPay = state.bills.filter((b) => b.group === 'inbox' && b.status !== 'Draft');
+  const late = toPay.filter((b) => / late$/.test(b.status));
+  const todo = state.tasks.filter((k) => k.status === 'To do');
+  const next = todo.find((k) => /^Due /.test(k.meta || ''));
+  const homeCards = state.cards.filter((c) => c.listed === false);
+  const inactive = state.tasks.find((k) => k.action === 'activate');
+  const spent = state.expenses.reduce((s, e) => s + e.amount, 0);
+  const paid = state.recipients.reduce((s, r) => s + r.amount, 0);
+  const since = state.recipients.at(-1)?.when;
+  const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
   return (
     <>
       <PageHeader toolbar={(
@@ -35,82 +55,47 @@ export function Home({ open, preset: initial }) {
           <Button size="m" variant="outlined" tone="secondary" onPress={() => open({ kind: 'add-money' })}>Add money</Button>
         </div>
       )}>Home</PageHeader>
-      <div className="lh-home-column">
-        <div className="lh-section">
-          <Stat size="l" id="total-balance" value={fmt(t)} description="Operating and Reserve">Total balance, USDC</Stat>
-        </div>
-
-        <section className="lh-home-accounts" aria-labelledby="accounts-title">
-          <h2 id="accounts-title" className="srn-gridlist-header text-label-strong-small">Accounts</h2>
-          <div className="lh-account-carousel">
-            {state.accounts.map((a) => (
-              <AccountTile key={a.id} icon={ACCOUNT_ICON[a.id] || 'wallet'} name={a.name} number={`••${a.last4}`} amount={fmt(a.balance)}
-                share={Math.round((a.balance / t) * 100)} caption={`${Math.round((a.balance / t) * 100)}% of total`} onPress={() => openRow(`acc:${a.id}`)} />
-            ))}
-            <AccountTile isNew onPress={() => toast('Opening a new account is not in the prototype')} />
-          </div>
-        </section>
-
-        <div className="lh-list-block">
-          <GridList id="tx" header="Transactions" onAction={(k) => openRow(`tx:${k}`)}>
-            {state.transactions.slice(0, 3).map((tx) => <GridListItem key={tx.id} id={tx.id} description={tx.sub} value={`${signed(tx.amount)} USDC`} isNew={tx.isNew}>{tx.name}</GridListItem>)}
-          </GridList>
-          <div className="lh-list-more"><Link href="#/transactions">All transactions</Link></div>
-        </div>
-        <div className="lh-list-block">
-          <GridList id="cards" header="Cards" onAction={(k) => openRow(`card:${k}`)}>
-            {state.cards.slice(0, 2).map((c) => <GridListItem key={c.id} id={c.id} description={`${c.type} · ••${c.last4}${c.frozen ? ' · Frozen' : ''}`} value={`${fmt(c.balance)} USDC`}>{c.name}</GridListItem>)}
-          </GridList>
-          <div className="lh-list-more"><Link href="#/cards">All cards</Link></div>
-        </div>
-
-        <div className="lh-section">
-          <Chart id="balance" label="Balance" value={`${compactK(op.balance)} USDC`} description="Last 30 days, +4.5%">
-            <LinePlot series={state.balanceSeries} min={320000} max={360000} format={(v, full) => (full ? `${compactK(v)} USDC` : `${v / 1000}K`)}
-              ariaLabel={`Balance over the last 30 days, from ${compactK(state.balanceSeries[0].value)} to ${compactK(state.balanceSeries.at(-1).value)} USDC`} />
-          </Chart>
-        </div>
-        <section className="lh-section lh-stack" aria-labelledby="month-title">
-          <h2 className="text-subtitle-small" id="month-title">{month.label}</h2>
-          <div className="lh-stat-row">
-            <Stat value={`+${fmt(month.moneyIn)}`}>Money in, USDC</Stat>
-            <Stat value={`−${fmt(month.moneyOut)}`} description={`Net ${signed(month.moneyIn - month.moneyOut)}`}>Money spent, USDC</Stat>
-          </div>
-          <div><Link href="#/money-movement">Money movement</Link></div>
-        </section>
-        <div className="lh-section">
-          <Chart id="spend" label="Spending by category" value={`${compactK(state.spendingTotal)} USDC`} description={month.label}>
-            <DonutPlot data={state.spending} total={state.spendingTotal} format={compactK} />
-          </Chart>
-        </div>
-
-        <section className="lh-section lh-stack lh-stack--tight" aria-labelledby="exp-title">
-          <h2 className="text-subtitle-small" id="exp-title">Expenses</h2>
-          {state.expenses.length ? (
-            <>
-              <GridList id="expenses" onAction={(k) => openRow(`exp:${k}`)}>
-                {state.expenses.map((e) => <GridListItem key={e.id} id={e.id} description={`${e.category} · In review`} value={`${fmt(e.amount)} USDC`} isNew={e.isNew}>{e.merchant}</GridListItem>)}
-              </GridList>
-              <div><Link onPress={() => open({ kind: 'expense' })}>Submit another expense</Link></div>
-            </>
-          ) : (
-            <EmptyState icon="inbox" title="No expenses in progress" description="Submit an expense to get paid back."
-              action={<Button size="s" variant="outlined" tone="secondary" onPress={() => open({ kind: 'expense' })}>Submit an expense</Button>} />
-          )}
-        </section>
-
-        <section className="lh-section lh-stack lh-stack--tight" aria-labelledby="rec-title">
-          <h2 className="text-subtitle-small" id="rec-title">Recent recipients</h2>
-          {state.recipients.length ? (
-            <GridList id="recipients" onAction={(k) => openRow(`rec:${k}`)}>
-              {state.recipients.map((r) => <GridListItem key={r.id} id={r.id} description={`Paid ${r.when}`} value={`${fmt(r.amount)} USDC`} isNew={r.isNew}>{r.name}</GridListItem>)}
-            </GridList>
-          ) : (
-            <EmptyState icon="users" title="No one paid yet" description="Recipients you pay will show up here." />
-          )}
-        </section>
+      <div className="lh-section lh-widgets">
+        <Widget id="w-balance" icon="wallet" title="Balance" value={fmt(t)} label="Total balance, USDC" desc="Operating and Reserve." link="View accounts" href="#/money-movement" />
+        <Widget id="w-cash" icon="chart-line-up" title="Cash flow" value={signed(month.moneyIn - month.moneyOut)} label="Net, USDC" desc={`${month.label}.`} link="See money movement" href="#/money-movement" />
+        <Widget id="w-invoices" icon="file" title="Invoices" value={fmt(owed)} label="Outstanding, USDC"
+          desc={overdueInv.length ? `${unpaid.length} unpaid, ${overdueInv.length} overdue.` : `${plural(unpaid.length, 'invoice', 'invoices')} unpaid.`} link="View all invoices" href="#/invoices" />
+        <Widget id="w-payments" icon="send" title="Payments" value={fmt(toPay.reduce((s, b) => s + b.amount, 0))} label="To pay, USDC"
+          desc={late.length ? `${plural(late.length, 'bill is', 'bills are')} overdue.` : 'Nothing is overdue.'} link="View bills" href="#/payments" />
+        <Widget id="w-tasks" icon="check-circle" title="Tasks" value={String(todo.length)} label="To do"
+          desc={next ? `Next one ${next.meta.replace(/^Due/, 'due')}.` : 'You’re all caught up.'} link="View tasks" href="#/tasks" />
+        <Widget id="w-cards" icon="credit-card" title="Cards" value={fmt(homeCards.reduce((s, c) => s + c.balance, 0))} label="On cards, USDC"
+          desc={inactive ? 'Spare card is not active yet.' : `${plural(homeCards.length, 'card', 'cards')} in use.`} link="View cards" href="#/cards" />
+        <Widget id="w-expenses" icon="receipt" title="Expenses" value={fmt(spent)} label="In review, USDC"
+          desc={state.expenses.length ? `${plural(state.expenses.length, 'expense', 'expenses')} in review.` : 'Nothing in review.'} link="Submit an expense" onPress={() => open({ kind: 'expense' })} />
+        <Widget id="w-recipients" icon="users" title="Recent recipients" value={fmt(paid)} label="Paid, USDC"
+          desc={since ? `Since ${since}.` : 'No one paid yet.'} link="Send money" onPress={() => open({ kind: 'send' })} />
       </div>
     </>
+  );
+}
+
+// Home widget (Figma 1.0.a Home): Surface/Default, Stroke/Subtle, Corner radius/Container/M, Gap/24 padding, Gap/16 between
+// the header (Home/Widget header: the icon in a 32 tile, Label/Strong/Large), the number (Number/Large) with its label
+// (Body/Medium, Text/Secondary), the line about it and the footer, which adds Gap/8 above the Link (arrow-right at the end).
+function Widget({ id, icon, title, value, label, desc, link, href, onPress }) {
+  return (
+    <section className="lh-widget" aria-labelledby={`${id}-title`}>
+      <div className="lh-widget-head">
+        <span className="lh-widget-tile" aria-hidden="true"><Icon name={icon} size={16} /></span>
+        <h2 className="lh-widget-title text-label-strong-large" id={`${id}-title`}>{title}</h2>
+      </div>
+      <div className="lh-widget-value">
+        <span className="text-number-large num">{value}</span>
+        <span className="text-body-medium lh-widget-muted">{label}</span>
+      </div>
+      <p className="text-body-medium lh-widget-muted lh-widget-desc">{desc}</p>
+      <div className="lh-widget-foot">
+        <Link href={href} onPress={onPress}>
+          <span className="lh-widget-link">{link}<Icon name="arrow-right" size={16} /></span>
+        </Link>
+      </div>
+    </section>
   );
 }
 
