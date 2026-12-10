@@ -630,9 +630,9 @@ function EditCard({ id }) {
 }
 
 // 1.3 New card
-// 1.3 New card (Figma 1.3 Default and 1.3.a, Dec 10, 2026): from 1024 the screen splits in two, the form on the left and
-// the card on the right, which follows every choice (nickname, format, design, limit) and stays in view while the form
-// scrolls; a new design cross-fades on the card (Expand/Morph content, Duration/Feedback). Below 1024 the card sits above
+// 1.3 New card (Figma 1.3 Default and 1.3.a, Dec 10–11, 2026): from 1024 the Pane splits exactly in half, the form on the
+// left and the card on a grey half on the right, which follows every choice (nickname, format, design, limit) and stays in
+// view while the form scrolls; a new design cross-fades on the card (Expand/Morph content, Duration/Feedback). Below 1024 the card sits above
 // the form, as before.
 function NewCard() {
   const { dispatch } = useStore();
@@ -673,26 +673,35 @@ function NewCard() {
   );
   const design = (CARD_DESIGNS.find((d) => d.id === v.design) || {}).name;
   const limit = v.limit > 0 ? limitText(v) : 'No limit';
-  return (
-    <>
-      <Header inline title="New card" crumbs={[{ label: 'Cards', href: '#/cards' }, { label: 'New card' }]} />
-      {split ? (
-        <div className="lh-section lh-new-card">
-          <Form onSubmit={create} className="lh-form lh-new-card-form">{fields}</Form>
-          <section className="lh-new-card-preview" aria-label="Card preview">
+  const header = <Header inline title="New card" crumbs={[{ label: 'Cards', href: '#/cards' }, { label: 'New card' }]} />;
+  // From 1024 the Pane splits exactly in half: the header and the form on the white half, the card on the grey half
+  // (Surface/Sunken) from the top of the Pane to its bottom, the card centred in the viewport while the form scrolls.
+  if (split) {
+    return (
+      <div className="lh-new-card">
+        <div className="lh-new-card-left">
+          {header}
+          <Form onSubmit={create} className="lh-section lh-form lh-new-card-form">{fields}</Form>
+        </div>
+        <section className="lh-new-card-preview" aria-label="Card preview">
+          <div className="lh-new-card-stage">
             <div className="lh-new-card-art">{card}</div>
             <div className="lh-new-card-caption" aria-live="polite">
               <p className="text-body-large lh-flush">{v.name.trim() || 'New card'}</p>
               <p className="text-body-medium lh-secondary">{`${v.format} · ${design} · ${limit}`}</p>
             </div>
-          </section>
-        </div>
-      ) : (
-        <Form onSubmit={create} className="lh-section lh-form lh-form--centred">
-          <div className="lh-card-visual">{card}</div>
-          {fields}
-        </Form>
-      )}
+          </div>
+        </section>
+      </div>
+    );
+  }
+  return (
+    <>
+      {header}
+      <Form onSubmit={create} className="lh-section lh-form lh-form--centred">
+        <div className="lh-card-visual">{card}</div>
+        {fields}
+      </Form>
     </>
   );
 }
