@@ -122,11 +122,8 @@ function CardList({ preset = {}, selected: openId }) {
   const [query, setQuery] = useState('');
   const filters = useFilters(CARD_FIELDS, preset.status ? { status: [preset.status] } : undefined, preset.filtersOpen);
   const [sort, setSort] = useState(preset.sort || null);
-  const [selected, setSelected] = useState(new Set());
   const listed = load === 'empty' ? [] : state.cards.filter((c) => c.listed !== false);
   const cards = sortItems(listed.filter((c) => (saved === 'all' || c.type === saved) && filters.test(c) && (!query.trim() || `${c.name} ${c.last4}`.toLowerCase().includes(query.trim().toLowerCase()))), CARD_SORTS, sort);
-  const chosen = selected === 'all' ? cards : cards.filter((c) => selected.has(c.id));
-  const toExport = chosen.length ? chosen : cards;
   const [approving, setApproving] = useState(!!preset.approve);
 
   const actions = (
@@ -134,7 +131,7 @@ function CardList({ preset = {}, selected: openId }) {
       {iconButton('Search cards', 'search-s', { onPress: () => { setSearching(!searching); if (searching) setQuery(''); } })}
       <FilterButton filters={filters} />
       <PageActions
-        more={[{ id: 'export', label: chosen.length ? `Export ${chosen.length} selected as CSV` : 'Export as CSV', icon: 'download', onPress: () => exportCsv(toExport) }]}
+        more={[{ id: 'export', label: 'Export as CSV', icon: 'download', onPress: () => exportCsv(cards) }]}
         primary={{ id: 'new', label: 'New card', icon: 'plus', onPress: () => go('#/cards/new') }} />
     </>
   );
@@ -174,9 +171,22 @@ function CardList({ preset = {}, selected: openId }) {
           : wide
             ? (
               <>
-                <Table label="Cards" selectionMode="multiple" selectedKeys={selected} onSelectionChange={setSelected} sorts={CARD_SORTS} sort={sort} onSortChange={setSort}
-                  columns={[{ label: 'Card' }, { label: 'Status' }, { label: 'Type' }, { id: 'Spent', label: 'Spent this month', align: 'end' }]}
-                  rows={cards.map((c) => ({ id: c.id, Card: <span className="lh-card-name"><CardThumb design={c.design} frozen={c.frozen} />{c.name}</span>, CardText: c.name, Type: `${c.type} ••${c.last4}`, Spent: `${fmt(c.spent)} USDC`, Status: <Tone tone={statusTone[c.status] || 'neutral'}>{c.status}</Tone> }))}
+                {/* Mercury-style list (Figma Cards 1.0 and 1.0.j, Dec 10, 2026, 23:30): no select boxes (nothing acts on a
+                    selection), rows l with the last 4 digits under the name, Account, and what is left of the limit under
+                    the amount; the columns share the width of the table. */}
+                <Table label="Cards" className="lh-cards-table" sorts={CARD_SORTS} sort={sort} onSortChange={setSort}
+                  columns={[{ label: 'Card' }, { label: 'Status' }, { label: 'Account' }, { label: 'Type' }, { id: 'Spent', label: 'Spent this month', align: 'end' }]}
+                  rows={cards.map((c) => ({
+                    id: c.id,
+                    Card: <span className="lh-card-name"><CardThumb design={c.design} frozen={c.frozen} /><span className="lh-cell-two"><span>{c.name}</span><span className="text-body-small lh-secondary">{`••${c.last4}`}</span></span></span>,
+                    CardText: `${c.name} ••${c.last4}`,
+                    Status: <Tone tone={statusTone[c.frozen ? 'Frozen' : c.status] || 'neutral'}>{c.frozen ? 'Frozen' : c.status}</Tone>,
+                    StatusText: c.frozen ? 'Frozen' : c.status,
+                    Account: c.account,
+                    Type: c.type,
+                    Spent: <span className="lh-cell-two lh-cell-two--end"><span>{`${fmt(c.spent)} USDC`}</span><span className="text-body-small lh-secondary">{`of ${fmt(c.limit)}`}</span></span>,
+                    SpentText: `${fmt(c.spent)} of ${fmt(c.limit)} USDC`,
+                  }))}
                   currentKey={openId} onAction={(k) => (dockedNow() ? navCard(`#/cards/${k}`) : go(`#/cards/${k}`))} empty={empty} />
               </>
             )
