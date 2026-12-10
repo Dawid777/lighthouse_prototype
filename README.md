@@ -78,7 +78,7 @@ Every screen in the Figma file is in the prototype, linked together. The Sidebar
 
 | Section | Figma | What you can click |
 | --- | --- | --- |
-| Cards | `25:7122` | The list (Manage · Subscriptions), a card's Overview and Transactions, Show number, Freeze, Edit card, Cancel this card, New card → Card ready. |
+| Cards | `25:7122` | The list (All cards · Physical · Virtual); from 1024 a card opens beside the list in a docked panel (1.0.j Card selected, after Mercury): the card, Edit card, Freeze, More (Open card page, Show details, Spend controls, Copy billing address, Report lost or stolen), Spent this month and the facts. The card's page (Overview, Transactions) is `#/cards/<id>/overview`; below 1024 and on iOS a card opens its page. New card → Card ready. |
 | Transactions | `47:9901` | The month's list with a type filter, a transaction's details with the receipt DropZone, Transfer funds (form, review, done), Send money (pick or upload a bill). |
 | Payments | `51:5678` | Inbox · Needs approval · Scheduled · Paid, the overdue Meter, Upload bill. |
 | Money movement, Move money | `84:7472`, `84:7474` | Money in · Money spent, the month chart, an empty month; Transfer, Deposit and Request. |

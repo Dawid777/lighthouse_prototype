@@ -17,7 +17,8 @@ export function Tone({ tone = 'neutral', children }) { return <Badge tone={tone}
 // Serenity Table over the React Aria Table: Columns, Rows that open (onAction) and Cells; a cell value may be a node
 // (a Badge). Rows take arrow keys and Enter; the first data column is the row header. selectionMode="multiple" adds the
 // quiet Checkbox column of the Figma TableHeader and rows (select all in the header); a press on the row still opens it.
-export function Table({ label, columns, rows, onAction, selectionMode, selectedKeys, onSelectionChange, className, empty }) {
+// currentKey marks the row whose record is open beside the table (a docked panel): Fill/Selected/Default and data-current.
+export function Table({ label, columns, rows, onAction, selectionMode, selectedKeys, onSelectionChange, className, empty, currentKey }) {
   const select = selectionMode === 'multiple';
   return (
     <div className={cx('srn-table-wrap', className)}>
@@ -30,7 +31,7 @@ export function Table({ label, columns, rows, onAction, selectionMode, selectedK
         </TableHeader>
         <TableBody items={rows} className="srn-table-body" renderEmptyState={empty ? () => empty : undefined}>
           {(r) => (
-            <Row id={r.id} className={({ isFocusVisible, isHovered, isSelected }) => cx('srn-table-row', onAction && 'is-action', isHovered && 'is-hovered', isSelected && 'is-selected', isFocusVisible && 'effect-focus-inset-neutral')}>
+            <Row id={r.id} data-current={currentKey != null && r.id === currentKey ? 'true' : undefined} className={({ isFocusVisible, isHovered, isSelected }) => cx('srn-table-row', onAction && 'is-action', isHovered && 'is-hovered', isSelected && 'is-selected', currentKey != null && r.id === currentKey && 'is-current', isFocusVisible && 'effect-focus-inset-neutral')}>
               {select && <Cell className="srn-table-cell srn-table-cell--select"><Checkbox slot="selection" className="srn-checkbox--quiet" /></Cell>}
               {columns.map((c) => (
                 <Cell key={c.id || c.label} textValue={typeof r[c.id || c.label] === 'string' ? undefined : r[`${c.id || c.label}Text`]} className={cx('srn-table-cell', 'text-body-medium', c.align === 'end' && 'is-end num', c.strong && 'text-body-strong-medium')}>{r[c.id || c.label]}</Cell>

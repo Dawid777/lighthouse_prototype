@@ -436,6 +436,10 @@ button.lh-task-card { cursor: pointer; }
 .lh-task-board--docked.lh-task-board--columns { grid-template-columns: repeat(auto-fit, minmax(var(--size-320), 1fr)); }
 .lh-task-card.is-selected, .lh-task-board--columns .lh-task-card.is-selected { background: var(--color-fill-selected-default); box-shadow: inset 0 0 0 var(--stroke-default) var(--color-stroke-selected-default); }
 .lh-flush { margin: var(--gap-0); }
+/* Cards 1.0.j: the docked card panel (card, actions, spent this month, facts), Gap/24 between blocks as on the Figma panel. */
+.lh-card-aside { display: flex; flex-direction: column; gap: var(--gap-24); }
+.lh-card-aside-actions { display: flex; gap: var(--gap-8); align-items: center; }
+.lh-card-aside-actions > .srn-button { flex: 1 1 0; }
 .lh-pane:has(.lh-task-board--columns) { view-transition-name: task-board; view-transition-class: motion-expand-morph; }
 /* The task's action sits right under its content in the Sheet too (Figma 1.2.b), not at the bottom of the screen. */
 .srn-sheet .lh-task-dialog .srn-dialog-body { flex: 0 0 auto; }
