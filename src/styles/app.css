@@ -555,3 +555,6 @@ button.lh-task-card { cursor: pointer; }
 .lh-owed-head h2, .lh-owed-head p { margin: var(--gap-0); }
 /* Dialog: Filters on a phone (Figma Tasks 1.0.f at 390): Cancel as wide as its label, Apply fills the rest. */
 .lh-filters-foot--phone > :last-child { flex: 1 1 auto; }
+
+/* The Sort button row of a phone list and of the Tasks board (Dec 10, 2026; SR-287): the button at the start. */
+.lh-sort-row { display: flex; align-items: center; justify-content: space-between; gap: var(--gap-8); }

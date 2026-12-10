@@ -15,10 +15,14 @@ import { TableBar } from '../serenity/TableBar.jsx';
 import { KpiStrip } from '../serenity/Summary.jsx';
 
 const CARD_VIEWS = [{ id: 'all', label: 'All cards' }, { id: 'Physical', label: 'Physical' }, { id: 'Virtual', label: 'Virtual' }];
+// Filters and sorting, the same on every list (Filters.jsx, Dec 10, 2026): Status in Dialog: Filters (the type is the view);
+// the Card and Spent this month columns sort.
+const CARD_FIELDS = [{ id: 'status', label: 'Status', options: ['Active', 'Frozen', 'Suspended'], get: (c) => (c.frozen ? 'Frozen' : c.status) }];
+const CARD_SORTS = [{ id: 'Card', label: 'Card', kind: 'text', get: (c) => c.name }, { id: 'Spent', label: 'Spent this month', kind: 'number', get: (c) => c.spent }];
 import { CARD_DESIGNS } from '../seed.js';
 import { fmt, signed } from '../format.js';
 import { PageActions } from '../serenity/PageActions.jsx';
-import { FilterBar } from '../serenity/FilterBar.jsx';
+import { useFilters, FilterButton, FiltersDialog, FilterTags, NoMatches, SortButton, sortItems } from '../serenity/Filters.jsx';
 import { IOS, stepUp } from '../platform.js';
 
 // Cards (Figma 25:7122), frame by frame:
@@ -116,36 +120,27 @@ function CardList({ preset = {}, selected: openId }) {
   const [saved, setSaved] = useState('all');
   const [searching, setSearching] = useState(false);
   const [query, setQuery] = useState('');
-  const [status, setStatus] = useState(preset.status || 'all');
+  const filters = useFilters(CARD_FIELDS, preset.status ? { status: [preset.status] } : undefined, preset.filtersOpen);
+  const [sort, setSort] = useState(preset.sort || null);
   const [selected, setSelected] = useState(new Set());
   const listed = load === 'empty' ? [] : state.cards.filter((c) => c.listed !== false);
-  const cards = listed.filter((c) => (saved === 'all' || c.type === saved) && (status === 'all' || c.status === status) && (!query.trim() || `${c.name} ${c.last4}`.toLowerCase().includes(query.trim().toLowerCase())));
+  const cards = sortItems(listed.filter((c) => (saved === 'all' || c.type === saved) && filters.test(c) && (!query.trim() || `${c.name} ${c.last4}`.toLowerCase().includes(query.trim().toLowerCase()))), CARD_SORTS, sort);
   const chosen = selected === 'all' ? cards : cards.filter((c) => selected.has(c.id));
   const toExport = chosen.length ? chosen : cards;
   const [approving, setApproving] = useState(!!preset.approve);
 
-  const filterMenu = (
-    <MenuTrigger>
-      {iconButton(status === 'all' ? 'Filters' : `Filters: ${status}`, 'filter')}
-      <Popover placement="bottom end" className="srn-popover--menu">
-        <Menu aria-label="Filter cards" selectionMode="single" selectedKeys={[status]} onSelectionChange={(k) => { const [v] = [...k]; if (v) setStatus(v); }}>
-          <MenuSection title="Status">
-            {['all', 'Active', 'Frozen', 'Suspended'].map((s) => <MenuItem key={s} id={s}>{s === 'all' ? 'All cards' : s}</MenuItem>)}
-          </MenuSection>
-        </Menu>
-      </Popover>
-    </MenuTrigger>
-  );
   const actions = (
     <>
       {iconButton('Search cards', 'search-s', { onPress: () => { setSearching(!searching); if (searching) setQuery(''); } })}
-      {filterMenu}
+      <FilterButton filters={filters} />
       <PageActions
         more={[{ id: 'export', label: chosen.length ? `Export ${chosen.length} selected as CSV` : 'Export as CSV', icon: 'download', onPress: () => exportCsv(toExport) }]}
         primary={{ id: 'new', label: 'New card', icon: 'plus', onPress: () => go('#/cards/new') }} />
     </>
   );
-  const empty = <EmptyState size="s" headingLevel={2} icon="credit-card" title="No cards match" description="Try another name or status." action={<Button size="s" variant="outlined" tone="secondary" onPress={() => { setQuery(''); setStatus('all'); }}>Clear filters</Button>} />;
+  const empty = filters.applied
+    ? <NoMatches filters={filters} what="cards" size="s" />
+    : <EmptyState size="s" headingLevel={2} icon="credit-card" title="No cards match" description="Try another name or card number." action={<Button size="s" variant="outlined" tone="secondary" onPress={() => setQuery('')}>Clear search</Button>} />;
 
   return (
     <>
@@ -167,13 +162,10 @@ function CardList({ preset = {}, selected: openId }) {
           </SearchField>
         </div>
       )}
-      {/* FilterBar (SR-189): "Status is Suspended" with Clear all and the result count, only while a status filter applies. */}
-      {status !== 'all' && load !== 'error' && (
-        <div className="lh-section">
-          <FilterBar filters={[{ id: 'status', field: 'Status', operator: 'is', value: status }]} onRemove={() => setStatus('all')} onClearAll={() => setStatus('all')}
-            count={`${cards.length} ${cards.length === 1 ? 'result' : 'results'}`} />
-        </div>
-      )}
+      {/* FilterBar (SR-189): "Status is Suspended" with Clear all and the result count, only while a filter applies. */}
+      {filters.applied && load !== 'error' && <div className="lh-section"><FilterTags filters={filters} shown={cards.length} /></div>}
+      {/* On a phone the list sorts from the Sort button over it (SR-287); from 768 the column headers sort. */}
+      {!wide && load === 'ready' && listed.length > 0 && <div className="lh-section lh-sort-row"><SortButton sorts={CARD_SORTS} sort={sort} onSortChange={setSort} /></div>}
       <div className="lh-section" data-open-card={openId || ''}>
         {load === 'error'
           ? <EmptyState size="m" headingLevel={2} icon="cloud-off" title="We couldn’t load cards" description="Check your connection and try again." action={<Button size="s" variant="outlined" tone="secondary" onPress={() => setLoad('ready')}>Try again</Button>} />
@@ -182,7 +174,7 @@ function CardList({ preset = {}, selected: openId }) {
           : wide
             ? (
               <>
-                <Table label="Cards" selectionMode="multiple" selectedKeys={selected} onSelectionChange={setSelected}
+                <Table label="Cards" selectionMode="multiple" selectedKeys={selected} onSelectionChange={setSelected} sorts={CARD_SORTS} sort={sort} onSortChange={setSort}
                   columns={[{ label: 'Card' }, { label: 'Status' }, { label: 'Type' }, { id: 'Spent', label: 'Spent this month', align: 'end' }]}
                   rows={cards.map((c) => ({ id: c.id, Card: <span className="lh-card-name"><CardThumb design={c.design} frozen={c.frozen} />{c.name}</span>, CardText: c.name, Type: `${c.type} ••${c.last4}`, Spent: `${fmt(c.spent)} USDC`, Status: <Tone tone={statusTone[c.status] || 'neutral'}>{c.status}</Tone> }))}
                   currentKey={openId} onAction={(k) => (dockedNow() ? navCard(`#/cards/${k}`) : go(`#/cards/${k}`))} empty={empty} />
@@ -198,6 +190,7 @@ function CardList({ preset = {}, selected: openId }) {
       </div>
       {/* The bottom bar of the list keeps only Pagination; not on the iPhone (iOS 1.1). */}
       {!IOS && load === 'ready' && <div className="lh-section lh-table-bar"><TableBar part="pages" views={CARD_VIEWS} value={saved} onChange={setSaved} /></div>}
+      <FiltersDialog filters={filters} />
     </>
   );
 }

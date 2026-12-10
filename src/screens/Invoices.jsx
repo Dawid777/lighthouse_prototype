@@ -18,7 +18,18 @@ import { Chart, BarPlot } from '../serenity/Chart.jsx';
 import { compactK } from '../format.js';
 import { Avatar } from '../serenity/Content.jsx';
 import { PageActions } from '../serenity/PageActions.jsx';
+import { useFilters, FilterButton, FiltersDialog, FilterTags, NoMatches, SortButton, sortItems, orderName } from '../serenity/Filters.jsx';
+import { usePreset } from '../hooks.js';
 
+// Filters and sorting, the same on every list (Filters.jsx, Dec 10, 2026). Invoices: Status and Customer in Dialog: Filters;
+// Customer, Invoice, Due and Amount sort. Customers: Type and Balance; Customer and Owes you sort.
+const INV_STATUS = { overdue: 'Overdue', unpaid: 'Waiting', paid: 'Paid', draft: 'Draft' };
+const INV_SORTS = [
+  { id: 'Customer', label: 'Customer', kind: 'text', get: (i) => i.customer },
+  { id: 'Invoice', label: 'Invoice', kind: 'text', get: (i) => (i.status === 'draft' ? '' : i.id) },
+  { id: 'Due', label: 'Due', kind: 'date', get: (i) => i.due },
+  { id: 'Amount', label: 'Amount', kind: 'number', get: (i) => totalOf(i) },
+];
 const LIST_VIEWS = [{ id: 'all', label: 'All' }, { id: 'unpaid', label: 'Unpaid' }, { id: 'paid', label: 'Paid' }, { id: 'drafts', label: 'Drafts' }];
 
 // Invoices (Figma 55:12505): 1.0 the list (All · Unpaid · Paid · Drafts) and its empty states, 1.1 New invoice (customer,
@@ -38,23 +49,31 @@ const st = (i) => STATUS[i.status](i);
 // Figma 1.0: Customers and More (Reminders) as icon buttons in the PageHeader and New invoice next to them, top right on every
 // width (comment #47, Dec 8, 2026).
 
-export function Invoices({ parts = [] }) {
+export function Invoices({ parts = [], preset: initial }) {
+  const preset = usePreset('invoices', initial) || {};
   const [a, b] = parts;
   if (a === 'new') return <NewInvoice />;
-  if (a === 'customers') return b ? <Customer id={b} /> : <Customers />;
+  if (a === 'customers') return b ? <Customer id={b} /> : <Customers preset={preset} />;
   if (a === 'reminders') return <Reminders />;
   if (a) return <InvoiceDetail id={a} />;
-  return <InvoiceList />;
+  return <InvoiceList preset={preset} />;
 }
 
-function InvoiceList() {
+function InvoiceList({ preset = {} }) {
   const desk = useMedia('(min-width: 1280px)') && !IOS;
   const { state } = useStore();
+  const fields = [
+    { id: 'status', label: 'Status', options: ['Overdue', 'Waiting', 'Paid', 'Draft'], get: (i) => INV_STATUS[i.status] },
+    { id: 'customer', label: 'Customer', options: state.customers.map((c) => c.name), get: (i) => i.customer },
+  ];
+  const filters = useFilters(fields, preset.filters, preset.filtersOpen);
+  const [sort, setSort] = useState(preset.sort || null);
   const [view, setView] = useState(() => (location.hash.includes('view=drafts') ? 'drafts' : 'all'));
   const filter = { all: (i) => i.status !== 'cancelled' && i.status !== 'draft', unpaid: (i) => i.status === 'unpaid' || i.status === 'overdue', paid: (i) => i.status === 'paid', drafts: (i) => i.status === 'draft' }[view];
   const rank = (i) => (i.status === 'overdue' ? 0 : i.status === 'paid' ? 2 : 1);
   const late = (i) => (i.status === 'overdue' ? -(parseInt(i.dueNote, 10) || 0) : 0);
-  const list = state.invoices.filter((i) => !i.archived && filter(i)).map((i, n) => [i, n]).sort((x, y) => rank(x[0]) - rank(y[0]) || late(x[0]) - late(y[0]) || x[1] - y[1]).map(([i]) => i);
+  const inView = state.invoices.filter((i) => !i.archived && filter(i)).map((i, n) => [i, n]).sort((x, y) => rank(x[0]) - rank(y[0]) || late(x[0]) - late(y[0]) || x[1] - y[1]).map(([i]) => i);
+  const list = sortItems(inView.filter(filters.test), INV_SORTS, sort);
   // The summary after Kevin Dukkon (Dec 10, 2026): what customers owe, what is late, what came in and what is not sent yet;
   // the bar splits everything invoiced by status.
   const live = state.invoices.filter((i) => !i.archived);
@@ -73,7 +92,7 @@ function InvoiceList() {
     : <EmptyState title="No invoices yet" description="Create one in under a minute. Customers pay by card, bank transfer or USDC." action={<Button size="s" variant="outlined" tone="secondary" href="#/invoices/new">New invoice</Button>} />;
   return (
     <>
-      <Header inline togglesCentred navCentred title="Invoices" actions={<PageActions tools={IOS ? <ButtonIcon size="s" isSquare={false} aria-label="New invoice" onPress={() => go('#/invoices/new')}><Icon name="plus" size={16} /></ButtonIcon> : undefined}
+      <Header inline togglesCentred navCentred title="Invoices" actions={<PageActions tools={IOS ? <><FilterButton filters={filters} /><ButtonIcon size="s" isSquare={false} aria-label="New invoice" onPress={() => go('#/invoices/new')}><Icon name="plus" size={16} /></ButtonIcon></> : <FilterButton filters={filters} />}
           more={[
             { id: 'customers', label: 'Customers', icon: 'users', onPress: () => go('#/invoices/customers') },
             { id: 'reminders', label: 'Reminder settings', icon: 'notifications', onPress: () => go('#/invoices/reminders') },
@@ -84,6 +103,7 @@ function InvoiceList() {
       {!IOS && !desk && state.invoices.length > 0 && <div className="lh-section lh-views-row"><TableBar part="views" views={LIST_VIEWS} value={view} onChange={setView} /></div>}
       {/* On the iPhone the create action is the + in the toolbar (iOS 2.4.a, SR-077); the web keeps the button. */}
       <div className="lh-section lh-stack">
+        <FilterTags filters={filters} shown={list.length} noun={['invoice', 'invoices']} />
         {state.invoices.length > 0 && (
           <KpiStrip title="Invoices" aside="Oct 8, 2026 · USDC" items={[
             { label: 'Outstanding', value: fmt(outstanding), desc: `${owed.length} invoices waiting` },
@@ -110,7 +130,17 @@ function InvoiceList() {
             </section>
           </div>
         )}
-        {IOS || !roomy
+        {(IOS || !roomy) && inView.length > 0 && <div className="lh-sort-row"><SortButton sorts={INV_SORTS} sort={sort} onSortChange={setSort} /></div>}
+        {filters.applied && !list.length
+          ? <NoMatches filters={filters} what="invoices" />
+          : (IOS || !roomy) && sort && list.length
+          // Sorted, the phone list drops its status groups and becomes one list in that order.
+          ? (
+            <GridList id="inv-sorted" header={orderName(INV_SORTS.find((x) => x.id === sort.column), sort)} onAction={(id) => go(`#/invoices/${id}`)} className="lh-grouped">
+              {list.map((i) => <GridListItem key={i.id} id={i.id} description={`${i.status === 'paid' ? `Paid ${i.paidOn}` : i.status === 'draft' ? 'Draft' : st(i).label} · ${i.status === 'draft' ? 'no number yet' : i.id}`} value={`${fmt(totalOf(i))} USDC`}>{i.customer}</GridListItem>)}
+            </GridList>
+          )
+          : IOS || !roomy
           // On a phone the table becomes a GridList grouped by status (iOS 2.4.a, web 390, SR-082).
           ? (list.length ? [['overdue', 'Overdue'], ['unpaid', 'Unpaid'], ['paid', 'Paid'], ['draft', 'Drafts']].map(([k, head]) => {
               const g = list.filter((i) => i.status === k); if (!g.length) return null;
@@ -120,10 +150,12 @@ function InvoiceList() {
                 </GridList>
               );
             }) : empty)
-          : <Table label="Invoices" columns={[{ label: 'Customer', strong: true }, { label: 'Status' }, { label: 'Invoice' }, { label: 'Due' }, { label: 'Amount', align: 'end' }]} rows={rows} onAction={(k) => go(`#/invoices/${k}`)} empty={empty} />}
+          : <Table label="Invoices" columns={[{ label: 'Customer', strong: true }, { label: 'Status' }, { label: 'Invoice' }, { label: 'Due' }, { label: 'Amount', align: 'end' }]} rows={rows} onAction={(k) => go(`#/invoices/${k}`)} empty={empty}
+              sorts={INV_SORTS} sort={sort} onSortChange={setSort} />}
       </div>
       {/* Web: the views and Pagination in the bottom bar (Tables B2, SR-203); none while there are no invoices at all. */}
       {!IOS && state.invoices.length > 0 && list.length > 0 && <div className="lh-section lh-table-bar"><TableBar part="pages" views={LIST_VIEWS} value={view} onChange={setView} /></div>}
+      <FiltersDialog filters={filters} />
     </>
   );
 }
@@ -370,27 +402,45 @@ function NewCustomerDialog({ isOpen, onOpenChange, initialName = '', onAdded }) 
 }
 
 // 1.3.a Customers: New customer, the search, the count and the Table.
-function Customers() {
+const CUSTOMER_FIELDS = [
+  { id: 'type', label: 'Type', options: ['Organization', 'Person'], get: (c) => (c.company ? 'Person' : 'Organization') },
+  { id: 'balance', label: 'Balance', options: ['Owes you', 'All paid', 'New'], get: (c) => c.balance },
+];
+const CUSTOMER_SORTS = [
+  { id: 'Customer', label: 'Customer', kind: 'text', get: (c) => c.name },
+  { id: 'Owes', label: 'Owes you', kind: 'number', get: (c) => c.owes },
+];
+
+function Customers({ preset = {} }) {
   const roomy = useMedia('(min-width: 768px)');
   const { state } = useStore();
   const [q, setQ] = useState('');
+  const filters = useFilters(CUSTOMER_FIELDS, preset.filters, preset.filtersOpen);
+  const [sort, setSort] = useState(preset.sort || null);
   const [adding, setAdding] = useState(false);
   const owes = (name) => state.invoices.filter((i) => i.customer === name && (i.status === 'unpaid' || i.status === 'overdue')).reduce((s, i) => s + totalOf(i), 0);
   const last = (name) => state.invoices.find((i) => i.customer === name);
-  const list = state.customers.filter((c) => `${c.name} ${c.email}`.toLowerCase().includes(q.toLowerCase()));
+  // Every customer with what the filters and sorting read: what they owe and whether they are new.
+  const all = state.customers.map((c) => ({ ...c, owes: owes(c.name), balance: !last(c.name) ? 'New' : owes(c.name) ? 'Owes you' : 'All paid' }));
+  const list = sortItems(all.filter((c) => filters.test(c) && `${c.name} ${c.email}`.toLowerCase().includes(q.toLowerCase())), CUSTOMER_SORTS, sort);
   const label = (l) => (l.status === 'overdue' ? 'Overdue' : st(l).label);
   const rows = list.map((c) => { const l = last(c.name); return { id: c.id, Customer: c.name, Email: c.email, Last: l ? l.id : '—', Owes: `${fmt(owes(c.name))} USDC`, Status: l ? <Tone tone={owes(c.name) ? st(l).tone : 'green'}>{owes(c.name) ? label(l) : 'All paid'}</Tone> : <Tone>New</Tone> }; });
   return (
     <>
       <Header title="Customers" crumbs={[{ label: 'Invoices', href: '#/invoices' }, { label: 'Customers' }]}
-        actions={IOS ? <ButtonIcon size="s" isSquare={false} aria-label="New customer" onPress={() => setAdding(true)}><Icon name="plus" size={16} /></ButtonIcon>
-          : <PageActions more={[{ id: 'export', label: 'Export as CSV', icon: 'download', onPress: () => toast('Customers exported', 'success', { description: `${list.length} rows as CSV` }) }]}
+        actions={IOS ? <><FilterButton filters={filters} /><ButtonIcon size="s" isSquare={false} aria-label="New customer" onPress={() => setAdding(true)}><Icon name="plus" size={16} /></ButtonIcon></>
+          : <PageActions tools={<FilterButton filters={filters} />} more={[{ id: 'export', label: 'Export as CSV', icon: 'download', onPress: () => toast('Customers exported', 'success', { description: `${list.length} rows as CSV` }) }]}
             secondary={{ id: 'invoice', label: 'New invoice', onPress: () => go('#/invoices/new') }}
             primary={{ id: 'new', label: 'New customer', icon: 'plus', onPress: () => setAdding(true) }} />} />
       <div className="lh-section lh-stack">
         <TextField aria-label="Search customers" size="l" placeholder="Search by name or email" value={q} onChange={setQ} />
-        <p className="text-body-small lh-secondary" aria-live="polite">{list.length} customers</p>
-        {IOS
+        {filters.applied
+          ? <FilterTags filters={filters} shown={list.length} noun={['customer', 'customers']} />
+          : <p className="text-body-small lh-secondary" aria-live="polite">{list.length} customers</p>}
+        {(IOS || !roomy) && all.length > 0 && <div className="lh-sort-row"><SortButton sorts={CUSTOMER_SORTS} sort={sort} onSortChange={setSort} /></div>}
+        {filters.applied && !list.length
+          ? <NoMatches filters={filters} what="customers" />
+          : IOS
           // On the iPhone the table becomes a GridList (iOS 2.4.g, SR-082): who owes you, what their last invoice says, the amount.
           ? (list.length ? (
               <GridList id="customers" header="Owes you" onAction={(k) => go(`#/invoices/customers/${k}`)} className="lh-grouped">
@@ -399,9 +449,11 @@ function Customers() {
               </GridList>
             ) : <EmptyState title={q ? 'No customer matches' : 'No customers yet'} description="Add a customer once and pick them on every new invoice." />)
           : <Table label="Customers" columns={[{ label: 'Customer', strong: true }, { label: 'Email' }, { id: 'Last', label: 'Last invoice' }, { id: 'Owes', label: 'Owes you', align: 'end' }, { label: 'Status' }]} rows={rows} onAction={(k) => go(`#/invoices/customers/${k}`)}
+              sorts={CUSTOMER_SORTS} sort={sort} onSortChange={setSort}
               empty={<EmptyState title={q ? 'No customer matches' : 'No customers yet'} description="Add a customer once and pick them on every new invoice." />} />}
       </div>
       <NewCustomerDialog isOpen={adding} onOpenChange={setAdding} />
+      <FiltersDialog filters={filters} />
     </>
   );
 }

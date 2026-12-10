@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { Form, MenuTrigger, Button as AriaButton, CheckboxGroup, Label } from 'react-aria-components';
 import { Checkbox } from '../serenity/Fields.jsx';
 import { Disclosure } from '../serenity/Layout.jsx';
-import { FilterBar } from '../serenity/FilterBar.jsx';
+import { useFilters, FilterButton, FiltersDialog, FilterTags, NoMatches, SortButton, sortItems } from '../serenity/Filters.jsx';
 import { Button, ButtonGroup, ButtonIcon, cx } from '../serenity/Button.jsx';
 import { TextField, Select } from '../serenity/Fields.jsx';
 import { Dialog, Modal, Sheet, toast, Popover, Menu, MenuItem } from '../serenity/Overlays.jsx';
@@ -58,38 +58,40 @@ const CAUGHT_UP = { icon: 'check-circle', title: 'You’re all caught up', descr
 const KINDS = ['Account checks', 'Cards', 'Payment disputes', 'Money and wallets'];
 export const kindOf = (t) => (/dispute/i.test(`${t.type || ''} ${t.result || ''}`) ? 'Payment disputes' : t.icon === 'credit-card' ? 'Cards' : t.icon === 'bank' || t.icon === 'wallet' ? 'Money and wallets' : 'Account checks');
 const STATUSES = ['To do', 'In review', 'Done'];
-const NONE = { kinds: [], statuses: [] };
-const list = (a) => (a.length > 2 ? `${a.slice(0, 2).join(', ')} +${a.length - 2}` : a.join(', '));
+// The shared filters and sorting (Filters.jsx, Dec 10, 2026): Kind, then Status; the board sorts inside every column by the
+// date on the card or the amount, from the Sort button over the board.
+const FIELDS = [
+  { id: 'kinds', label: 'Kind', options: KINDS, get: kindOf },
+  { id: 'statuses', label: 'Status', options: STATUSES, get: (t) => t.status },
+];
+const SORTS = [
+  { id: 'date', label: 'Date', kind: 'date', get: (t) => t.date || t.meta },
+  { id: 'amount', label: 'Amount', kind: 'number', get: (t) => t.amount },
+];
 
 function TaskList({ preset = {}, selected }) {
   const { state } = useStore();
   const wide = useWide();
-  const [filters, setFilters] = useState(preset.filters || NONE);
-  const [dialog, setDialog] = useState(!!preset.filtersOpen);
-  const match = (t, status) => (!filters.kinds.length || filters.kinds.includes(kindOf(t))) && (!filters.statuses.length || filters.statuses.includes(status));
+  const filters = useFilters(FIELDS, preset.filters, preset.filtersOpen);
+  const [sort, setSort] = useState(preset.sort || null);
   const open = state.tasks;
   const done = state.completedTasks;
   const caption = open.length ? `${open.length} open` : 'No open tasks';
-  const itemsOf = (label) => (label === 'Done' ? done : open.filter((t) => t.status === label)).filter((t) => match(t, label));
-  const applied = filters.kinds.length + filters.statuses.length > 0;
+  const itemsOf = (label) => sortItems((label === 'Done' ? done : open.filter((t) => t.status === label)).filter(filters.test), SORTS, sort);
+  const applied = filters.applied;
   const shown = GROUPS.reduce((n, [label]) => n + itemsOf(label).length, 0);
-  const groups = applied && filters.statuses.length ? GROUPS.filter(([l]) => filters.statuses.includes(l)) : GROUPS;
-  const tags = [
-    filters.kinds.length && { id: 'kinds', field: 'Kind', operator: 'is', value: list(filters.kinds) },
-    filters.statuses.length && { id: 'statuses', field: 'Status', operator: 'is', value: list(filters.statuses) },
-  ].filter(Boolean);
-  const clearAll = () => { const before = filters; setFilters(NONE); toast('Filters cleared', 'neutral', { action: { label: 'Undo', onPress: () => setFilters(before) } }); };
-  const count = (filters.kinds.length ? 1 : 0) + (filters.statuses.length ? 1 : 0);
+  const groups = applied && filters.value.statuses.length ? GROUPS.filter(([l]) => filters.value.statuses.includes(l)) : GROUPS;
+  const any = open.length + done.length > 0;
   return (
     <>
-      <Header inline title="Tasks" description={caption}
-        actions={<ButtonIcon size="s" isSquare={false} aria-label={count ? `Filters, ${count} applied` : 'Filters'} onPress={() => setDialog(true)} className="lh-filter-trigger"><Icon name="filter" size={16} />{count > 0 && <span className="lh-filter-count text-caption-strong-small" aria-hidden="true">{count}</span>}</ButtonIcon>} />
+      <Header inline title="Tasks" description={caption} actions={<FilterButton filters={filters} />} />
       <div className="lh-section lh-stack">
-        <FilterBar size="l" filters={tags} onRemove={(k) => setFilters((f) => ({ ...f, [k]: [] }))} onClearAll={clearAll} count={`${shown} ${shown === 1 ? 'result' : 'results'}`} />
-        {!open.length && !done.length
+        {any && <div className="lh-sort-row"><SortButton sorts={SORTS} sort={sort} onSortChange={setSort} /></div>}
+        <FilterTags filters={filters} shown={shown} />
+        {!any
           ? <EmptyState {...CAUGHT_UP} />
           : applied && !shown
-            ? <EmptyState size="m" headingLevel={2} icon="filter" title="No tasks match these filters" description="Remove a filter or clear them all." action={<Button size="s" variant="outlined" tone="secondary" onPress={() => setFilters(NONE)}>Clear filters</Button>} />
+            ? <NoMatches filters={filters} what="tasks" />
             : (
               <div data-open-task={selected || ''} className={cx('lh-task-board', wide && 'lh-task-board--columns', selected && 'lh-task-board--docked')} style={wide ? { '--lh-task-cols': groups.length } : undefined}>
                 {!wide && !open.length && !applied && <EmptyState size="m" {...CAUGHT_UP} />}
@@ -114,46 +116,9 @@ function TaskList({ preset = {}, selected }) {
               </div>
             )}
       </div>
-      <FiltersDialog isOpen={dialog} onClose={() => setDialog(false)} value={filters} onApply={(f) => { setFilters(f); setDialog(false); }} />
+      <FiltersDialog filters={filters} />
     </>
   );
-}
-
-// Dialog: Filters (Modal width m, SR-189, SR-193): one Disclosure per filter, both open; the footer is Cancel, Save (outlined,
-// once a filter is chosen) and Apply (always on), no close X and no Clear all. Escape and Cancel never apply.
-function FiltersDialog({ isOpen, onClose, value, onApply }) {
-  const [draft, setDraft] = useState(value);
-  React.useEffect(() => { if (isOpen) setDraft(value); }, [isOpen, value]);
-  const chosen = draft.kinds.length + draft.statuses.length > 0;
-  // Figma Tasks 1.0.f (Dec 10, 2026): Dialog: Filters with Kind, then Status, both CheckboxGroups; a Modal width=m from 768
-  // and, on a phone, the mobile Dialog: Filters in a Sheet from the bottom (Sheet position=bottom, snapPoint=content) with
-  // Button size l, Apply filling the row.
-  const phone = !useMedia('(min-width: 768px)');
-  const size = phone ? 'l' : 'm';
-  const dialog = (
-    <Dialog title="Filters"
-      footer={<ButtonGroup className={phone ? 'lh-filters-foot--phone' : undefined}>
-        <Button slot="close" variant="outlined" tone="secondary" size={size}>Cancel</Button>
-        {chosen && <Button variant="outlined" tone="secondary" size={size} onPress={() => toast('Saving filters as a view is not in the prototype')}>Save</Button>}
-        <Button size={size} onPress={() => onApply(draft)}>Apply</Button>
-      </ButtonGroup>}>
-      <div className="lh-filters">
-        <Disclosure title="Kind" defaultExpanded>
-          <CheckboxGroup aria-label="Kind" value={draft.kinds} onChange={(k) => setDraft({ ...draft, kinds: k })} className="lh-check-group">
-            {KINDS.map((k) => <Checkbox key={k} value={k}>{k}</Checkbox>)}
-          </CheckboxGroup>
-        </Disclosure>
-        <Disclosure title="Status" defaultExpanded>
-          <CheckboxGroup aria-label="Status" value={draft.statuses} onChange={(k) => setDraft({ ...draft, statuses: k })} className="lh-check-group">
-            {STATUSES.map((k) => <Checkbox key={k} value={k}>{k}</Checkbox>)}
-          </CheckboxGroup>
-        </Disclosure>
-      </div>
-    </Dialog>
-  );
-  return phone
-    ? <Sheet position="bottom" isOpen={isOpen} onOpenChange={(o) => !o && onClose()}>{dialog}</Sheet>
-    : <Modal width="m" isOpen={isOpen} onOpenChange={(o) => !o && onClose()}>{dialog}</Modal>;
 }
 
 // TaskCard (local to Lighthouse, Figma 🔗 Components 883:8954), one anatomy for every task since Dec 10, 2026: the kind of

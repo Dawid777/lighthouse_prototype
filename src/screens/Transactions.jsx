@@ -17,8 +17,8 @@ import { TableBar } from '../serenity/TableBar.jsx';
 const DIRECTIONS = [{ id: 'all', label: 'All' }, { id: 'in', label: 'Money in' }, { id: 'out', label: 'Money out' }];
 import { GridList, GridListItem } from '../serenity/GridList.jsx';
 import { fmt, signed } from '../format.js';
-import { FilterBar } from '../serenity/FilterBar.jsx';
 import { PageActions } from '../serenity/PageActions.jsx';
+import { useFilters, FilterButton, FiltersDialog, FilterTags, NoMatches, SortButton, sortItems, orderName } from '../serenity/Filters.jsx';
 
 // Transactions (Figma 47:9901): 1.0 the month's list with a type filter, 1.1 transaction details with the receipt, 1.2
 // Transfer funds (form, review, done), 1.3 Send money (pick a recipient). Routes: #/transactions, #/transactions/<id>,
@@ -28,6 +28,17 @@ const statusTone = { Completed: 'green', Pending: 'amber', Failed: 'red', Proces
 const TYPES = ['All types', 'Card payment', 'Deposit', 'Withdrawal', 'Reward', 'Internal transfer'];
 // Below 1024 (Figma 1.0.a All, 1.0.b Filtered at 768 and 390) the list is grouped by day: the time and the type in the
 // description, the state first when it isn't Completed.
+// Filters and sorting, the same on every list (Filters.jsx, Dec 10, 2026): Type and Status in Dialog: Filters (the direction
+// is the view); Merchant, Date and Amount sort. Card payments alone turn the summary into card spend.
+const TX_FIELDS = [
+  { id: 'type', label: 'Type', options: TYPES.slice(1), get: (t) => t.type },
+  { id: 'status', label: 'Status', options: ['Completed', 'Pending', 'Failed'], get: (t) => t.status },
+];
+const TX_SORTS = [
+  { id: 'Merchant', label: 'Merchant', kind: 'text', get: (t) => t.name },
+  { id: 'Date', label: 'Date', kind: 'date', get: (t) => t.date },
+  { id: 'Amount', label: 'Amount', kind: 'number', get: (t) => t.amount },
+];
 const dayOf = (t) => t.date.split(' ').slice(1).join(' ');
 const BANK_PENDING = { id: 'bank-pending', name: 'Bank transfer', type: 'Deposit, from 10,000.00 AED', sub: 'Waiting for your bank', date: '2:05pm Dec 1, 2026', amount: 2714.05, status: 'Waiting for your bank' };
 const describe = (t, card) => {
@@ -54,11 +65,12 @@ export function Transactions({ parts = [], open, preset: initial }) {
 function TransactionList({ open, preset = {} }) {
   const { state } = useStore();
   const [load, setLoad] = useState(preset.state || 'ready');
-  const [type, setType] = useState(preset.type || 'All types');
+  const filters = useFilters(TX_FIELDS, preset.type ? { type: [preset.type] } : preset.filters, preset.filtersOpen);
+  const [sort, setSort] = useState(preset.sort || null);
   const [dir, setDir] = useState('all');
-  const byType = type === 'All types' ? state.transactions : state.transactions.filter((t) => t.type === type);
-  const list = dir === 'all' ? byType : byType.filter((t) => (dir === 'in' ? t.amount > 0 : t.amount < 0));
-  const card = type === 'Card payment';
+  const byType = state.transactions.filter(filters.test);
+  const list = sortItems(dir === 'all' ? byType : byType.filter((t) => (dir === 'in' ? t.amount > 0 : t.amount < 0)), TX_SORTS, sort);
+  const card = filters.value.type.length === 1 && filters.value.type[0] === 'Card payment';
   // Sums leave out what did not go through (Failed); Pending counts, as the money is on its way.
   const counted = list.filter((t) => t.status !== 'Failed');
   const inSum = counted.filter((t) => t.amount > 0).reduce((s, t) => s + t.amount, 0);
@@ -71,7 +83,7 @@ function TransactionList({ open, preset = {} }) {
   const desktop = useWide();
   // Figma Transactions 1.0.e and iOS 1.3.a Bank transfer pending (decision 1A, Dec 2, 2026): the transfer in progress sits on
   // top until the money is added, and opens its status (Add money 2.3); it is not counted in the sums or the balance.
-  const bank = (state.bankPending || preset.bankPending) && !card && dir !== 'out' ? BANK_PENDING : null;
+  const bank = (state.bankPending || preset.bankPending) && !filters.applied && dir !== 'out' ? BANK_PENDING : null;
   const shown = bank ? [bank, ...list] : list;
   const openRow = (k) => (k === BANK_PENDING.id ? open({ kind: 'add-money', step: 'status', preset: { method: 'bank', stage: 'waiting' } }) : go(`#/transactions/${k}`));
   const rows = shown.map((t) => ({ id: t.id, Merchant: t.name, Type: card ? (t.card || '—') : t.type, Date: t.date, Amount: `${signed(t.amount)} USDC`, Status: <Tone tone={statusTone[t.status] || 'neutral'}>{t.status}</Tone> }));
@@ -81,14 +93,7 @@ function TransactionList({ open, preset = {} }) {
       {/* The view switch sits in the PageHeader title row, right of the title, from 1280 up (Figma 1.0.a All, Dec 9, 2026); below 1280 it keeps its row under the PageHeader. */}
       <Header inline togglesCentred navCentred title={IOS ? 'Activity' : 'Transactions'}
         toggles={desk && load === 'ready' ? <TableBar part="views" views={DIRECTIONS} value={dir} onChange={setDir} /> : undefined} actions={<>
-        <MenuTrigger>
-          <ButtonIcon size="s" isSquare={false} aria-label={type === 'All types' ? 'Filter' : `Filter: ${type}`}><Icon name="filter" size={16} /></ButtonIcon>
-          <Popover placement="bottom end" className="srn-popover--menu">
-            <Menu aria-label="Filter transactions" selectionMode="single" selectedKeys={[type]} onSelectionChange={(k) => { const [v] = [...k]; if (v) setType(v); }}>
-              <MenuSection title="Type">{TYPES.map((t) => <MenuItem key={t} id={t}>{t}</MenuItem>)}</MenuSection>
-            </Menu>
-          </Popover>
-        </MenuTrigger>
+        <FilterButton filters={filters} />
         <PageActions
           more={[
             { id: 'move', label: 'Move money', icon: 'switch-horizontal', description: 'Between your own accounts', onPress: () => open({ kind: 'transfer' }) },
@@ -108,8 +113,7 @@ function TransactionList({ open, preset = {} }) {
       ) : (
       <div className="lh-section lh-stack">
         {/* FilterBar (Tag: Filter "Type is Card payments", Clear all, the result count), only while the filter applies. */}
-        <FilterBar filters={type === 'All types' ? [] : [{ id: 'type', field: 'Type', operator: 'is', value: type === 'Card payment' ? 'Card payments' : type }]}
-          onRemove={() => setType('All types')} onClearAll={() => setType('All types')} count={`${list.length} results`} />
+        <FilterTags filters={filters} shown={list.length} />
         {/* The month in one card after Kevin Dukkon (Dec 10, 2026): the numbers side by side, the label over the number. */}
         <KpiStrip title={card ? 'Card spend, August 2026' : 'August 2026'} aside={`Aug 1–27, 2026 · USDC`} items={card
           ? [
@@ -123,9 +127,21 @@ function TransactionList({ open, preset = {} }) {
             { label: 'Net', value: signed(inSum - outSum), desc: 'In minus out' },
             { label: 'Pending', value: fmt(pendingAll), desc: `${count((t) => t.status === 'Pending')} not settled yet` },
           ]} />
+        {/* A phone list sorts from the Sort button over it (SR-287); from 768 the column headers sort. */}
+        {!roomy && list.length > 0 && <div className="lh-sort-row"><SortButton sorts={TX_SORTS} sort={sort} onSortChange={setSort} /></div>}
         {/* Tables B2: a table from 768 (Status after the merchant, SR-205; below 1024 without the Type column), a list by day on a phone. */}
-        {roomy
-          ? <Table label="Transactions" columns={[{ label: 'Merchant', strong: true }, { label: 'Status' }, (card || desktop) && { label: card ? 'Card' : 'Type', id: 'Type' }, { label: 'Date' }, { label: 'Amount', align: 'end' }].filter(Boolean)} rows={rows} onAction={openRow} />
+        {filters.applied && !list.length
+          ? <NoMatches filters={filters} what="transactions" />
+          : roomy
+          ? <Table label="Transactions" columns={[{ label: 'Merchant', strong: true }, { label: 'Status' }, (card || desktop) && { label: card ? 'Card' : 'Type', id: 'Type' }, { label: 'Date' }, { label: 'Amount', align: 'end' }].filter(Boolean)} rows={rows} onAction={openRow}
+              sorts={TX_SORTS} sort={sort} onSortChange={setSort} />
+          : sort && sort.column !== 'Date'
+          // Sorted by merchant or amount, the phone list drops the days and becomes one list in that order.
+          ? (
+            <GridList id="tx-sorted" header={orderName(TX_SORTS.find((x) => x.id === sort.column), sort)} onAction={openRow} className="lh-grouped">
+              {shown.map((t) => <GridListItem key={t.id} id={t.id} description={t.id === BANK_PENDING.id ? BANK_PENDING.sub : `${describe(t, card)} · ${dayOf(t)}`} value={`${signed(t.amount)} USDC`}>{t.name}</GridListItem>)}
+            </GridList>
+          )
           : days.map((day) => (
             <GridList key={day} id={`day-${day.replace(/\W+/g, '-')}`} header={day} onAction={openRow} className="lh-grouped">
               {shown.filter((t) => dayOf(t) === day).map((t) => <GridListItem key={t.id} id={t.id} description={t.id === BANK_PENDING.id ? BANK_PENDING.sub : describe(t, card)} value={`${signed(t.amount)} USDC`}>{t.name}</GridListItem>)}
@@ -134,6 +150,7 @@ function TransactionList({ open, preset = {} }) {
       </div>
       )}
       {!IOS && load === 'ready' && <div className="lh-section lh-table-bar"><TableBar part="pages" views={DIRECTIONS} value={dir} onChange={setDir} /></div>}
+      <FiltersDialog filters={filters} />
     </>
   );
 }

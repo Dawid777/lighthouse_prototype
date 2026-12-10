@@ -16,6 +16,7 @@ import { useStore } from '../data.js';
 import { PageActions } from '../serenity/PageActions.jsx';
 import { IOS } from '../platform.js';
 import { moneyMovement } from '../seed.js';
+import { useFilters, FilterButton, FiltersDialog, FilterTags, NoMatches, SortButton, sortItems, orderName } from '../serenity/Filters.jsx';
 import { fmt, signed, compactK } from '../format.js';
 
 const go = (h) => { location.hash = h; };
@@ -31,6 +32,20 @@ const GROUPS = [
   ['Scheduled', (b) => b.group === 'scheduled', (b) => `Auto-pay, ${b.due}`],
   ['Drafts', (b) => b.status === 'Draft', (b) => (/^No /.test(b.invoice) ? 'Draft, no invoice no.' : `Draft, due ${b.due}`)],
   ['Paid', (b) => b.group === 'paid', (b) => `Paid · ${b.due}`],
+];
+
+// Filters and sorting, the same on every list (Filters.jsx, Dec 10, 2026): Status (the phone groups) and Amount in Dialog:
+// Filters (the views stay the views); Vendor, Due and Amount sort.
+const statusOf = (b) => { const g = GROUPS.find(([, test]) => test(b)); return g ? (g[0] === 'Drafts' ? 'Draft' : g[0]) : 'To pay'; };
+const sizeOf = (b) => (b.amount < 1000 ? 'Under 1,000 USDC' : b.amount <= 10000 ? '1,000 to 10,000 USDC' : 'Over 10,000 USDC');
+const BILL_FIELDS = [
+  { id: 'status', label: 'Status', options: ['Overdue', 'Due soon', 'To pay', 'Scheduled', 'Draft', 'Paid'], get: statusOf },
+  { id: 'amount', label: 'Amount', options: ['Under 1,000 USDC', '1,000 to 10,000 USDC', 'Over 10,000 USDC'], get: sizeOf },
+];
+const BILL_SORTS = [
+  { id: 'Vendor', label: 'Vendor', kind: 'text', get: (b) => b.vendor },
+  { id: 'Due', label: 'Due', kind: 'date', get: (b) => b.due },
+  { id: 'Amount', label: 'Amount', kind: 'number', get: (b) => b.amount },
 ];
 
 // Dec 10, 2026: a bill opens in a panel over the list (Sheet from the end edge from 768, a centred Modal below it, SR-276),
@@ -53,7 +68,10 @@ function PaymentList({ preset: initial }) {
   const [load, setLoad] = useState(preset.state || 'ready');
   const all = load === 'empty' ? [] : state.bills;
   const open = all.filter((b) => b.group !== 'paid');
-  const bills = view === 'inbox' ? open : all.filter((b) => b.group === view);
+  const filters = useFilters(BILL_FIELDS, preset.filters, preset.filtersOpen);
+  const [sort, setSort] = useState(preset.sort || null);
+  const inView = view === 'inbox' ? open : all.filter((b) => b.group === view);
+  const bills = sortItems(inView.filter(filters.test), BILL_SORTS, sort);
   // The summary after Kevin Dukkon (Dec 10, 2026): what is open, what is late, what is due this week (Sep 2–8, 2026) and
   // what pays itself; the bar splits the open total by when it is due.
   const sum = (l) => l.reduce((s, b) => s + b.amount, 0);
@@ -70,7 +88,7 @@ function PaymentList({ preset: initial }) {
   const upload = <FileTrigger onSelect={(f) => f && f[0] && toast(`${f[0].name} added to the Inbox`, 'success')}><Button size={wide || IOS ? 'm' : 's'} variant="outlined" tone="secondary">Upload bill</Button></FileTrigger>;
   const copyEmail = () => { try { navigator.clipboard.writeText('bills@firefly.lighthouse.co'); } catch { /* */ } toast('Email address copied', 'success', { description: 'bills@firefly.lighthouse.co' }); };
   const tools = (
-    <PageActions
+    <PageActions tools={<FilterButton filters={filters} />}
       more={[
         { id: 'recipients', label: 'Recipients', icon: 'users', onPress: () => toast('Recipients open here in the product') },
         { id: 'email', label: 'Copy the bills email address', icon: 'copy', description: 'Forward bills to it, they land in the Inbox', onPress: copyEmail },
@@ -99,6 +117,7 @@ function PaymentList({ preset: initial }) {
       <div className="lh-section lh-stack">
         {nothing || (
           <>
+            <FilterTags filters={filters} shown={bills.length} noun={['bill', 'bills']} />
             <KpiStrip title="Bills to pay" aside="Sep 2, 2026 · USDC" items={[
               { label: 'Open', value: fmt(sum(unpaid)), desc: `${unpaid.length} bills` },
               { label: 'Overdue', value: fmt(sum(late)), tone: late.length ? 'danger' : undefined, desc: late.length ? `${late.length} bills, oldest ${oldest} days late` : 'Nothing late' },
@@ -112,9 +131,19 @@ function PaymentList({ preset: initial }) {
                 { label: 'Auto-pay', value: sum(auto), display: fmt(sum(auto)), color: 'var(--color-stroke-strong)' },
               ]} />
             </KpiStrip>
-            {wide
-              ? <Table label={`Bills: ${VIEWS.find((v) => v.id === view).label}`} columns={[{ label: 'Vendor', strong: true }, { label: 'Status' }, { label: 'Invoice' }, { id: 'Due', label: view === 'paid' ? 'Paid on' : 'Due' }, { label: 'Amount', align: 'end' }]} rows={rows}
+            {!wide && inView.length > 0 && <div className="lh-sort-row"><SortButton sorts={BILL_SORTS} sort={sort} onSortChange={setSort} /></div>}
+            {filters.applied && !bills.length
+              ? <NoMatches filters={filters} what="bills" />
+              : wide
+              ? <Table label={`Bills: ${VIEWS.find((v) => v.id === view).label}`} sorts={BILL_SORTS} sort={sort} onSortChange={setSort} columns={[{ label: 'Vendor', strong: true }, { label: 'Status' }, { label: 'Invoice' }, { id: 'Due', label: view === 'paid' ? 'Paid on' : 'Due' }, { label: 'Amount', align: 'end' }]} rows={rows}
                   onAction={openBill} empty={<EmptyState title={viewEmpty} description="Bills you upload or forward to bills@firefly.lighthouse.co land here." />} />
+              : bills.length && sort
+                // Sorted, the phone list drops its groups and becomes one list in that order.
+                ? (
+                  <GridList id="bills-sorted" header={orderName(BILL_SORTS.find((x) => x.id === sort.column), sort)} onAction={openBill} className="lh-grouped">
+                    {bills.map((b) => { const g = GROUPS.find(([, test]) => test(b)); return <GridListItem key={b.id} id={b.id} description={g ? g[2](b) : b.status} value={`${fmt(b.amount)} USDC`}>{b.vendor}</GridListItem>; })}
+                  </GridList>
+                )
               : bills.length
                 ? GROUPS.map(([name, test, desc]) => {
                   const list = bills.filter(test);
@@ -129,6 +158,7 @@ function PaymentList({ preset: initial }) {
         )}
       </div>
       {!IOS && !nothing && <div className="lh-section lh-table-bar"><TableBar part="pages" views={VIEWS} value={view} onChange={setView} /></div>}
+      <FiltersDialog filters={filters} />
     </>
   );
 }

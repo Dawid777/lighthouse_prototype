@@ -868,3 +868,12 @@ input[type="search"]::-webkit-search-cancel-button { appearance: none; }
 .srn-banner-solid.is-subtle .srn-banner-solid-link { color: var(--color-text-primary); }
 .srn-banner-solid.is-subtle .srn-banner-solid-close { color: var(--color-icon-secondary); }
 .srn-banner-solid.is-subtle .srn-banner-solid-close[data-hovered] { background: var(--color-fill-tertiary-hover); }
+
+/* Sortable Column (Dec 10, 2026; Serenity Column): the header is one button that opens the column Menu. The title is
+   Caption/Medium in Text/Secondary; the sorted column is Caption/Strong/Medium in Text/Alpha/Strong with its arrow. */
+.srn-table-col.is-sortable { padding: var(--gap-0); }
+.srn-table-sort { display: flex; align-items: center; gap: var(--gap-4); width: 100%; padding: var(--gap-6) var(--gap-8); border: none; border-radius: var(--radius-control-m); background: transparent; color: var(--color-text-secondary); cursor: pointer; text-align: start; white-space: nowrap; outline: none; }
+.srn-table-sort.is-end { justify-content: flex-end; }
+.srn-table-sort.is-hovered { background: var(--color-fill-tertiary-hover); }
+.srn-table-col.is-sorted .srn-table-sort { color: var(--color-text-alpha-strong); }
+.srn-table-sort svg { flex: none; }
