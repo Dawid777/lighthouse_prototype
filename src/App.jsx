@@ -301,7 +301,7 @@ export function App({ initial, initialTheme, lab = false }) {
       { id: 'act-send', label: 'Send money', run: () => open({ kind: 'send' }) },
       { id: 'act-add', label: 'Add money', run: () => open({ kind: 'add-money' }) },
       { id: 'act-expense', label: 'Submit an expense', run: () => open({ kind: 'expense' }) },
-      { id: 'act-transfer', label: 'Transfer funds', run: () => open({ kind: 'transfer' }) },
+      { id: 'act-transfer', label: 'Move money', run: () => open({ kind: 'transfer' }) },
       { id: 'act-card', label: 'New card', run: () => { location.hash = '#/cards/new'; } },
       { id: 'act-invoice', label: 'New invoice', run: () => { location.hash = '#/invoices/new'; } },
       { id: 'go-mm', label: 'Money movement', run: () => { location.hash = '#/money-movement'; } },
@@ -385,7 +385,7 @@ export function App({ initial, initialTheme, lab = false }) {
                 : route === 'cards' ? <Cards parts={rest} preset={preset && preset.route === 'cards' ? preset.preset : undefined} open={open} />
                 : route === 'transactions' ? <Transactions parts={rest} open={open} preset={preset && preset.route === 'transactions' ? preset.preset : undefined} />
                 : route === 'payments' ? <Payments parts={rest} preset={preset && preset.route === 'payments' ? preset.preset : undefined} />
-                : route === 'money-movement' ? <MoneyMovement parts={rest} />
+                : route === 'money-movement' ? <MoneyMovement parts={rest} open={open} />
                 : route === 'move-money' ? <MoveMoney open={open} />
                 : route === 'invoices' ? <Invoices parts={rest} />
                 : route === 'tasks' ? <Tasks parts={rest} preset={preset && preset.route === 'tasks' ? preset.preset : undefined} />

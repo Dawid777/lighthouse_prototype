@@ -229,7 +229,7 @@ export function IosApp({ initial, initialTheme }) {
     { name: 'Actions', items: [
       { id: 'act-send', label: 'Send money', run: () => open({ kind: 'send' }) },
       { id: 'act-add', label: 'Add money', run: () => open({ kind: 'add-money' }) },
-      { id: 'act-transfer', label: 'Transfer funds', run: () => open({ kind: 'transfer' }) },
+      { id: 'act-transfer', label: 'Move money', run: () => open({ kind: 'transfer' }) },
       { id: 'act-card', label: 'New card', run: () => { location.hash = '#/cards/new'; } },
       { id: 'act-invoice', label: 'New invoice', run: () => { location.hash = '#/invoices/new'; } },
     ] },
@@ -246,7 +246,7 @@ export function IosApp({ initial, initialTheme }) {
               : route === 'cards' ? <Cards parts={rest} preset={pageProps('cards')} open={open} />
               : route === 'transactions' ? <Transactions parts={rest} open={open} preset={pageProps('transactions')} />
               : route === 'payments' ? <Payments parts={rest} preset={pageProps('payments')} />
-              : route === 'money-movement' ? <MoneyMovement parts={rest} />
+              : route === 'money-movement' ? <MoneyMovement parts={rest} open={open} />
               : route === 'move-money' ? <MoveMoney open={open} />
               : route === 'invoices' ? <Invoices parts={rest} />
               : route === 'tasks' ? <Tasks parts={rest} />

@@ -17,6 +17,7 @@ import { KpiStrip, SplitBar } from '../serenity/Summary.jsx';
 import { Chart, BarPlot } from '../serenity/Chart.jsx';
 import { compactK } from '../format.js';
 import { Avatar } from '../serenity/Content.jsx';
+import { PageActions } from '../serenity/PageActions.jsx';
 
 const LIST_VIEWS = [{ id: 'all', label: 'All' }, { id: 'unpaid', label: 'Unpaid' }, { id: 'paid', label: 'Paid' }, { id: 'drafts', label: 'Drafts' }];
 
@@ -36,20 +37,6 @@ const STATUS = {
 const st = (i) => STATUS[i.status](i);
 // Figma 1.0: Customers and More (Reminders) as icon buttons in the PageHeader and New invoice next to them, top right on every
 // width (comment #47, Dec 8, 2026).
-const subNav = (
-  <>
-    <ButtonIcon size="s" isSquare={false} aria-label="Customers" onPress={() => go('#/invoices/customers')}><Icon name="users" size={16} /></ButtonIcon>
-    <MenuTrigger>
-      <ButtonIcon size="s" isSquare={false} aria-label="More"><Icon name="more" size={16} /></ButtonIcon>
-      <Popover placement="bottom end" className="srn-popover--menu">
-        <Menu aria-label="More" onAction={(k) => go(k === 'reminders' ? '#/invoices/reminders' : '#/invoices/customers')}>
-          <MenuItem id="reminders" leading={<Icon name="notifications" size={16} />}>Reminders</MenuItem>
-          <MenuItem id="customers" leading={<Icon name="users" size={16} />}>Customers</MenuItem>
-        </Menu>
-      </Popover>
-    </MenuTrigger>
-  </>
-);
 
 export function Invoices({ parts = [] }) {
   const [a, b] = parts;
@@ -86,7 +73,14 @@ function InvoiceList() {
     : <EmptyState title="No invoices yet" description="Create one in under a minute. Customers pay by card, bank transfer or USDC." action={<Button size="s" variant="outlined" tone="secondary" href="#/invoices/new">New invoice</Button>} />;
   return (
     <>
-      <Header inline togglesCentred navCentred title="Invoices" actions={IOS ? <>{subNav}<ButtonIcon size="s" isSquare={false} aria-label="New invoice" onPress={() => go('#/invoices/new')}><Icon name="plus" size={16} /></ButtonIcon></> : <>{subNav}<Button size={roomy ? 'm' : 's'} href="#/invoices/new">New invoice</Button></>} toggles={IOS ? <SegmentedControl label="View" items={LIST_VIEWS} value={view} onChange={setView} /> : desk && state.invoices.length > 0 ? <TableBar part="views" views={LIST_VIEWS} value={view} onChange={setView} /> : undefined} />
+      <Header inline togglesCentred navCentred title="Invoices" actions={<PageActions tools={IOS ? <ButtonIcon size="s" isSquare={false} aria-label="New invoice" onPress={() => go('#/invoices/new')}><Icon name="plus" size={16} /></ButtonIcon> : undefined}
+          more={[
+            { id: 'customers', label: 'Customers', icon: 'users', onPress: () => go('#/invoices/customers') },
+            { id: 'reminders', label: 'Reminder settings', icon: 'notifications', onPress: () => go('#/invoices/reminders') },
+            { id: 'export', label: 'Export as CSV', icon: 'download', onPress: () => toast('Invoices exported', 'success', { description: `${list.length} rows as CSV` }) },
+          ]}
+          secondary={IOS || !by('overdue').length ? undefined : { id: 'remind', label: `Send reminders (${by('overdue').length} overdue)`, onPress: () => toast(`Reminders sent to ${by('overdue').length} customers`, 'success') }}
+          primary={IOS ? undefined : { id: 'new', label: 'New invoice', icon: 'plus', onPress: () => go('#/invoices/new') }} />} toggles={IOS ? <SegmentedControl label="View" items={LIST_VIEWS} value={view} onChange={setView} /> : desk && state.invoices.length > 0 ? <TableBar part="views" views={LIST_VIEWS} value={view} onChange={setView} /> : undefined} />
       {!IOS && !desk && state.invoices.length > 0 && <div className="lh-section lh-views-row"><TableBar part="views" views={LIST_VIEWS} value={view} onChange={setView} /></div>}
       {/* On the iPhone the create action is the + in the toolbar (iOS 2.4.a, SR-077); the web keeps the button. */}
       <div className="lh-section lh-stack">
@@ -280,47 +274,33 @@ function InvoiceDetail({ id }) {
   const draft = inv.status === 'draft';
   const open = inv.status === 'unpaid' || inv.status === 'overdue';
   const sub = { unpaid: inv.dueNote || `due ${inv.due}`, overdue: inv.dueNote, paid: `paid ${inv.paidOn}`, draft: 'not sent', cancelled: `cancelled ${inv.cancelledOn || 'today'}` }[inv.status];
-  // Figma 1.2: the PageHeader toolbar is icon buttons: Share (the payment link), Remind, PDF and More; drafts keep More.
   const duplicate = () => { dispatch({ type: 'invoice-save', invoice: { ...inv, id: `DRAFT-${inv.id}-copy`, status: 'draft', activity: [['Duplicated', 'Just now']] } }); toast('Duplicated as a draft'); go(`#/invoices/DRAFT-${inv.id}-copy`); };
   const deleteDraft = () => { dispatch({ type: 'invoice-delete', id }); toast('Draft deleted'); go('#/invoices?view=drafts'); };
   const tool = (label, icon, onPress) => <ButtonIcon key={label} size="s" isSquare={false} aria-label={label} onPress={onPress}><Icon name={icon} size={16} /></ButtonIcon>;
-  const more = (
-    <MenuTrigger key="more">
-      <ButtonIcon size="s" isSquare={false} aria-label="More"><Icon name="more" size={16} /></ButtonIcon>
-      <Popover placement="bottom end" className="srn-popover--menu">
-        <Menu aria-label="More actions" onAction={(k) => {
-          if (k === 'duplicate') duplicate();
-          else if (k === 'delete') deleteDraft();
-          else if (k === 'reminders') update({ reminders: !inv.reminders }, null, inv.reminders ? 'Reminders off for this invoice' : 'Reminders on for this invoice');
-          else setDialog(k);
-        }}>
-          {open ? (
-            <>
-              <MenuSection aria-label="Invoice">
-                <MenuItem id="paid" leading={<Icon name="check-circle" size={16} />}>Mark as paid</MenuItem>
-                <MenuItem id="duplicate" leading={<Icon name="copy" size={16} />}>Duplicate</MenuItem>
-                <MenuItem id="reminders" leading={<Icon name="notifications" size={16} />}>{inv.reminders ? 'Turn off reminders' : 'Turn on reminders'}</MenuItem>
-              </MenuSection>
-              <MenuSeparator />
-              <MenuSection aria-label="Cancel">
-                <MenuItem id="cancel" className="is-danger" leading={<Icon name="close-circle" size={16} />}>Cancel invoice</MenuItem>
-              </MenuSection>
-            </>
-          ) : draft
-            ? <MenuItem id="delete" className="is-danger" leading={<Icon name="close-circle" size={16} />}>Delete draft</MenuItem>
-            : <MenuItem id="duplicate" leading={<Icon name="copy" size={16} />}>Duplicate</MenuItem>}
-        </Menu>
-      </Popover>
-    </MenuTrigger>
-  );
   const pdf = () => toast(`${inv.id}.pdf downloaded`, 'success');
-  const actions = draft ? [more]
-    : inv.status === 'unpaid' ? [tool('Share', 'share', () => setDialog('link')), tool('Remind', 'notifications', () => setDialog('remind')), tool('PDF', 'download', pdf), more]
-      : inv.status === 'cancelled' ? [tool('PDF', 'download', pdf), more]
-        : [tool('Share', 'share', () => setDialog('link')), tool('PDF', 'download', pdf), more];
+  // Dec 10, 2026 (decision 3a, departs from SR-217 where Edit was the primary everywhere): the primary follows the status.
+  // Draft: Send invoice + Edit; unpaid or overdue: Send reminder + Mark as paid; paid or cancelled: Download PDF only.
+  // Share stays an icon; Duplicate, reminders and Cancel invoice sit in More.
+  const share = !draft && inv.status !== 'cancelled' ? tool('Share', 'share', () => setDialog('link')) : null;
+  const sendDraft = () => { if (!inv.customer || !inv.items.length) { go('#/invoices/new'); return; } update({ status: 'unpaid' }, ['Sent', 'Just now'], `Invoice sent to ${inv.customer}`); };
+  const actions = draft
+    ? { more: [{ id: 'duplicate', label: 'Duplicate', icon: 'copy', onPress: duplicate }, { id: 'delete', label: 'Delete draft', icon: 'close-circle', danger: true, onPress: deleteDraft }],
+      secondary: { id: 'edit', label: 'Edit', onPress: () => go('#/invoices/new') },
+      primary: { id: 'send', label: 'Send invoice', icon: 'send', onPress: sendDraft } }
+    : open
+      ? { more: [
+          { id: 'pdf', label: 'Download PDF', icon: 'download', onPress: pdf },
+          { id: 'duplicate', label: 'Duplicate', icon: 'copy', onPress: duplicate },
+          { id: 'reminders', label: inv.reminders ? 'Turn off reminders' : 'Turn on reminders', icon: 'notifications', onPress: () => update({ reminders: !inv.reminders }, null, inv.reminders ? 'Reminders off for this invoice' : 'Reminders on for this invoice') },
+          { id: 'cancel', label: 'Cancel invoice', icon: 'close-circle', danger: true, onPress: () => setDialog('cancel') },
+        ],
+        secondary: { id: 'paid', label: 'Mark as paid', onPress: () => setDialog('paid') },
+        primary: { id: 'remind', label: 'Send reminder', icon: 'notifications', onPress: () => setDialog('remind') } }
+      : { more: [{ id: 'duplicate', label: 'Duplicate', icon: 'copy', onPress: duplicate }],
+        secondary: { id: 'pdf', label: 'Download PDF', onPress: pdf } };
   return (
     <>
-      <Header title={draft ? 'Draft' : inv.id} crumbs={[{ label: 'Invoices', href: '#/invoices' }, { label: draft ? 'Draft' : inv.id }]} badges={<Tone tone={s.badge[1]}>{s.badge[0]}</Tone>} actions={<>{actions}</>} />
+      <Header title={draft ? 'Draft' : inv.id} crumbs={[{ label: 'Invoices', href: '#/invoices' }, { label: draft ? 'Draft' : inv.id }]} badges={<Tone tone={s.badge[1]}>{s.badge[0]}</Tone>} actions={<PageActions tools={share} {...actions} />} />
       <div className="lh-section lh-stack lh-inv-detail">
         <div className="lh-detail-main lh-stack">
           <Stat size="l" value={fmt(total)} description={`${inv.customer} · ${sub}`}>Amount, USDC</Stat>
@@ -330,8 +310,6 @@ function InvoiceDetail({ id }) {
             <DescriptionList items={[['Customer', inv.customer], ...inv.items.map(([d, q, p]) => [d, `${fmt(q * p)} USDC`]), ['Total', `${fmt(total)} USDC`],
               ...(inv.status === 'paid' ? [['Received to', 'Operating ••4417'], ['Paid with', inv.paidWith || 'Card ••1290'], ['Paid on', inv.paidOn]] : [['Due', inv.due]])]} />
           </section>
-          {inv.status === 'overdue' && <div><Button size="m" variant="outlined" tone="secondary" onPress={() => setDialog('remind')}>Send reminder</Button></div>}
-          {draft && <div className="lh-stack lh-stack--tight lh-draft-actions"><Button size="l" href="#/invoices/new">Continue editing</Button><Button size="l" variant="ghost" tone="danger" onPress={deleteDraft}>Delete</Button></div>}
         </div>
         <section className="lh-detail-side lh-stack" aria-labelledby="inv-a"><H2 id="inv-a">Activity</H2>
           <DescriptionList items={inv.activity.map(([a, b]) => [a, b])} />
@@ -405,7 +383,10 @@ function Customers() {
   return (
     <>
       <Header title="Customers" crumbs={[{ label: 'Invoices', href: '#/invoices' }, { label: 'Customers' }]}
-        actions={IOS ? <ButtonIcon size="s" isSquare={false} aria-label="New customer" onPress={() => setAdding(true)}><Icon name="plus" size={16} /></ButtonIcon> : <Button size={roomy ? 'm' : 's'} onPress={() => setAdding(true)}>New customer</Button>} />
+        actions={IOS ? <ButtonIcon size="s" isSquare={false} aria-label="New customer" onPress={() => setAdding(true)}><Icon name="plus" size={16} /></ButtonIcon>
+          : <PageActions more={[{ id: 'export', label: 'Export as CSV', icon: 'download', onPress: () => toast('Customers exported', 'success', { description: `${list.length} rows as CSV` }) }]}
+            secondary={{ id: 'invoice', label: 'New invoice', onPress: () => go('#/invoices/new') }}
+            primary={{ id: 'new', label: 'New customer', icon: 'plus', onPress: () => setAdding(true) }} />} />
       <div className="lh-section lh-stack">
         <TextField aria-label="Search customers" size="l" placeholder="Search by name or email" value={q} onChange={setQ} />
         <p className="text-body-small lh-secondary" aria-live="polite">{list.length} customers</p>
@@ -435,22 +416,15 @@ function Customer({ id }) {
   const invoiced = list.filter((i) => i.status !== 'cancelled').reduce((s, i) => s + totalOf(i), 0);
   const paid = list.filter((i) => i.status === 'paid').reduce((s, i) => s + totalOf(i), 0);
   const desc = (i) => (i.status === 'paid' ? `Paid ${i.paidOn}` : i.status === 'overdue' ? `${i.dueNote} · due ${i.due}` : i.status === 'cancelled' ? 'Cancelled' : `Due ${i.due}`);
-  const more = (
-    <MenuTrigger>
-      <ButtonIcon size="s" isSquare={false} aria-label="More"><Icon name="more" size={16} /></ButtonIcon>
-      <Popover placement="bottom end" className="srn-popover--menu">
-        <Menu aria-label="Customer actions" onAction={(k) => { if (k === 'email') { location.href = `mailto:${c.email}`; return; } toast(k === 'edit' ? 'Customer details open here' : 'Customer archived'); }}>
-          {!roomy && !IOS && <MenuItem id="email" leading={<Icon name="mail" size={16} />}>Email</MenuItem>}
-          <MenuItem id="edit" leading={<Icon name="edit" size={16} />}>Edit customer</MenuItem>
-          <MenuItem id="archive" leading={<Icon name="inbox" size={16} />}>Archive</MenuItem>
-        </Menu>
-      </Popover>
-    </MenuTrigger>
-  );
+  const copyEmail = () => { try { navigator.clipboard.writeText(c.email); } catch { /* */ } toast('Email copied', 'success', { description: c.email }); };
+  const more = [
+    { id: 'copy', label: 'Copy email', icon: 'copy', onPress: copyEmail },
+    { id: 'delete', label: 'Delete customer', icon: 'close-circle', danger: true, description: 'Their invoices stay', onPress: () => toast('Customer deleted') },
+  ];
   return (
     <>
       <Header title={c.name} crumbs={[{ label: 'Customers', href: '#/invoices/customers' }, { label: c.name }]}
-        actions={IOS ? more : <>{more}<Button size={roomy ? 'm' : 's'} href="#/invoices/new">New invoice</Button>{roomy && <Button size="m" variant="outlined" tone="secondary" href={`mailto:${c.email}`}>Email</Button>}</>} />
+        actions={<PageActions more={more} secondary={IOS ? undefined : { id: 'edit', label: 'Edit', onPress: () => toast('Customer details open here') }} primary={IOS ? undefined : { id: 'new', label: 'New invoice', icon: 'plus', onPress: () => go('#/invoices/new') }} />} />
       <div className="lh-section lh-stack">
         <Stat size="l" value={fmt(invoiced - paid)} description={`${c.email} · ${c.place}`}>Owes you, USDC</Stat>
       </div>

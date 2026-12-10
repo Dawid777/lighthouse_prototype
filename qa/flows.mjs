@@ -31,7 +31,7 @@ try {
   // 1. Send: validation, review, send; Home updates.
   {
     const { page, errors } = await newPage();
-    await page.getByRole('button', { name: 'Send', exact: true }).click();
+    await page.getByRole('button', { name: 'Send money', exact: true }).click();
     await page.waitForTimeout(400);
     await page.getByRole('button', { name: 'Review' }).click();
     await page.waitForTimeout(300);
@@ -351,7 +351,7 @@ try {
       await page.waitForTimeout(600);
       await page.keyboard.press(`${mod}+k`);
       await page.waitForTimeout(400);
-      await page.keyboard.type('transfer funds');
+      await page.keyboard.type('move money');
       await page.waitForTimeout(300);
       await page.keyboard.press('Enter');
       await page.waitForTimeout(800);

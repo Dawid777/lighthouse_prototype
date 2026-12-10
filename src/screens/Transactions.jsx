@@ -18,6 +18,7 @@ const DIRECTIONS = [{ id: 'all', label: 'All' }, { id: 'in', label: 'Money in' }
 import { GridList, GridListItem } from '../serenity/GridList.jsx';
 import { fmt, signed } from '../format.js';
 import { FilterBar } from '../serenity/FilterBar.jsx';
+import { PageActions } from '../serenity/PageActions.jsx';
 
 // Transactions (Figma 47:9901): 1.0 the month's list with a type filter, 1.1 transaction details with the receipt, 1.2
 // Transfer funds (form, review, done), 1.3 Send money (pick a recipient). Routes: #/transactions, #/transactions/<id>,
@@ -88,15 +89,14 @@ function TransactionList({ open, preset = {} }) {
             </Menu>
           </Popover>
         </MenuTrigger>
-        <MenuTrigger>
-          <ButtonIcon size="s" isSquare={false} aria-label="More"><Icon name="more" size={16} /></ButtonIcon>
-          <Popover placement="bottom end" className="srn-popover--menu">
-            <Menu aria-label="More" onAction={(k) => (k === 'transfer' ? open({ kind: 'transfer' }) : go('#/transactions/send'))}>
-              <MenuItem id="send" leading={<Icon name="send" size={16} />}>Send money</MenuItem>
-              <MenuItem id="transfer" leading={<Icon name="switch-horizontal" size={16} />}>Transfer funds</MenuItem>
-            </Menu>
-          </Popover>
-        </MenuTrigger>
+        <PageActions
+          more={[
+            { id: 'move', label: 'Move money', icon: 'switch-horizontal', description: 'Between your own accounts', onPress: () => open({ kind: 'transfer' }) },
+            { id: 'export', label: 'Export as CSV', icon: 'download', onPress: () => toast('Transactions exported', 'success', { description: `${shown.length} rows as CSV` }) },
+            { id: 'statement', label: 'Download statement', icon: 'file', onPress: () => toast('Statement downloaded', 'success', { description: 'November 2026, PDF' }) },
+          ]}
+          secondary={{ id: 'add', label: 'Add money', onPress: () => open({ kind: 'add-money' }) }}
+          primary={{ id: 'send', label: 'Send money', icon: 'send', onPress: () => go('#/transactions/send') }} />
       </>} />
       {!IOS && !desk && load === 'ready' && <div className="lh-section lh-views-row"><TableBar part="views" views={DIRECTIONS} value={dir} onChange={setDir} /></div>}
       {load !== 'ready' ? (
@@ -224,7 +224,7 @@ function SendMoney({ open }) {
   );
 }
 
-// Transfer funds between your own accounts (1.2): the form, the review and the done step, in one Modal.
+// Move money between your own accounts (1.2, named Transfer funds in Figma until Dec 10, 2026): the form, the review and the done step, in one Modal.
 export function TransferDialog({ isOpen, onClose, initialStep = 'form' }) {
   const { state, dispatch } = useStore();
   const [step, setStep] = useState(initialStep);
@@ -248,7 +248,7 @@ export function TransferDialog({ isOpen, onClose, initialStep = 'form' }) {
   if (step === 'form') {
     body = (
       <Form onSubmit={submit} validationBehavior="aria">
-        <Dialog title="Transfer funds"
+        <Dialog title="Move money"
           footer={<ButtonGroup><Button slot="close" variant="outlined" tone="secondary" size="m">Cancel</Button><Button type="submit" size="m">Continue</Button></ButtonGroup>}>
           <NumberField label="Amount" suffix="USDC" autoFocus value={v.amount} onChange={(x) => { setV({ ...v, amount: x }); setErr(''); }} isInvalid={!!err} errorMessage={err} formatOptions={{ minimumFractionDigits: 2 }} minValue={0}
             description={`${fmt(acc(v.from).balance)} USDC available`} />
