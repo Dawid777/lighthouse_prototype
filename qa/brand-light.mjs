@@ -1,4 +1,4 @@
-// QA of the lit brand image (MediaFrame): frames of the 8 s loop at 0, 2, 4 and 6 s at 1440 (4:5 beside the form) and 768
+// QA of the lit brand image (MediaFrame): frames of the 8 s turn at 0, 1, 2 and 4 s at 1440 (4:5 beside the form) and 768
 // (16:9 under it), Light and Dark, plus reduced motion (still). Run after a build: node qa/brand-light.mjs
 import { chromium } from 'playwright';
 import { mkdirSync, readFileSync, existsSync } from 'node:fs';
@@ -16,7 +16,7 @@ for (const [w, h, sel] of [[1440, 900, '.lh-auth-brand .srn-media-frame'], [768,
       const page = await ctx.newPage();
       await page.goto(`http://lighthouse.local/?screen=signin&theme=${theme}&bare`); await page.waitForTimeout(800);
       const frame = page.locator(sel).first();
-      for (const t of reduced ? [0] : [0, 2000, 4000, 6000]) {
+      for (const t of reduced ? [0] : [0, 1000, 2000, 4000]) {
         await page.evaluate((t) => { for (const a of document.getAnimations()) if (a.animationName?.startsWith('lh-brand')) { a.pause(); a.currentTime = t; } }, t);
         await frame.screenshot({ path: `${OUT}/${w}-${theme}${reduced ? '-reduced' : ''}-${t / 1000}s.png` });
       }
