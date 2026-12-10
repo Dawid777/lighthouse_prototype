@@ -16,6 +16,7 @@ import { KpiStrip } from '../serenity/Summary.jsx';
 const CARD_VIEWS = [{ id: 'all', label: 'All cards' }, { id: 'Physical', label: 'Physical' }, { id: 'Virtual', label: 'Virtual' }];
 import { CARD_DESIGNS } from '../seed.js';
 import { fmt, signed } from '../format.js';
+import { PageActions } from '../serenity/PageActions.jsx';
 import { FilterBar } from '../serenity/FilterBar.jsx';
 import { IOS, stepUp } from '../platform.js';
 
@@ -103,17 +104,9 @@ function CardList({ preset = {} }) {
     <>
       {iconButton('Search cards', 'search-s', { onPress: () => { setSearching(!searching); if (searching) setQuery(''); } })}
       {filterMenu}
-      {wide
-        ? iconButton(chosen.length ? `Export ${chosen.length} selected` : 'Export', 'download', { onPress: () => exportCsv(toExport) })
-        : (
-          <MenuTrigger>
-            {iconButton('More', 'more')}
-            <Popover placement="bottom end" className="srn-popover--menu">
-              <Menu aria-label="More" onAction={(k) => k === 'export' && exportCsv(toExport)}><MenuItem id="export">Export as CSV</MenuItem></Menu>
-            </Popover>
-          </MenuTrigger>
-        )}
-      {iconButton('New card', 'plus', { onPress: () => go('#/cards/new') })}
+      <PageActions
+        more={[{ id: 'export', label: chosen.length ? `Export ${chosen.length} selected as CSV` : 'Export as CSV', icon: 'download', onPress: () => exportCsv(toExport) }]}
+        primary={{ id: 'new', label: 'New card', icon: 'plus', onPress: () => go('#/cards/new') }} />
     </>
   );
   const empty = <EmptyState size="s" headingLevel={2} icon="credit-card" title="No cards match" description="Try another name or status." action={<Button size="s" variant="outlined" tone="secondary" onPress={() => { setQuery(''); setStatus('all'); }}>Clear filters</Button>} />;
@@ -243,28 +236,16 @@ function CardDetail({ id, tab, preset, open }) {
   const copyAddress = () => { try { navigator.clipboard.writeText('21 Duxton Hill, #04-02, Singapore 089600'); } catch { /* */ } toast('Address copied', 'success'); };
   const addToWallet = () => { dispatch({ type: 'card-wallet', id }); toast('Added to Apple Wallet', 'success', { description: 'Prototype only: Apple’s own sheet adds the card in the app.' }); };
   const toggles = <TabNav name="card" label="Card sections" items={[{ id: 'overview', label: 'Overview' }, { id: 'transactions', label: 'Transactions' }]} value={tab} onChange={(v) => v !== tab && go(`#/cards/${id}${v === 'transactions' ? '/transactions' : ''}`)} />;
-  const more = (
-    <MenuTrigger>
-      {iconButton('More', 'more')}
-      <Popover placement="bottom end" className="srn-popover--menu">
-        <Menu aria-label="Card actions" onAction={(k) => {
-          if (k === 'details') reveal();
-          else if (k === 'freeze') freeze();
-          else if (k === 'copy') copyAddress();
-          else if (k === 'report') setDialog('report');
-        }}>
-          <MenuItem id="details">Show details</MenuItem>
-          <MenuItem id="freeze" description={c.frozen ? 'Allows new payments again' : 'Stops new payments. You can undo it.'}>{c.frozen ? 'Unfreeze card' : 'Freeze card'}</MenuItem>
-          <MenuItem id="copy">Copy billing address</MenuItem>
-          <MenuItem id="report" className="is-danger" description="Blocks it for good and sends a new one">Report lost or stolen</MenuItem>
-        </Menu>
-      </Popover>
-    </MenuTrigger>
-  );
+  const more = [
+    { id: 'details', label: 'Show details', onPress: reveal },
+    { id: 'freeze', label: c.frozen ? 'Unfreeze card' : 'Freeze card', description: c.frozen ? 'Allows new payments again' : 'Stops new payments. You can undo it.', onPress: freeze },
+    { id: 'copy', label: 'Copy billing address', onPress: copyAddress },
+    { id: 'report', label: 'Report lost or stolen', danger: true, description: 'Blocks it for good and sends a new one', onPress: () => setDialog('report') },
+  ];
   const header = (
     <Header inline togglesCentred title={c.name} caption={`••${c.last4}`} crumbs={[{ label: 'Cards', href: '#/cards' }, { label: c.name }]}
       toggles={toggles}
-      actions={unavailable ? undefined : <>{iconButton('Edit card', 'edit', { onPress: () => go(`#/cards/${id}/edit`) })}{more}</>} />
+      actions={unavailable ? undefined : <PageActions more={more} primary={{ id: 'edit', label: 'Edit', icon: 'edit', onPress: () => go(`#/cards/${id}/edit`) }} />} />
   );
   const meter = <Meter label="Spent this month" value={Math.min(100, (c.spent / c.limit) * 100)} valueLabel={`${fmt(c.spent)} of ${fmt(c.limit)} USDC`} tone="neutral" />;
 

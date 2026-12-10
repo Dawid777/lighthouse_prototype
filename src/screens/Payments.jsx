@@ -13,6 +13,7 @@ import { Chart, BarPlot } from '../serenity/Chart.jsx';
 import { GridList, GridListItem } from '../serenity/GridList.jsx';
 import { Header, Table, Tone, SegmentedControl, H2 } from '../serenity/Data.jsx';
 import { useStore } from '../data.js';
+import { PageActions } from '../serenity/PageActions.jsx';
 import { IOS } from '../platform.js';
 import { moneyMovement } from '../seed.js';
 import { fmt, signed, compactK } from '../format.js';
@@ -67,21 +68,16 @@ function PaymentList({ preset: initial }) {
   const viewEmpty = { approval: 'No bills to pay', scheduled: 'Nothing scheduled', paid: 'No bills paid yet', inbox: 'Nothing to pay' }[view];
   // Page actions at the top right in the PageHeader on every width (comment #47, Dec 8, 2026); below 768 Upload bill moves into More.
   const upload = <FileTrigger onSelect={(f) => f && f[0] && toast(`${f[0].name} added to the Inbox`, 'success')}><Button size={wide || IOS ? 'm' : 's'} variant="outlined" tone="secondary">Upload bill</Button></FileTrigger>;
+  const copyEmail = () => { try { navigator.clipboard.writeText('bills@firefly.lighthouse.co'); } catch { /* */ } toast('Email address copied', 'success', { description: 'bills@firefly.lighthouse.co' }); };
   const tools = (
-    <>
-      <ButtonIcon size="s" isSquare={false} aria-label="Recipients" onPress={() => toast('Recipients open here in the product')}><Icon name="users" size={16} /></ButtonIcon>
-      <MenuTrigger>
-        <ButtonIcon size="s" isSquare={false} aria-label="More"><Icon name="more" size={16} /></ButtonIcon>
-        <Popover placement="bottom end" className="srn-popover--menu">
-          <Menu aria-label="More" onAction={(k) => { if (k === 'upload') { toast('The file picker opens here'); return; } try { navigator.clipboard.writeText('bills@firefly.lighthouse.co'); } catch { /* */ } toast('Email address copied', 'success', { description: 'bills@firefly.lighthouse.co' }); }}>
-            {!wide && !IOS && <MenuItem id="upload" leading={<Icon name="download" size={16} />}>Upload bill</MenuItem>}
-            <MenuItem id="email" leading={<Icon name="copy" size={16} />}>Copy the bills email address</MenuItem>
-          </Menu>
-        </Popover>
-      </MenuTrigger>
-      {!IOS && <Button size={wide ? 'm' : 's'} onPress={() => go('#/transactions/send')}>Send money</Button>}
-      {!IOS && wide && upload}
-    </>
+    <PageActions
+      more={[
+        { id: 'recipients', label: 'Recipients', icon: 'users', onPress: () => toast('Recipients open here in the product') },
+        { id: 'email', label: 'Copy the bills email address', icon: 'copy', description: 'Forward bills to it, they land in the Inbox', onPress: copyEmail },
+        { id: 'export', label: 'Export as CSV', icon: 'download', onPress: () => toast('Payments exported', 'success', { description: 'CSV' }) },
+      ]}
+      secondary={IOS ? undefined : { id: 'send', label: 'Send money', onPress: () => go('#/transactions/send') }}
+      primary={IOS ? undefined : { id: 'upload', label: 'Upload bill', icon: 'upload', file: true, onSelect: (f) => f && f[0] && toast(`${f[0].name} added to the Inbox`, 'success') }} />
   );
   const nothing = load === 'error'
     ? <EmptyState size="m" headingLevel={2} icon="cloud-off" title="We couldn’t load payments" description="Check your connection and try again." action={<Button size="s" variant="outlined" tone="secondary" onPress={() => setLoad('ready')}>Try again</Button>} />
@@ -171,7 +167,7 @@ function BillPanel({ id }) {
 // Money movement (Figma 84:7472): Money in · Money spent (SegmentedControl), the month stepper, the month total, the bar
 // chart from the first month with data (Sep) on the Figma axes, the list, and 1.0.c the empty month (November, Money in).
 const MONTHS = ['October 2026', 'November 2026'];
-export function MoneyMovement({ parts = [] }) {
+export function MoneyMovement({ parts = [], open = () => {} }) {
   const [view, setView] = useState(parts[0] === 'spent' ? 'spent' : 'in');
   const [m, setM] = useState(0);
   const month = MONTHS[m];
@@ -183,6 +179,10 @@ export function MoneyMovement({ parts = [] }) {
   return (
     <>
       <Header inline togglesCentred navCentred title="Money movement" crumbs={[{ label: 'Home', href: '#/home' }, { label: 'Money movement' }]}
+        actions={<PageActions
+          more={[{ id: 'export', label: 'Export as CSV', icon: 'download', onPress: () => toast('Money movement exported', 'success', { description: `${month}, CSV` }) }]}
+          secondary={{ id: 'statement', label: 'Download statement', onPress: () => toast('Statement downloaded', 'success', { description: `${month}, PDF` }) }}
+          primary={{ id: 'move', label: 'Move money', icon: 'switch-horizontal', onPress: () => open({ kind: 'transfer' }) }} />}
         toggles={<SegmentedControl label="Direction" items={[{ id: 'in', label: 'Money in' }, { id: 'spent', label: 'Money spent' }]} value={view} onChange={setView} />} />
       <div className="lh-section lh-stack">
         <div className="lh-month-step">

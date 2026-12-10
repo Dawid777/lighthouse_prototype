@@ -10,6 +10,7 @@ import { GridList, GridListItem } from '../serenity/GridList.jsx';
 import { useStore, total } from '../data.js';
 import { usePreset, useMedia } from '../hooks.js';
 import { ReminderBanner } from '../serenity/Status.jsx';
+import { PageActions } from '../serenity/PageActions.jsx';
 import { fmt, signed, compactK, pct } from '../format.js';
 
 // Home: the widget dashboard on the web (HomeWidgets), the iPhone Home on iOS (HomeIos). The only Home of the prototype
@@ -61,8 +62,14 @@ function HomeWidgets({ open, load: initialLoad, noReminder }) {
   const header = (
     <PageHeader toolbar={(
       <div className="lh-header-actions">
-        <Button size="m" onPress={() => open({ kind: 'send' })}>Send</Button>
-        <Button size="m" variant="outlined" tone="secondary" onPress={() => open({ kind: 'add-money' })}>Add money</Button>
+        <PageActions
+          more={[
+            { id: 'move', label: 'Move money', icon: 'switch-horizontal', description: 'Between your own accounts', onPress: () => open({ kind: 'transfer' }) },
+            { id: 'details', label: 'Account details', icon: 'bank', description: 'Account and routing numbers to get paid', onPress: () => toast('Account details open here in the product') },
+            { id: 'statements', label: 'Statements', icon: 'file', onPress: () => toast('Statements open here in the product') },
+          ]}
+          secondary={{ id: 'add', label: 'Add money', onPress: () => open({ kind: 'add-money' }) }}
+          primary={{ id: 'send', label: 'Send money', onPress: () => open({ kind: 'send' }) }} />
       </div>
     )}>Home</PageHeader>
   );
