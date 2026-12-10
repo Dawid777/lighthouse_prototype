@@ -93,18 +93,21 @@ export const SCREENS = {
   'cards-error': { route: 'cards', preset: { list: 'error' } },
   'cards-suspended': { route: 'cards', preset: { status: 'Suspended' } },
   'cards-cancelled': { route: 'cards', seed: [{ type: 'card-cancel', id: 'c4' }], preset: { toast: ['Card cancelled', 'neutral', { icon: 'notifications', description: 'AWS billing ••0330', quiet: true }] } },
-  'card-detail': { route: 'cards', step: 'c3' },
-  'card-frozen': { route: 'cards', step: 'c4', seed: [{ type: 'toggle-freeze', id: 'c4' }] },
-  'card-report': { route: 'cards', step: 'c4', preset: { cancel: true } },
-  'card-freeze': { route: 'cards', step: 'c4', preset: { dialog: 'freeze' } },
-  'card-details-confirm': { route: 'cards', step: 'c4', preset: { confirm: true } },
-  'card-details': { route: 'cards', step: 'c4', preset: { dialog: 'reveal' } },
-  'card-details-hidden': { route: 'cards', step: 'c4', preset: { dialog: 'reveal', reveal: 'ended' } },
-  'card-unavailable': { route: 'cards', step: 'c4', seed: [{ type: 'card-update', id: 'c4', patch: { status: 'Unavailable' } }] },
-  'card-replaced': { route: 'cards', step: 'c4r', seed: [{ type: 'card-replace', id: 'c4' }] },
-  'card-spend-controls': { route: 'cards', step: 'c4', preset: { dialog: 'spend' } },
-  'card-spend-saved': { route: 'cards', step: 'c4', seed: [{ type: 'card-controls', id: 'c4', controls: { perPayment: null, perDay: 500, categories: { travel: true, restaurants: true, software: true, gambling: false, cash: false } } }], preset: { toast: ['Spend controls saved', 'success', { description: 'They apply to new payments.' }] } },
-  'card-saved': { route: 'cards', step: 'c4', preset: { toast: ['Changes saved', 'success', { description: 'AWS billing ••0330', quiet: true }] } },
+  // A card opens beside the list in a docked panel from 1024 (Figma Cards 1.0.j); its page is #/cards/<id>/overview.
+  'card-selected': { route: 'cards', step: 'c3' },
+  'card-selected-frozen': { route: 'cards', step: 'c4', seed: [{ type: 'toggle-freeze', id: 'c4' }] },
+  'card-detail': { route: 'cards', step: 'c3/overview' },
+  'card-frozen': { route: 'cards', step: 'c4/overview', seed: [{ type: 'toggle-freeze', id: 'c4' }] },
+  'card-report': { route: 'cards', step: 'c4/overview', preset: { cancel: true } },
+  'card-freeze': { route: 'cards', step: 'c4/overview', preset: { dialog: 'freeze' } },
+  'card-details-confirm': { route: 'cards', step: 'c4/overview', preset: { confirm: true } },
+  'card-details': { route: 'cards', step: 'c4/overview', preset: { dialog: 'reveal' } },
+  'card-details-hidden': { route: 'cards', step: 'c4/overview', preset: { dialog: 'reveal', reveal: 'ended' } },
+  'card-unavailable': { route: 'cards', step: 'c4/overview', seed: [{ type: 'card-update', id: 'c4', patch: { status: 'Unavailable' } }] },
+  'card-replaced': { route: 'cards', step: 'c4r/overview', seed: [{ type: 'card-replace', id: 'c4' }] },
+  'card-spend-controls': { route: 'cards', step: 'c4/overview', preset: { dialog: 'spend' } },
+  'card-spend-saved': { route: 'cards', step: 'c4/overview', seed: [{ type: 'card-controls', id: 'c4', controls: { perPayment: null, perDay: 500, categories: { travel: true, restaurants: true, software: true, gambling: false, cash: false } } }], preset: { toast: ['Spend controls saved', 'success', { description: 'They apply to new payments.' }] } },
+  'card-saved': { route: 'cards', step: 'c4/overview', preset: { toast: ['Changes saved', 'success', { description: 'AWS billing ••0330', quiet: true }] } },
   'card-edit': { route: 'cards', step: 'c4/edit' },
   'card-new': { route: 'cards', step: 'new' },
   'card-ready': { route: 'cards', step: 'cnew/ready', seed: [{ type: 'card-create', card: { id: 'cnew', name: 'Subscriptions', last4: '4417', type: 'Virtual', kind: 'credit', holder: 'Dawid', balance: 2000, spent: 0, limit: 2000, period: 'Monthly', status: 'Active', account: 'Card float ••6034', created: 'Today', design: 'aurora' } }] },
@@ -245,11 +248,17 @@ export function App({ initial, initialTheme, lab = false }) {
 
   useEffect(() => {
     let prev = routeFromHash();
+    let prevRest = restFromHash();
     const onHash = () => {
       const r = routeFromHash();
+      const nextRest = restFromHash();
       // Opening and closing a task keeps the board where it was: no jump to the top, focus goes to the task (Tasks).
-      const inTasks = r === 'tasks' && prev === 'tasks' && window.matchMedia('(min-width: 768px)').matches;
+      // The same for a card in the docked panel from 1024 (Cards 1.0.j): the list stays, focus goes to the panel.
+      const listOrPanel = (x) => x.length <= 1 && x[0] !== 'new';
+      const inTasks = (r === 'tasks' && prev === 'tasks' && window.matchMedia('(min-width: 768px)').matches)
+        || (r === 'cards' && prev === 'cards' && listOrPanel(nextRest) && listOrPanel(prevRest) && window.matchMedia('(min-width: 1024px)').matches);
       prev = r;
+      prevRest = nextRest;
       setRoute(r);
       setStep(stepFromHash());
       setRest(restFromHash());
@@ -371,7 +380,7 @@ export function App({ initial, initialTheme, lab = false }) {
         )}
         <main id="main" ref={mainRef} tabIndex={-1} className="lh-main">
           <div className="lh-pane">
-            <div key={route === 'tasks' && !isNarrow ? route : `${route}/${rest.join('/')}`} className="lh-page motion-navigate-fade">
+            <div key={(route === 'tasks' && !isNarrow) || (route === 'cards' && !isCompact && rest.length <= 1 && rest[0] !== 'new') ? route : `${route}/${rest.join('/')}`} className="lh-page motion-navigate-fade">
               {route === 'home' ? (lab ? <HomeLab open={open} /> : <Home open={open} preset={preset && preset.route === 'home' ? preset.preset : undefined} />)
                 : route === 'cards' ? <Cards parts={rest} preset={preset && preset.route === 'cards' ? preset.preset : undefined} open={open} />
                 : route === 'transactions' ? <Transactions parts={rest} open={open} preset={preset && preset.route === 'transactions' ? preset.preset : undefined} />

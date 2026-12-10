@@ -20,22 +20,24 @@ export function Banner({ tone = 'neutral', title, children, action, className })
   );
 }
 
-// Serenity Banner as a reminder (Dec 10, 2026): variant solid (stays dark in both themes: Surface/Contrast, Text/StaticWhite),
-// orientation horizontal from md (icon, title and description, the Link, the close Button: Icon in one row) and vertical
-// below it (the title, the description, then the Link under them; Figma Home 1.0.b 390, Dec 10, 2026), action on (one Link with arrow-right, staticColor=white), isDismissible on
-// (Button: Icon xs ghost, staticColor=white, aria-label "Dismiss"). A section labelled by its title; it never takes focus
-// when it appears. Enter/Item when it comes, Exit/Item when it is dismissed (Banner § Motion).
-export function ReminderBanner({ icon = 'notifications', title, children, link, onDismiss, vertical }) {
+// Serenity Banner as a reminder (Dec 10, 2026): variant solid (stays dark in both themes: Surface/Contrast, Text/StaticWhite)
+// or subtle (follows the theme: Surface/Default with Stroke/Subtle, Text/Primary, the description Text/Secondary; Home 1.0.b
+// since Dec 10, 2026, decision 1B), orientation horizontal from md (icon, title and description, the Link, the close
+// Button: Icon in one row) and vertical below it (the Link first, then the description; the title is not drawn and labels
+// the section, Banner § Anatomy), action on (one Link with arrow-right), isDismissible on (Button: Icon xs ghost,
+// aria-label "Dismiss"). A section labelled by its title; it never takes focus when it appears. Enter/Item when it comes,
+// Exit/Item when it is dismissed (Banner § Motion).
+export function ReminderBanner({ icon = 'notifications', title, children, link, onDismiss, vertical, variant = 'solid' }) {
   const [leaving, setLeaving] = React.useState(false);
   const id = React.useId();
   const dismiss = () => { setLeaving(true); setTimeout(onDismiss, 200); };
   return (
-    <section aria-labelledby={id} className={cx('srn-banner-solid', vertical && 'is-vertical', leaving ? 'motion-exit-item' : 'motion-enter-item')}>
+    <section aria-labelledby={id} className={cx('srn-banner-solid', variant === 'subtle' && 'is-subtle', vertical && 'is-vertical', leaving ? 'motion-exit-item' : 'motion-enter-item')}>
       <span className="srn-banner-solid-icon" aria-hidden="true"><Icon name={icon} size={20} /></span>
       <div className="srn-banner-solid-text">
-        <h2 id={id} className="text-label-medium srn-banner-solid-title">{title}</h2>
+        <h2 id={id} className={cx('text-label-medium srn-banner-solid-title', vertical && 'lh-visually-hidden')}>{title}</h2>
+        {vertical && link && <Link {...link.props} className="srn-banner-solid-link"><span className="lh-widget-link">{link.label}<Icon name="arrow-right" size={16} /></span></Link>}
         {children && <p className="text-body-small srn-banner-solid-desc">{children}</p>}
-        {vertical && link && <Link {...link.props} className="srn-banner-solid-link is-below"><span className="lh-widget-link">{link.label}<Icon name="arrow-right" size={16} /></span></Link>}
       </div>
       {!vertical && link && <Link {...link.props} className="srn-banner-solid-link"><span className="lh-widget-link">{link.label}<Icon name="arrow-right" size={16} /></span></Link>}
       {onDismiss && <ButtonIcon size="xs" isSquare={false} aria-label="Dismiss" className="srn-banner-solid-close" onPress={dismiss}><Icon name="close" size={16} /></ButtonIcon>}

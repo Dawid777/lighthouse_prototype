@@ -113,10 +113,10 @@ function HomeWidgets({ open, load: initialLoad, noReminder }) {
       {header}
       {reminder && (
         <div className="lh-section">
-          <ReminderBanner icon="file" vertical={!roomy} title="Send a proof of address by Sep 12, 2026"
+          <ReminderBanner icon="file" variant="subtle" vertical={!roomy} title="Send a proof of address by Sep 12, 2026"
             link={{ label: 'Upload document', props: { href: '#/tasks/k1' } }} onDismiss={() => dispatch({ type: 'reminder-dismiss', id: 'k1' })}>
             {roomy ? 'A bank statement or a utility bill from the last 3 months, with your name and address. It takes about 2 minutes.'
-              : 'A bank statement or a utility bill from the last 3 months.'}
+              : 'Send a proof of address by Sep 12, 2026: a bank statement or a utility bill from the last 3 months.'}
           </ReminderBanner>
         </div>
       )}

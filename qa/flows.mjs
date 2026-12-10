@@ -31,7 +31,7 @@ try {
   // 1. Send: validation, review, send; Home updates.
   {
     const { page, errors } = await newPage();
-    await page.getByRole('button', { name: 'Send', exact: true }).click();
+    await page.getByRole('button', { name: 'Send money', exact: true }).click();
     await page.waitForTimeout(400);
     await page.getByRole('button', { name: 'Review' }).click();
     await page.waitForTimeout(300);
@@ -273,23 +273,57 @@ try {
   {
     const { page, errors } = await newPage();
     const part = async (name, fn) => { try { await fn(); } catch (e) { check(name, false, e.message.split('\n')[0]); } };
+    await part('Cards: the docked panel', async () => {
+      await page.goto(`${ORIGIN}/?theme=light#/cards`);
+      await page.waitForTimeout(600);
+      await page.getByRole('row', { name: /Main card/ }).click();
+      await page.waitForTimeout(600);
+      const aside = page.locator('aside.lh-aside');
+      check('Cards: a row opens the card beside the list, the list stays and the row is current',
+        (await aside.getByRole('heading', { name: 'Main card', level: 2 }).count()) === 1
+        && (await page.getByRole('heading', { name: 'Cards', level: 1 }).count()) === 1
+        && (await page.locator('.srn-table-row.is-current[data-current="true"]').count()) === 1
+        && /#\/cards\/c3$/.test(page.url()));
+      check('Cards: focus moves to the panel title', await page.evaluate(() => document.activeElement?.id === 'card-aside-title'));
+      await page.getByRole('row', { name: /Spare card/ }).click();
+      await page.waitForTimeout(600);
+      check('Cards: another row swaps the panel', (await aside.getByRole('heading', { name: 'Spare card', level: 2 }).count()) === 1);
+      await aside.getByRole('button', { name: 'Edit card' }).click();
+      await page.waitForTimeout(500);
+      check('Cards: Edit card in the panel opens Edit card', (await page.getByRole('heading', { name: 'Edit card' }).count()) >= 1);
+      await page.getByRole('button', { name: 'Save changes' }).click();
+      await page.waitForTimeout(700);
+      check('Cards: saving goes back to the panel', /#\/cards\/c7$/.test(page.url()) && (await page.locator('aside.lh-aside').getByRole('heading', { name: 'Spare card' }).count()) === 1 && /Changes saved/.test(await toastText(page)));
+      await page.keyboard.press(`${mod}+.`);
+      await page.waitForTimeout(600);
+      check('Cards: ⌘. closes the panel', (await page.locator('aside.lh-aside').count()) === 0 && /#\/cards$/.test(page.url()));
+    });
     await part('Cards: freezing', async () => {
       await page.goto(`${ORIGIN}/?theme=light#/cards`);
       await page.waitForTimeout(600);
       await page.getByRole('row', { name: /AWS billing/ }).click();
       await page.waitForTimeout(500);
-      await page.getByRole('button', { name: 'Freeze', exact: true }).click();
+      await page.locator('aside.lh-aside').getByRole('button', { name: 'Freeze', exact: true }).click();
       await page.waitForTimeout(300);
       await page.getByRole('dialog').getByRole('button', { name: 'Freeze card' }).click();
       await page.waitForTimeout(600);
       check('Cards: freezing asks first, then shows the Frozen note and the Toast', (await page.getByText(/Frozen today/).count()) >= 1 && /Card frozen/.test(await toastText(page)));
     });
     await part('Cards: report lost or stolen', async () => {
-      await page.getByRole('button', { name: 'Report lost or stolen' }).click();
+      await page.locator('aside.lh-aside').getByRole('button', { name: 'More' }).click();
+      await page.waitForTimeout(300);
+      await page.getByRole('menuitem', { name: /Report lost or stolen/ }).click();
       await page.waitForTimeout(400);
       await page.getByRole('dialog').getByRole('button', { name: 'Report and replace' }).click();
       await page.waitForTimeout(900);
-      check('Cards: Report and replace opens the replacement card', (await page.getByRole('heading', { name: /AWS billing ••7781/ }).count()) >= 1 && /replacement on its way/.test(await toastText(page)));
+      check('Cards: Report and replace opens the replacement card', (await page.locator('aside.lh-aside').getByText('Virtual ••7781').count()) >= 1 && /replacement on its way/.test(await toastText(page)));
+    });
+    await part('Cards: the card page', async () => {
+      await page.locator('aside.lh-aside').getByRole('button', { name: 'More' }).click();
+      await page.waitForTimeout(300);
+      await page.getByRole('menuitem', { name: 'Open card page' }).click();
+      await page.waitForTimeout(700);
+      check('Cards: More › Open card page opens Overview', (await page.getByRole('heading', { name: /AWS billing ••7781/ }).count()) >= 1 && /\/overview$/.test(page.url()));
     });
     await part('Cards: a new card', async () => {
       await page.goto(`${ORIGIN}/?theme=light#/cards`);
@@ -301,7 +335,7 @@ try {
       check('Cards: a new card lands on Card ready', (await page.getByRole('heading', { name: 'Card ready' }).count()) === 1);
       await page.getByRole('button', { name: 'Continue' }).click();
       await page.waitForTimeout(600);
-      check('Cards: Continue opens the new card', (await page.getByRole('heading', { name: /^Subscriptions ••/ }).count()) >= 1);
+      check('Cards: Continue opens the new card', (await page.locator('aside.lh-aside').getByRole('heading', { name: 'Subscriptions' }).count()) === 1);
     });
     await part('Cards: search', async () => {
       await page.goto(`${ORIGIN}/?theme=light#/cards`);
@@ -317,7 +351,7 @@ try {
       await page.waitForTimeout(600);
       await page.keyboard.press(`${mod}+k`);
       await page.waitForTimeout(400);
-      await page.keyboard.type('transfer funds');
+      await page.keyboard.type('move money');
       await page.waitForTimeout(300);
       await page.keyboard.press('Enter');
       await page.waitForTimeout(800);
