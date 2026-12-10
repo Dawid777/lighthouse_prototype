@@ -18,18 +18,24 @@ function BigAmount({ value }) {
   return <p className="text-web-display-small num lh-amount">{value} <span className="text-subtitle-small lh-amount-code">USDC</span></p>;
 }
 
-// The sent result mark (Assets § Result animations, sent): the library send icon drawn as a line, no plate or fill, and three
-// speed lines behind it that only play (good news). The lines draw outside the box, so the layout does not move.
-const SEND_PATH = 'M16.7083 9.38335L4.04167 2.99168C3.40833 2.70835 2.7 3.27502 2.98333 3.91668L4.625 8.33335C4.7 8.54168 4.89167 8.69168 5.11667 8.72502L9.18333 9.40835C9.875 9.52502 9.83333 10.5167 9.15 10.6334L5.075 11.3084C4.85 11.35 4.69167 11.5167 4.61667 11.725L2.98333 16.125C2.76667 16.7584 3.40833 17.325 4.04167 16.975L16.7083 10.5834C17.2083 10.375 17.2083 9.66668 16.7083 9.38335Z';
+// The success result mark (Assets § Result animations, success): the library check-circle drawn as one thin line in
+// Icon/Green/Strong, no plate or fill. The circle draws from the top, clockwise; the check draws in as it closes, the mark
+// settles by 4% as the check lands and 8 short rays leave it (good news). The rays draw outside the box, so nothing moves.
+const CHECK_PATH = 'M6.45833 10.175L8.93333 12.55L13.5417 7.7';
+const RING_PATH = 'M10 2.5A7.5 7.5 0 1 1 9.999 2.5';
+const RAYS = Array.from({ length: 8 }, (_, i) => {
+  const a = (i * Math.PI) / 4 - Math.PI / 2;
+  const p = (r) => `${(10 + r * Math.cos(a)).toFixed(3)} ${(10 + r * Math.sin(a)).toFixed(3)}`;
+  return `M${p(9.25)}L${p(11)}`;
+});
 function SentMark() {
   return (
     <svg className="lh-sent-mark" viewBox="0 0 20 20" aria-hidden="true">
-      <g className="lh-sent-speed" strokeWidth="0.75">
-        <path pathLength="1" d="M-1.5 7H1" />
-        <path pathLength="1" d="M-3 10H0.5" />
-        <path pathLength="1" d="M-1.5 13H1" />
+      <g className="lh-sent-rays" strokeWidth="0.625">{RAYS.map((d) => <path key={d} pathLength="1" d={d} />)}</g>
+      <g className="lh-sent-check" strokeWidth="0.833">
+        <path className="lh-sent-ring" pathLength="1" d={RING_PATH} />
+        <path className="lh-sent-tick" pathLength="1" d={CHECK_PATH} />
       </g>
-      <g className="lh-sent-plane"><path pathLength="1" d={SEND_PATH} strokeWidth="1.25" /></g>
     </svg>
   );
 }
@@ -98,9 +104,9 @@ export function SendDialog({ isOpen, onClose, from: fromId = 'operating', initia
       </Dialog>
     );
   } else {
-    // Payment sent (Feedback/Result with the sent result of Assets § Result animations): the send mark draws on in
-    // Icon/Brand/Default, nudges forward with three speed lines behind it, and rests by 1 s; the amount and the person come
-    // in at the copy marker, then what was sent, and Done once the mark rests. No Toast: this screen is the result.
+    // Payment sent (Feedback/Result with the success result of Assets § Result animations): a check-circle draws on in
+    // Icon/Green/Strong, settles by 4% with 8 short rays and rests by 1.2 s; the amount and the person come in at the copy
+    // marker, then what was sent, and Done once the mark rests. No Toast: this screen is the result.
     body = (
       <Dialog title="Payment sent" className="motion-feedback-result lh-sent" footer={<ButtonGroup><Button slot="close" size="m" autoFocus>Done</Button></ButtonGroup>}>
         <div className="lh-sent-hero">

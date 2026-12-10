@@ -56,14 +56,16 @@
 .lh-break { overflow-wrap: anywhere; }
 .lh-copy-row { display: flex; align-items: center; gap: var(--gap-8); padding: var(--gap-10) var(--gap-12); border-radius: var(--radius-height-field-s); background: var(--color-surface-sunken); }
 .lh-copy-text { flex: 1 1 0; min-width: var(--size-0); }
-/* Send money › Payment sent: Feedback/Result with the sent mark (Assets § Result animations). The plane draws on over
-   Duration/Page with Easing/Enter, nudges forward over Duration/Enter/L with Easing/Default, the speed lines draw and leave
-   with Easing/Exit; the copy comes in at Duration/Enter/S + Stagger, what was sent after it, Done when the mark rests. */
+/* Send money › Payment sent: Feedback/Result with the success mark (Assets § Result animations). The ring draws over
+   Duration/Page with Easing/Enter; the check draws over Duration/Enter/L from Duration/Enter/L in, so it closes with the ring;
+   as it lands the mark settles by 4% (Easing/Default) and the rays draw out and leave (Easing/Exit). The copy comes in at
+   Duration/Enter/S + Stagger, what was sent after it, Done when the mark rests (Duration/Enter/L × 3 = 1.2 s). */
 .lh-sent {
-  --lh-sent-draw: var(--motion-duration-page);
-  --lh-sent-nudge: var(--motion-duration-enter-l);
+  --lh-sent-ring: var(--motion-duration-page);
+  --lh-sent-tick: var(--motion-duration-enter-l);
+  --lh-sent-land: calc(var(--motion-duration-enter-l) * 2);
   --motion-result-copy: calc(var(--motion-duration-enter-s) + var(--motion-duration-stagger));
-  --motion-result-mark: calc(var(--lh-sent-draw) + var(--lh-sent-nudge));
+  --motion-result-mark: calc(var(--lh-sent-land) + var(--motion-duration-enter-l));
 }
 .lh-sent-hero { display: flex; flex-direction: column; align-items: center; gap: var(--gap-24); padding-block: var(--gap-16) var(--gap-8); text-align: center; }
 .lh-sent-copy { display: flex; flex-direction: column; align-items: center; gap: var(--gap-4); }
@@ -71,19 +73,19 @@
 .lh-sent-copy strong { color: var(--color-text-primary); }
 .lh-sent-receipt { --motion-result-copy: calc(var(--motion-duration-enter-s) + var(--motion-duration-enter-m)); }
 .lh-sent .srn-dialog-foot { animation: motion-enter-fade var(--motion-duration-enter-m) var(--motion-easing-enter) var(--motion-result-mark) both; }
-.lh-sent-mark { width: var(--size-64); height: var(--size-64); overflow: visible; color: var(--color-icon-brand-default); }
+.lh-sent-mark { width: var(--size-64); height: var(--size-64); overflow: visible; color: var(--color-icon-green-strong); }
 .lh-sent-mark path { fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; }
-.lh-sent-plane { transform-box: view-box; animation: lh-sent-nudge var(--lh-sent-nudge) var(--motion-easing-default) var(--lh-sent-draw) both; }
-.lh-sent-plane path { animation: lh-sent-draw var(--lh-sent-draw) var(--motion-easing-enter) both; }
-.lh-sent-speed path { opacity: 0; animation: lh-sent-speed var(--lh-sent-nudge) var(--motion-easing-exit) var(--lh-sent-draw) both; }
-.lh-sent-speed path:nth-child(2) { animation-delay: calc(var(--lh-sent-draw) + var(--motion-duration-stagger)); }
+.lh-sent-check { transform-box: view-box; transform-origin: center; animation: lh-sent-settle var(--motion-duration-enter-l) var(--motion-easing-default) var(--lh-sent-land) both; }
+.lh-sent-ring { animation: lh-sent-draw var(--lh-sent-ring) var(--motion-easing-enter) both; }
+.lh-sent-tick { animation: lh-sent-draw var(--lh-sent-tick) var(--motion-easing-enter) var(--motion-duration-enter-l) both; }
+.lh-sent-rays path { opacity: 0; animation: lh-sent-ray var(--motion-duration-enter-l) var(--motion-easing-exit) var(--lh-sent-land) both; }
 @keyframes lh-sent-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
-@keyframes lh-sent-nudge { 40% { transform: translateX(calc(var(--motion-distance-s) / 4)); } }
-@keyframes lh-sent-speed { 0% { opacity: 1; stroke-dashoffset: 1; } 50% { opacity: 1; stroke-dashoffset: 0; } 100% { opacity: 0; stroke-dashoffset: -1; } }
+@keyframes lh-sent-settle { 40% { transform: scale(1.04); } }
+@keyframes lh-sent-ray { 0% { opacity: 1; stroke-dashoffset: 1; } 50% { opacity: 1; stroke-dashoffset: 0; } 100% { opacity: 0; stroke-dashoffset: -1; } }
 @media (prefers-reduced-motion: reduce) {
   .lh-sent { --motion-result-copy: 0s; --motion-result-mark: 0s; }
-  .lh-sent-plane, .lh-sent-plane path { animation: none; }
-  .lh-sent-speed { display: none; }
+  .lh-sent-check, .lh-sent-ring, .lh-sent-tick { animation: none; }
+  .lh-sent-rays { display: none; }
   .lh-sent-mark { animation: motion-enter-fade var(--motion-duration-enter-m) var(--motion-easing-enter) both; }
 }
 
