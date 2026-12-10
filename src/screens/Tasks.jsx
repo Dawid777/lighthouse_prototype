@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { Form, MenuTrigger, Button as AriaButton, CheckboxGroup, Label } from 'react-aria-components';
+import { Form, MenuTrigger, Button as AriaButton, CheckboxGroup, Label, TagGroup, TagList, Tag } from 'react-aria-components';
 import { Checkbox } from '../serenity/Fields.jsx';
 import { Disclosure } from '../serenity/Layout.jsx';
 import { FilterBar } from '../serenity/FilterBar.jsx';
@@ -134,14 +134,19 @@ function FiltersDialog({ isOpen, onClose, value, onApply }) {
           <Button size="m" onPress={() => onApply(draft)}>Apply</Button>
         </ButtonGroup>}>
         <div className="lh-filters">
+          {/* As Dialog: Filters in Figma (Tasks 1.0.f): Status as selectable Tags, then Kind as a CheckboxGroup. */}
+          <Disclosure title="Status" defaultExpanded>
+            <TagGroup aria-label="Status" selectionMode="multiple" selectedKeys={draft.statuses} onSelectionChange={(k) => setDraft({ ...draft, statuses: [...k] })} className="lh-choice-group">
+              <TagList className="lh-choice-list">
+                {STATUSES.map((k) => (
+                  <Tag key={k} id={k} className={({ isFocusVisible }) => cx('lh-choice-tag text-label-small motion-feedback-press', isFocusVisible && 'effect-focus-neutral')}>{k}</Tag>
+                ))}
+              </TagList>
+            </TagGroup>
+          </Disclosure>
           <Disclosure title="Kind" defaultExpanded>
             <CheckboxGroup aria-label="Kind" value={draft.kinds} onChange={(k) => setDraft({ ...draft, kinds: k })} className="lh-check-group">
               {KINDS.map((k) => <Checkbox key={k} value={k}>{k}</Checkbox>)}
-            </CheckboxGroup>
-          </Disclosure>
-          <Disclosure title="Status" defaultExpanded>
-            <CheckboxGroup aria-label="Status" value={draft.statuses} onChange={(k) => setDraft({ ...draft, statuses: k })} className="lh-check-group">
-              {STATUSES.map((k) => <Checkbox key={k} value={k}>{k}</Checkbox>)}
             </CheckboxGroup>
           </Disclosure>
         </div>

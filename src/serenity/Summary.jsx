@@ -26,7 +26,7 @@ export function KpiStrip({ label, title, aside, items, children }) {
       {(title || aside) && (
         <div className="lh-kpi-head">
           {title && <h2 className="text-label-strong-medium">{title}</h2>}
-          {aside && <span className="text-body-small lh-secondary num">{aside}</span>}
+          {aside && <p className="text-body-small lh-secondary num lh-kpi-aside">{aside}</p>}
         </div>
       )}
       <div className="lh-kpi-strip" style={{ '--lh-kpi-count': items.length }}>

@@ -143,7 +143,10 @@ function OwedBy({ invoices, who }) {
   const max = rows.reduce((m, r) => Math.max(m, r.sum), 1);
   return (
     <section className="lh-kpi-card lh-kpi-card--pad" aria-labelledby="owed-by">
-      <h2 id="owed-by" className="text-body-medium lh-secondary">Who owes you</h2>
+      <div className="lh-owed-head">
+        <h2 id="owed-by" className="text-label-strong-medium">Who owes you</h2>
+        <p className="text-body-small lh-secondary num">{fmt(rows.reduce((s, r) => s + r.sum, 0))} USDC outstanding</p>
+      </div>
       <ul className="lh-owed">
         {rows.map((r) => (
           <li key={r.name} className="lh-owed-row">

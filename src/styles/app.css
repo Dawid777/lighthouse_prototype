@@ -441,8 +441,8 @@ button.lh-task-card { cursor: pointer; }
    with vertical Separators, the label over the number; stacked with horizontal Separators below 768. */
 .lh-kpi-card { border: var(--stroke-default) solid var(--color-stroke-subtle); border-radius: var(--radius-container-m); background: var(--color-surface-default);
   display: flex; flex-direction: column; min-width: var(--size-0); }
-.lh-kpi-head { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: var(--gap-4) var(--gap-12); padding: var(--gap-16) var(--gap-16) var(--gap-0); }
-@media (min-width: 768px) { .lh-kpi-head { padding-inline: var(--gap-24); } }
+.lh-kpi-head { display: flex; flex-direction: column; gap: var(--gap-2); padding: var(--gap-16); border-bottom: var(--stroke-default) solid var(--color-stroke-subtle); }
+@media (min-width: 768px) { .lh-kpi-head { padding: var(--gap-20) var(--gap-24); } }
 .lh-kpi-head h2 { margin: var(--gap-0); }
 .lh-kpi-strip { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .lh-kpi-cell { padding: var(--gap-16); min-width: var(--size-0); }
@@ -468,7 +468,7 @@ button.lh-task-card { cursor: pointer; }
 .lh-kpi-value--danger { color: var(--color-text-danger); }
 .lh-kpi-value--success { color: var(--color-text-success); }
 .lh-kpi-desc { color: var(--color-text-secondary); }
-.lh-kpi-foot { padding: var(--gap-0) var(--gap-24) var(--gap-20); }
+.lh-kpi-foot { padding: var(--gap-4) var(--gap-24) var(--gap-20); }
 @media (max-width: 767px) { .lh-kpi-foot { padding: var(--gap-16); border-top: var(--stroke-default) solid var(--color-stroke-subtle); } }
 
 /* SplitBar: the parts of a total in one bar (Size/8, Corner radius/Control/Full, Gap/2 between parts) and the legend under it. */
@@ -506,3 +506,15 @@ button.lh-task-card { cursor: pointer; }
   display: grid; place-items: center; }
 .lh-filters { display: flex; flex-direction: column; }
 .lh-check-group { display: flex; flex-direction: column; gap: var(--gap-12); padding-block: var(--gap-4) var(--gap-12); }
+
+/* Tasks filters: Status as selectable Tags (Tag, selectionMode multiple): Stroke/Default, Corner radius/Control/M, selected
+   Fill/Selected and Stroke/Selected, as Tag in Dialog: Filters of the Filters template. */
+.lh-choice-group { padding-block: var(--gap-4) var(--gap-12); }
+.lh-choice-list { display: flex; flex-wrap: wrap; gap: var(--gap-8); }
+.lh-choice-tag { display: inline-flex; align-items: center; min-height: var(--size-32); padding-inline: var(--gap-12); border: var(--stroke-default) solid var(--color-stroke-default);
+  border-radius: var(--radius-control-m); color: var(--color-text-primary); background: var(--color-surface-default); cursor: default; outline: none; }
+.lh-choice-tag[data-hovered] { background: var(--color-fill-tertiary-hover); }
+.lh-choice-tag[data-selected] { background: var(--color-fill-selected-default); border-color: var(--color-stroke-selected-default); }
+.lh-kpi-aside { margin: var(--gap-0); }
+.lh-owed-head { display: flex; flex-direction: column; gap: var(--gap-2); }
+.lh-owed-head h2, .lh-owed-head p { margin: var(--gap-0); }
