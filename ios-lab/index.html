@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>iOS lab · Lighthouse</title>
+    <meta name="description" content="Lighthouse iOS main tabs after Kevin Dukkon: the first pass and 15 iterations, Light and Dark, in an iPhone." />
+    <link rel="icon" href="/assets/lighthouse.svg" type="image/svg+xml" />
+    <link rel="preconnect" href="https://rsms.me/" />
+    <link rel="stylesheet" href="https://rsms.me/inter/inter.css" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <!-- The typefaces of the iterations: Geist, Geist Mono, JetBrains Mono, IBM Plex Sans and Mono, Instrument Serif, DM Sans. -->
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&family=Geist+Mono:wght@400;500&family=Geist:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Instrument+Serif&family=JetBrains+Mono:wght@400;500&display=swap" />
+  </head>
+  <body>
+    <div id="root"></div>
+    <!-- Startup error report: if the app fails to start (a script error before or while React renders), show the
+         message on the page instead of an empty screen, so a browser-specific failure can be read and fixed. -->
+    <script>
+      (function () {
+        var shown = false;
+        function show(msg) {
+          if (shown) return;
+          var root = document.getElementById('root');
+          if (root && root.childElementCount > 0) return;
+          shown = true;
+          var box = document.createElement('pre');
+          box.setAttribute('role', 'alert');
+          box.style.cssText = 'margin:24px;padding:16px;white-space:pre-wrap;font:14px/1.5 ui-monospace,Menlo,monospace;background:#fff;color:#a52828;border:1px solid #a52828;border-radius:8px;';
+          box.textContent = 'The prototype could not start.\n\n' + msg + '\n\n' + navigator.userAgent;
+          document.body.appendChild(box);
+        }
+        window.addEventListener('error', function (e) {
+          var t = e.target;
+          if (t && t !== window && t.tagName) { if (t.tagName === 'SCRIPT') show('Could not load the script ' + t.src); return; }
+          if (!e.message) return;
+          var where = e.filename ? '\n' + e.filename + ':' + e.lineno + ':' + e.colno : '';
+          show(e.message + where + (e.error && e.error.stack ? '\n\n' + e.error.stack : ''));
+        }, true);
+        window.addEventListener('unhandledrejection', function (e) { show('Unhandled rejection: ' + (e.reason && (e.reason.stack || e.reason.message) || e.reason)); });
+        setTimeout(function () { var r = document.getElementById('root'); if (r && r.childElementCount === 0) show('Nothing rendered after 8 seconds (no error was reported).'); }, 8000);
+      })();
+    </script>
+    <script type="module" src="/src/entries/iosLab.jsx"></script>
+  </body>
+</html>

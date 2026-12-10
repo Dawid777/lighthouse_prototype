@@ -21,6 +21,11 @@
       "permanent": false
     },
     {
+      "source": "/ios-lab",
+      "destination": "/ios-lab/",
+      "permanent": false
+    },
+    {
       "source": "/support",
       "destination": "/support/",
       "permanent": false
