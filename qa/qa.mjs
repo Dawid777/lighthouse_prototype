@@ -57,7 +57,15 @@ const serve = async (ctx) => {
 };
 const url = (s, theme = 'light') => `${ORIGIN}/${APP ? `${APP}/` : ''}?screen=${s}&theme=${theme}`;
 const findings = [];
-const settle = (page) => page.waitForTimeout(900);
+// Settle: 900 ms, then any one-shot animation still running (a result mark, Done fading in at its marker) ends, up to 2 s,
+// so contrast is measured on the rest pose, not mid-fade.
+const settle = async (page) => {
+  await page.waitForTimeout(900);
+  await page.evaluate(() => Promise.race([
+    Promise.all(document.getAnimations().filter((a) => a.effect?.getTiming().iterations !== Infinity).map((a) => a.finished.catch(() => {}))),
+    new Promise((r) => setTimeout(r, 2000)),
+  ]));
+};
 try {
   for (const theme of THEMES) for (const width of WIDTHS) {
     const ctx = await browser.newContext({ viewport: { width, height: 900 } });

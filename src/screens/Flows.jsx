@@ -18,6 +18,22 @@ function BigAmount({ value }) {
   return <p className="text-web-display-small num lh-amount">{value} <span className="text-subtitle-small lh-amount-code">USDC</span></p>;
 }
 
+// The sent result mark (Assets § Result animations, sent): the library send icon drawn as a line, no plate or fill, and three
+// speed lines behind it that only play (good news). The lines draw outside the box, so the layout does not move.
+const SEND_PATH = 'M16.7083 9.38335L4.04167 2.99168C3.40833 2.70835 2.7 3.27502 2.98333 3.91668L4.625 8.33335C4.7 8.54168 4.89167 8.69168 5.11667 8.72502L9.18333 9.40835C9.875 9.52502 9.83333 10.5167 9.15 10.6334L5.075 11.3084C4.85 11.35 4.69167 11.5167 4.61667 11.725L2.98333 16.125C2.76667 16.7584 3.40833 17.325 4.04167 16.975L16.7083 10.5834C17.2083 10.375 17.2083 9.66668 16.7083 9.38335Z';
+function SentMark() {
+  return (
+    <svg className="lh-sent-mark" viewBox="0 0 20 20" aria-hidden="true">
+      <g className="lh-sent-speed" strokeWidth="0.75">
+        <path pathLength="1" d="M-1.5 7H1" />
+        <path pathLength="1" d="M-3 10H0.5" />
+        <path pathLength="1" d="M-1.5 13H1" />
+      </g>
+      <g className="lh-sent-plane"><path pathLength="1" d={SEND_PATH} strokeWidth="1.25" /></g>
+    </svg>
+  );
+}
+
 // Send money: form → review → sent, in one Modal (width s). The steps change with Navigate/Axis (back plays it backwards);
 // a failed submit plays Feedback/Error once on the field and moves focus to it; the sent step is Feedback/Result.
 export function SendDialog({ isOpen, onClose, from: fromId = 'operating', initialStep = 'form', initialDraft }) {
@@ -53,7 +69,6 @@ export function SendDialog({ isOpen, onClose, from: fromId = 'operating', initia
       dispatch({ type: 'send', from: draft.from, to: draft.to.trim(), value, note: draft.note.trim() });
       setPending(false);
       go('done');
-      toast(`Sent ${fmt(value)} USDC to ${draft.to.trim()}`, 'success');
     }, reduced() ? 0 : 700);
   };
 
@@ -83,11 +98,20 @@ export function SendDialog({ isOpen, onClose, from: fromId = 'operating', initia
       </Dialog>
     );
   } else {
+    // Payment sent (Feedback/Result with the sent result of Assets § Result animations): the send mark draws on in
+    // Icon/Brand/Default, nudges forward with three speed lines behind it, and rests by 1 s; the amount and the person come
+    // in at the copy marker, then what was sent, and Done once the mark rests. No Toast: this screen is the result.
     body = (
-      <Dialog title="Payment sent" footer={<ButtonGroup><Button slot="close" size="m" autoFocus>Done</Button></ButtonGroup>}>
-        <div className="lh-result motion-feedback-result">
-          <span className="lh-result-mark motion-enter-pop" aria-hidden="true"><Icon name="check-circle" size={24} /></span>
-          <p className="text-body-large" data-motion-part="copy">{fmt(draft.amount)} USDC is on its way to <strong className="text-body-strong-large">{draft.to}</strong>.</p>
+      <Dialog title="Payment sent" className="motion-feedback-result lh-sent" footer={<ButtonGroup><Button slot="close" size="m" autoFocus>Done</Button></ButtonGroup>}>
+        <div className="lh-sent-hero">
+          <SentMark />
+          <div className="lh-sent-copy" data-motion-part="copy">
+            <BigAmount value={fmt(draft.amount)} />
+            <p className="text-body-large lh-secondary">On its way to <strong className="text-body-strong-large">{draft.to}</strong>. It arrives in about a minute.</p>
+          </div>
+        </div>
+        <div className="lh-sent-receipt" data-motion-part="copy">
+          <DescriptionList items={[['To', draft.to], ['From', `${from.name} account`], ['Fee', '0.00 USDC'], draft.note && ['Note', draft.note]].filter(Boolean)} />
         </div>
       </Dialog>
     );

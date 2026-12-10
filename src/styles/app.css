@@ -56,8 +56,36 @@
 .lh-break { overflow-wrap: anywhere; }
 .lh-copy-row { display: flex; align-items: center; gap: var(--gap-8); padding: var(--gap-10) var(--gap-12); border-radius: var(--radius-height-field-s); background: var(--color-surface-sunken); }
 .lh-copy-text { flex: 1 1 0; min-width: var(--size-0); }
-.lh-result { display: flex; flex-direction: column; align-items: center; gap: var(--gap-16); text-align: center; padding-block: var(--gap-8); }
-.lh-result-mark { display: grid; place-items: center; width: var(--size-48); height: var(--size-48); border-radius: var(--radius-control-full); background: var(--color-fill-success-subtle); color: var(--color-icon-success); }
+/* Send money › Payment sent: Feedback/Result with the sent mark (Assets § Result animations). The plane draws on over
+   Duration/Page with Easing/Enter, nudges forward over Duration/Enter/L with Easing/Default, the speed lines draw and leave
+   with Easing/Exit; the copy comes in at Duration/Enter/S + Stagger, what was sent after it, Done when the mark rests. */
+.lh-sent {
+  --lh-sent-draw: var(--motion-duration-page);
+  --lh-sent-nudge: var(--motion-duration-enter-l);
+  --motion-result-copy: calc(var(--motion-duration-enter-s) + var(--motion-duration-stagger));
+  --motion-result-mark: calc(var(--lh-sent-draw) + var(--lh-sent-nudge));
+}
+.lh-sent-hero { display: flex; flex-direction: column; align-items: center; gap: var(--gap-24); padding-block: var(--gap-16) var(--gap-8); text-align: center; }
+.lh-sent-copy { display: flex; flex-direction: column; align-items: center; gap: var(--gap-4); }
+.lh-sent-copy .lh-amount { margin: var(--gap-0); }
+.lh-sent-copy strong { color: var(--color-text-primary); }
+.lh-sent-receipt { --motion-result-copy: calc(var(--motion-duration-enter-s) + var(--motion-duration-enter-m)); }
+.lh-sent .srn-dialog-foot { animation: motion-enter-fade var(--motion-duration-enter-m) var(--motion-easing-enter) var(--motion-result-mark) both; }
+.lh-sent-mark { width: var(--size-64); height: var(--size-64); overflow: visible; color: var(--color-icon-brand-default); }
+.lh-sent-mark path { fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; }
+.lh-sent-plane { transform-box: view-box; animation: lh-sent-nudge var(--lh-sent-nudge) var(--motion-easing-default) var(--lh-sent-draw) both; }
+.lh-sent-plane path { animation: lh-sent-draw var(--lh-sent-draw) var(--motion-easing-enter) both; }
+.lh-sent-speed path { opacity: 0; animation: lh-sent-speed var(--lh-sent-nudge) var(--motion-easing-exit) var(--lh-sent-draw) both; }
+.lh-sent-speed path:nth-child(2) { animation-delay: calc(var(--lh-sent-draw) + var(--motion-duration-stagger)); }
+@keyframes lh-sent-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes lh-sent-nudge { 40% { transform: translateX(calc(var(--motion-distance-s) / 4)); } }
+@keyframes lh-sent-speed { 0% { opacity: 1; stroke-dashoffset: 1; } 50% { opacity: 1; stroke-dashoffset: 0; } 100% { opacity: 0; stroke-dashoffset: -1; } }
+@media (prefers-reduced-motion: reduce) {
+  .lh-sent { --motion-result-copy: 0s; --motion-result-mark: 0s; }
+  .lh-sent-plane, .lh-sent-plane path { animation: none; }
+  .lh-sent-speed { display: none; }
+  .lh-sent-mark { animation: motion-enter-fade var(--motion-duration-enter-m) var(--motion-easing-enter) both; }
+}
 
 /* Desktop, narrow: one column */
 @media (min-width: 1024px) and (max-width: 1279px) {

@@ -52,7 +52,7 @@ try {
     await page.screenshot({ path: `${OUT}/send-review.png` });
     await page.getByRole('button', { name: /^Send 420.00/ }).click();
     await page.waitForTimeout(1300);
-    check('Send: sent step and toast', (await page.getByRole('heading', { name: 'Payment sent' }).count()) === 1 && /Sent 420.00 USDC to Maya Chen/.test(await toastText(page)));
+    check('Send: the sent result names the amount and the person, with no Toast', (await page.getByRole('heading', { name: 'Payment sent' }).count()) === 1 && /On its way to Maya Chen/.test(await page.getByRole('dialog').innerText()) && (await page.locator('.srn-toast').count()) === 0);
     await page.screenshot({ path: `${OUT}/send-done.png` });
     await page.getByRole('button', { name: 'Done' }).click();
     await page.waitForTimeout(500);
