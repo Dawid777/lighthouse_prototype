@@ -1,4 +1,5 @@
 import React from 'react';
+import { SCENARIO_NAMES } from './scenarioNames.js';
 import { Link } from '../serenity/Button.jsx';
 import { Jewel } from '../icons.jsx';
 
@@ -19,7 +20,8 @@ export const APP_GROUPS = [
   ['Home and the app pages', (id) => !/^(signup|signin|recovery|verify|add-money|map|help)/.test(id)],
   ['Help', (id) => id.startsWith('help')],
 ];
-export const label = (id) => id.replace(/-/g, ' ').replace(/^./, (c) => c.toUpperCase());
+// A screen's readable name (scenarioNames.js), or its id in words when it has none.
+export const label = (id) => SCENARIO_NAMES[id] || id.replace(/-/g, ' ').replace(/^./, (c) => c.toUpperCase());
 
 export function PrototypeMap({ screens, current = 'app', title = 'Prototype map', intro, groups = APP_GROUPS }) {
   const ids = Object.keys(screens);
