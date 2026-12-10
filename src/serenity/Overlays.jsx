@@ -69,7 +69,7 @@ export function Sheet({ position = 'end', isOpen, onOpenChange, className, child
       className={cx('srn-sheet-overlay', 'motion-enter-scrim', 'motion-exit-scrim')}
       data-motion-size={size}
     >
-      <AriaSheet className={cx('srn-sheet', `srn-sheet--${position}`, 'effect-elevation-dialog', className)}>
+      <AriaSheet className={cx('srn-sheet', `srn-sheet--${position}`, position === 'bottom' ? 'effect-elevation-floating effect-blur-default' : 'effect-elevation-dialog', className)}>
         {children}
       </AriaSheet>
     </SheetOverlay>

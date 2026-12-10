@@ -235,6 +235,12 @@
 .srn-sheet--end { border-radius: var(--radius-container-l) 0 0 var(--radius-container-l); }
 .srn-sheet--start { border-radius: 0 var(--radius-container-l) var(--radius-container-l) 0; width: min(var(--size-320), 86vw); }
 .srn-sheet .srn-dialog { flex: 1 1 auto; }
+/* Sheet position=bottom, snapPoint=content (Figma Sheet, Dec 10, 2026): floating glass, Surface/Frosted with a Stroke/Subtle
+   rim and Elevation/Floating, inset Gap/6 from the screen edges, Corner radius/Container/Sheet/Top
+   on the top corners and Container/Sheet/Bottom on the bottom ones; as tall as its content. */
+.srn-sheet-overlay:has(.srn-sheet--bottom) { align-items: flex-end; justify-content: center; }
+.srn-sheet--bottom { width: calc(100% - var(--gap-6) * 2); margin: var(--gap-6); height: auto; max-height: calc(100dvh - var(--gap-6) * 2); background: var(--color-surface-frosted);
+  border: var(--stroke-default) solid var(--color-stroke-subtle); border-radius: var(--radius-container-sheet-top) var(--radius-container-sheet-top) var(--radius-container-sheet-bottom) var(--radius-container-sheet-bottom); }
 .srn-sheet .srn-dialog-body { flex: 1 1 auto; }
 
 /* ---------- Toast (solid: Surface/Contrast, white content) in its ToastRegion, top centre, Gap/40 from the top ---------- */
