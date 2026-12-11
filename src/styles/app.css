@@ -597,3 +597,21 @@ button.lh-task-card { cursor: pointer; }
 .lh-reminder-close { color: var(--color-icon-secondary); }
 .lh-reminder.is-stacked { align-items: flex-start; gap: var(--gap-8); padding: var(--gap-16) var(--gap-12) var(--gap-16) var(--gap-16); }
 .lh-reminder.is-stacked .lh-reminder-action { margin-top: var(--gap-8); }
+
+/* Card page, more cards (Dec 11, 2026): Where it went this month (a row per category with a Chart/Brand/Bold bar on a
+   Surface/Sunken track, Size/6 high, the longest at full width), Spent by month (Chart with BarPlot), Where it works
+   (DescriptionList) and Card activity (a dot per event on a Stroke/Subtle line). Same card as Recent transactions. */
+.lh-card-block-head { display: flex; flex-direction: column; gap: var(--gap-4); }
+.lh-card-block-head p { margin: var(--gap-0); }
+.lh-card-cats { list-style: none; margin: var(--gap-0); padding: var(--gap-0); display: flex; flex-direction: column; gap: var(--gap-16); }
+.lh-card-cat { display: flex; flex-direction: column; gap: var(--gap-8); }
+.lh-card-cat-row { display: flex; align-items: baseline; gap: var(--gap-8); }
+.lh-card-cat-amount { margin-inline-start: auto; }
+.lh-card-cat-track { display: block; height: var(--size-6); border-radius: var(--radius-control-full); background: var(--color-surface-sunken); overflow: hidden; }
+.lh-card-cat-fill { display: block; height: 100%; border-radius: var(--radius-control-full); background: var(--color-chart-brand-bold); }
+.lh-card-activity { list-style: none; margin: var(--gap-0); padding: var(--gap-0); display: flex; flex-direction: column; }
+.lh-card-activity-item { position: relative; display: flex; gap: var(--gap-12); padding-block-end: var(--gap-16); }
+.lh-card-activity-item:last-child { padding-block-end: var(--gap-0); }
+.lh-card-activity-item:not(:last-child)::before { content: ''; position: absolute; inset-inline-start: calc(var(--size-8) / 2 - var(--stroke-default) / 2); top: var(--gap-16); bottom: var(--gap-0); border-inline-start: var(--stroke-default) solid var(--color-stroke-subtle); }
+.lh-card-activity-dot { flex: none; width: var(--size-8); height: var(--size-8); margin-top: var(--gap-6); border-radius: var(--radius-control-full); background: var(--color-icon-tertiary); }
+.lh-card-activity-text { display: flex; flex-direction: column; gap: var(--gap-2); }
