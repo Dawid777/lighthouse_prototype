@@ -720,3 +720,14 @@ button.lh-task-card { cursor: pointer; }
 .lh-board-foot > :last-child { flex: none; }
 /* Add money 1.0 (Figma 1314:15749): the method's line wraps on the phone instead of ending in an ellipsis. */
 .lh-gridlist-wrap .srn-gridlist-desc { white-space: normal; }
+
+/* Send money after Cash App (Dec 11, 2026, Figma 1.1, 1.1.e, 1.1.f): on the phone the amount is centred and Review sits in a
+   bar at the bottom (Surface/Default, Stroke/Subtle on top), in reach of the thumb; the page leaves room for it. */
+.lh-send-note { width: 100%; max-width: none; }
+.lh-person-name { max-width: var(--size-64); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 767px) {
+  .lh-send-amount { align-items: center; text-align: center; }
+  .lh-send-amount .lh-send-input { text-align: center; }
+  .lh-send { padding-bottom: var(--size-80); }
+  .lh-send-actions { position: fixed; inset: auto var(--gap-0) var(--gap-0); z-index: 2; padding: var(--gap-16); background: var(--color-surface-default); border-top: var(--stroke-default) solid var(--color-stroke-subtle); }
+}

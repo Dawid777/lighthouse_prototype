@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Form, MenuTrigger } from 'react-aria-components';
 import { Button, ButtonGroup, ButtonIcon, cx } from '../serenity/Button.jsx';
 import { TextField, NumberField, Select } from '../serenity/Fields.jsx';
@@ -56,7 +56,7 @@ const describe = (t, card) => {
 export function Transactions({ parts = [], open, preset: initial }) {
   const preset = usePreset('transactions', initial);
   const [id] = parts;
-  if (id === 'send') return <SendMoney open={open} to={parts[1]} initialAmount={initial?.amount} />;
+  if (id === 'send') return <SendMoney open={open} to={parts[1]} preset={initial || {}} />;
   if (id && IOS) return <TransactionDetail id={id} />;
   return (
     <>
@@ -215,53 +215,101 @@ function TransactionDetail({ id }) {
   );
 }
 
-// Send money (Figma "👷 Design: Payments", 1. Payments (Lighthouse 2.0): 1.1 Send money 1314:3381/3437/3673, 1.1.c start,
-// 1.1.d more than available, 1.1.a review and 1.1.b sent as Modals): the title, who gets it (the Send again people), the
-// amount as the page's one big number (Stat l, typed in place), what leaves your account (the soft card) and Review (size l).
-// Home's Send money and its people open it; a person opens it with them picked (#/transactions/send/<person>).
-function SendMoney({ open, to: initialTo, initialAmount = NaN }) {
+// Send money (Figma "👷 Design: Payments", 1. Payments (Lighthouse 2.0), after Cash App, Dec 11, 2026): the amount first as
+// the page's one big number (centred on the phone, typed in place), then who gets it (New and the Send again people), a
+// note, the summary card once both are set, and Review (size l; on the phone in a bar at the bottom, in reach of the thumb).
+// Review checks what is missing and says it in place (1.1.e) instead of a greyed-out button. New opens 1.1.f: search a
+// name, email or wallet address, or send to what you typed. A person opens the page with them picked
+// (#/transactions/send/<person>).
+const CONTACTS = [
+  { id: 'northwind', full: 'Northwind Ltd', sub: 'Supplier · billing@northwind.com' },
+  { id: 'northwind-traders', full: 'Northwind Traders', sub: 'Paid Aug 24, 2026' },
+  { id: 'acme', full: 'Acme Corp', sub: 'Supplier · finance@acme.com' },
+  { id: 'orion', full: 'Orion Labs', sub: 'Supplier · ap@orionlabs.io' },
+  { id: 'maya', full: 'Maya Chen', sub: 'maya@chen.studio' },
+];
+function NewRecipient({ isOpen, onClose, onPick, initialQuery = '' }) {
+  const [q, setQ] = useState(initialQuery);
+  const t = q.trim().toLowerCase();
+  const matches = t ? CONTACTS.filter((c) => `${c.full} ${c.sub}`.toLowerCase().includes(t)) : CONTACTS.slice(0, 3);
+  const items = matches.length || !t ? matches : [{ id: 'typed', full: q.trim(), sub: 'Send to someone who isn’t here yet' }];
+  return (
+    <Modal width="m" isOpen={isOpen} onOpenChange={(o) => !o && onClose()}>
+      <Dialog title="Send to someone new" isDismissible>
+        <TextField label="Name, email or wallet address" size="l" autoFocus value={q} onChange={setQ} autoComplete="off" />
+        <GridList id="send-new" label="People you can send to" onAction={(k) => { const c = items.find((i) => i.id === k); onPick({ id: k === 'typed' ? `new-${t}` : c.id, full: c.full, name: c.full.split(' ')[0] }); }}>
+          {items.map((c) => <GridListItem key={c.id} id={c.id} description={c.sub}>{c.full}</GridListItem>)}
+        </GridList>
+      </Dialog>
+    </Modal>
+  );
+}
+function SendMoney({ open, to: initialTo, preset = {} }) {
   const { state } = useStore();
   const from = state.accounts.find((a) => a.id === 'operating');
+  const [extra, setExtra] = useState([]);
+  const people = [...extra, ...PEOPLE];
   const [who, setWho] = useState(PEOPLE.some((p) => p.id === initialTo) ? initialTo : null);
-  const [amount, setAmount] = useState(initialAmount);
-  const person = PEOPLE.find((p) => p.id === who);
+  const [amount, setAmount] = useState(preset.amount ?? NaN);
+  const [note, setNote] = useState(preset.note ?? '');
+  const [tried, setTried] = useState(!!preset.showErrors);
+  const [adding, setAdding] = useState(!!preset.newOpen);
+  const amountRef = useRef(null);
+  const peopleRef = useRef(null);
+  const person = people.find((p) => p.id === who);
   const over = amount > from.available;
-  const ready = !!person && amount > 0 && !over;
-  const review = () => open({ kind: 'send', step: 'review', draft: { to: person.full, amount, from: 'operating', note: '' }, page: true });
+  const noAmount = !(amount > 0);
+  const amountMsg = over ? `More than the ${fmt(from.available)} available in ${from.name} ••${from.last4}` : tried && noAmount ? 'Enter an amount.' : null;
+  const whoMsg = tried && !person ? 'Choose who gets it.' : null;
+  const review = () => {
+    if (!person || noAmount || over) { setTried(true); (noAmount || over ? amountRef : peopleRef).current?.focus(); return; }
+    open({ kind: 'send', step: 'review', draft: { to: person.full, amount, from: 'operating', note: note.trim() }, page: true });
+  };
+  const pick = (p) => { if (!people.some((x) => x.id === p.id)) setExtra((e) => [p, ...e]); setWho(p.id); setAdding(false); };
   return (
     <>
       <Header title="Send money" />
       <div className="lh-section lh-send">
+        <AriaNumberField className="srn-stat srn-stat--l lh-send-amount" aria-label="Amount, USDC" value={amount} onChange={setAmount} minValue={0}
+          formatOptions={{ minimumFractionDigits: 2, maximumFractionDigits: 2 }} isInvalid={!!amountMsg}>
+          <Input ref={amountRef} placeholder="0.00" className={({ isFocusVisible }) => cx('text-web-display-large srn-stat-value num lh-send-input', isFocusVisible && 'effect-focus-neutral')} aria-describedby="send-amount-label send-amount-desc" />
+          <p id="send-amount-label" className="text-web-body-large srn-stat-label">Amount, USDC</p>
+          <p id="send-amount-desc" className={cx('text-web-label-small srn-stat-desc num', amountMsg && 'lh-danger-text')} role={amountMsg ? 'alert' : undefined}>
+            {amountMsg || `From ${from.name} ••${from.last4} · ${fmt(from.available)} available`}
+          </p>
+        </AriaNumberField>
         <section className="lh-block" aria-labelledby="h-send-to">
           <h2 id="h-send-to" className="text-subtitle-small">Who gets it</h2>
-          <ul className="lh-people" aria-label="Who gets it">
-            {PEOPLE.map((p) => (
+          <ul className="lh-people" aria-label="Who gets it" aria-describedby={whoMsg ? 'send-who-error' : undefined}>
+            <li>
+              <AriaButton onPress={() => setAdding(true)} aria-label="Send to someone new"
+                className={({ isFocusVisible }) => cx('lh-person', 'motion-feedback-press', isFocusVisible && 'effect-focus-neutral')}>
+                <Avatar icon="plus" size="m" />
+                <span className="text-caption-medium">New</span>
+              </AriaButton>
+            </li>
+            {people.map((p, i) => (
               <li key={p.id}>
-                <AriaButton onPress={() => setWho(p.id)} aria-pressed={who === p.id} aria-label={p.full}
+                <AriaButton ref={i === 0 ? peopleRef : undefined} onPress={() => setWho(p.id)} aria-pressed={who === p.id} aria-label={p.full}
                   className={({ isFocusVisible }) => cx('lh-person', 'motion-feedback-press', who === p.id && 'is-picked', isFocusVisible && 'effect-focus-neutral')}>
-                  <Avatar src={p.photo} size="m" />
-                  <span className="text-caption-medium">{p.name}</span>
+                  {p.photo ? <Avatar src={p.photo} size="m" /> : <Avatar icon="user" size="m" />}
+                  <span className="text-caption-medium lh-person-name">{p.name}</span>
                 </AriaButton>
               </li>
             ))}
           </ul>
+          {whoMsg && <p id="send-who-error" className="text-body-small lh-danger-text" role="alert">{whoMsg}</p>}
         </section>
-        <AriaNumberField className="srn-stat srn-stat--l lh-send-amount" aria-label="Amount, USDC" value={amount} onChange={setAmount} minValue={0}
-          formatOptions={{ minimumFractionDigits: 2, maximumFractionDigits: 2 }}>
-          <Input placeholder="0.00" className={({ isFocusVisible }) => cx('text-web-display-large srn-stat-value num lh-send-input', isFocusVisible && 'effect-focus-neutral')} aria-describedby="send-amount-label send-amount-desc" />
-          <p id="send-amount-label" className="text-web-body-large srn-stat-label">Amount, USDC</p>
-          <p id="send-amount-desc" className={cx('text-web-label-small srn-stat-desc num', over && 'lh-danger-text')} role={over ? 'alert' : undefined}>
-            {over ? `More than the ${fmt(from.available)} available in ${from.name} ••${from.last4}` : `From ${from.name} ••${from.last4} · ${fmt(from.available)} available`}
-          </p>
-        </AriaNumberField>
+        <TextField className="lh-send-note" label="Note" size="l" placeholder="What’s it for?" value={note} onChange={setNote} autoComplete="off" />
         {person && amount > 0 && (
           <ul className="lh-soft-card lh-send-summary motion-enter-fade" aria-label="What leaves your account">
-            <li className="lh-send-row"><Avatar src={person.photo} size="m" /><span className="lh-send-text"><span className="text-label-strong-medium">{person.full}</span><span className="text-body-small lh-secondary">Arrives in about a minute</span></span><span className="text-label-strong-medium num">{fmt(amount)}</span></li>
+            <li className="lh-send-row">{person.photo ? <Avatar src={person.photo} size="m" /> : <Avatar icon="user" size="m" />}<span className="lh-send-text"><span className="text-label-strong-medium">{person.full}</span><span className="text-body-small lh-secondary">Arrives in about a minute</span></span><span className="text-label-strong-medium num">{fmt(amount)}</span></li>
             <li className="lh-send-row"><span className="lh-send-icon"><Icon name="switch-horizontal" size={20} /></span><span className="lh-send-text"><span className="text-label-strong-medium">Fee</span><span className="text-body-small lh-secondary">Free between Lighthouse accounts</span></span><span className="text-label-strong-medium num">0.00</span></li>
           </ul>
         )}
-        <div className="lh-send-actions"><Button size="l" isDisabled={!ready} onPress={review}>Review</Button></div>
+        <div className="lh-send-actions"><Button size="l" onPress={review}>Review</Button></div>
       </div>
+      {adding && <NewRecipient isOpen={adding} onClose={() => setAdding(false)} onPick={pick} initialQuery={preset.query ?? ''} />}
     </>
   );
 }

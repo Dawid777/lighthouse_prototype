@@ -104,7 +104,7 @@ export function SendDialog({ isOpen, onClose, from: fromId = 'operating', initia
     // Icon/Green/Strong, settles by 4% with 8 short rays and rests by 1.2 s; the amount and the person come in at the copy
     // marker, then what was sent, and Done once the mark rests. No Toast: this screen is the result.
     body = (
-      <Dialog title="Payment sent" className="motion-feedback-result lh-sent" footer={<ButtonGroup><Button slot="close" size="m" autoFocus>Done</Button></ButtonGroup>}>
+      <Dialog title="Payment sent" className="motion-feedback-result lh-sent" footer={<ButtonGroup>{onDone && !IOS && <Button variant="outlined" tone="secondary" size="m" onPress={() => { onClose(); location.hash = '#/transactions'; }}>See payment</Button>}<Button slot="close" size="m" autoFocus>Done</Button></ButtonGroup>}>
         <SentMark />
         <div className="lh-sent-copy" data-motion-part="copy">
           <Stat value={fmt(draft.amount)} description="Arrives in about a minute">{`Sent to ${draft.to}, USDC`}</Stat>
