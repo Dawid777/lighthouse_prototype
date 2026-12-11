@@ -47,18 +47,19 @@ function strength(pw, suggested) {
   ][s];
 }
 
-// The split layout (template 3.0 Start: split): the form side with the jewel, the brand media beside it from 1024, under the
-// form at 768 on the steps whose template shows it (start, check-email, expired), none at 390. Every way into Lighthouse
-// uses it: sign up, sign in and recovery, and the consoles' staff sign-in, where brand names the console beside the jewel.
+// The split layout (template 3.0 Start: split): the form side, the brand media beside it from 1024, under the form at 768
+// on the steps whose template shows it (start, check-email, expired), none at 390. Every way into Lighthouse uses it: sign
+// up, sign in and recovery show no logo (Lighthouse 2.0, Dec 11, 2026); a console's staff sign-in (brand) keeps the jewel
+// with the console's name beside it.
 export function AuthLayout({ children, mediaBelow = false, footer = false, brand, homeHref = '#/signup' }) {
   const name = brand && <span className="lh-auth-product text-body-medium">{brand}</span>;
   return (
     <div className={cx('lh-auth', mediaBelow && 'has-media-below')}>
       <div className="lh-auth-form">
-        <header className="lh-auth-header"><a href={homeHref} className="lh-auth-logo" aria-label={brand || 'Lighthouse'}><Jewel size={32} /></a>{name}</header>
+        <div className="lh-auth-header">{brand && <><a href={homeHref} className="lh-auth-logo" aria-label={brand}><Jewel size={32} /></a>{name}</>}</div>
         <main id="main" className="lh-auth-main" tabIndex={-1}>
           <div className="lh-auth-content motion-navigate-fade">
-            <span className="lh-auth-logo-inline" aria-hidden={brand ? undefined : 'true'}><Jewel size={32} />{name}</span>
+            {brand && <span className="lh-auth-logo-inline"><Jewel size={32} />{name}</span>}
             {children}
           </div>
         </main>
