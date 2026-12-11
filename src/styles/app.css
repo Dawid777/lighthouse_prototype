@@ -686,7 +686,7 @@ button.lh-task-card { cursor: pointer; }
 .lh-send { display: flex; flex-direction: column; gap: var(--gap-40); }
 .lh-send .lh-block { gap: var(--gap-16); }
 .lh-send .lh-block h2 { margin: var(--gap-0); }
-.lh-person.is-picked .srn-avatar { box-shadow: 0 0 0 var(--stroke-strong) var(--color-surface-default), 0 0 0 calc(var(--stroke-strong) * 2) var(--color-stroke-selected-default); }
+.lh-person.is-picked .srn-avatar { box-shadow: 0 0 0 var(--stroke-strong) var(--color-stroke-selected-default); }
 .lh-send-input { width: 100%; min-width: var(--size-0); padding: var(--gap-0); border: none; background: transparent; font-variant-numeric: tabular-nums; }
 /* The ring is Focus/Neutral (effect-focus-neutral) on keyboard focus; a click shows none. */
 .lh-send-input:focus:not(:focus-visible) { outline: none; }
@@ -718,3 +718,5 @@ button.lh-task-card { cursor: pointer; }
 .lh-board-foot > span { pointer-events: none; white-space: nowrap; }
 .lh-board-foot > span:first-child { min-width: var(--size-0); overflow: hidden; text-overflow: ellipsis; }
 .lh-board-foot > :last-child { flex: none; }
+/* Add money 1.0 (Figma 1314:15749): the method's line wraps on the phone instead of ending in an ellipsis. */
+.lh-gridlist-wrap .srn-gridlist-desc { white-space: normal; }
