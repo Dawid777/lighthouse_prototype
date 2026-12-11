@@ -8,10 +8,12 @@ import { IOS } from '../platform.js';
 import { cx } from '../serenity/Button.jsx';
 import { GridList, GridListItem } from '../serenity/GridList.jsx';
 import { useStore, total } from '../data.js';
-import { usePreset, useMedia } from '../hooks.js';
+import { usePreset, useMedia, useWide } from '../hooks.js';
 import { ReminderCard } from '../serenity/Status.jsx';
 import { PageActions } from '../serenity/PageActions.jsx';
 import { fmt, signed, compactK, pct } from '../format.js';
+import { RowList } from '../serenity/RowList.jsx';
+import { TxTable, txRowItem } from './Transactions.jsx';
 
 // Home: the widget dashboard on the web (HomeWidgets), the iPhone Home on iOS (HomeIos). The only Home of the prototype
 // (Dec 10, 2026: Home: simple removed; the web app opens it with the Sidebar as the rail).
@@ -46,6 +48,7 @@ export function TxIcon({ t }) {
 function HomeGenZ({ open, openRow, load: initialLoad, noReminder }) {
   const { state } = useStore();
   const roomy = useMedia('(min-width: 768px)');
+  const wide = useWide();
   const [load, setLoad] = useState(initialLoad || 'ready');
   const loading = load === 'loading';
   const empty = load === 'empty';
@@ -111,18 +114,12 @@ function HomeGenZ({ open, openRow, load: initialLoad, noReminder }) {
         {loading ? <div className="lh-rows-skeleton motion-loop-shimmer" aria-hidden="true">{[0, 1, 2].map((i) => <Skeleton key={i} w={roomy ? 640 : 280} />)}</div>
           : !recent.length ? <EmptyState icon="inbox" title="No activity yet" description="Money you add and spend shows up here." action={<Button size="m" variant="outlined" tone="secondary" onPress={() => open({ kind: 'add-money' })}>Add money</Button>} />
           : (
-            <ul className="lh-rows" aria-label="Activity">
-              {recent.map((t) => (
-                <li key={t.id} className="lh-row-item">
-                  <AriaButton onPress={() => openRow(`tx:${t.id}`)} className={({ isFocusVisible, isHovered }) => cx('lh-row', 'motion-feedback-hover', isHovered && 'is-hovered', isFocusVisible && 'effect-focus-inset-neutral')}>
-                    {!roomy && <span className="lh-status-cell"><Badge tone={STATUS_TONE[t.status] || 'neutral'}>{t.status}</Badge></span>}
-                    <TxIcon t={t} />
-                    <span className="lh-row-text"><span className="text-body-large">{t.name}</span><span className="text-body-small lh-muted">{roomy ? [t.type, t.method || t.account].filter(Boolean).join(' · ') : t.type}</span></span>
-                    <span className="lh-row-trailing">{roomy && <Badge tone={STATUS_TONE[t.status] || 'neutral'}>{t.status}</Badge>}<span className={cx('text-body-strong-medium', 'num', t.amount > 0 && 'lh-in')}>{signed(t.amount)}</span></span>
-                  </AriaButton>
-                </li>
-              ))}
-            </ul>
+            // Lighthouse 2.0 (Dec 11, 2026): Activity is the Transactions list itself, its five latest rows. From 768 the 2.0
+            // table (Status, Who, Type from 1024, Date, Amount, lines between rows); on a phone the 2.0 rows, the type under
+            // the name (the full date would wrap beside the status and the amount).
+            roomy
+              ? <TxTable label="Activity" items={recent} desktop={wide} onAction={(k) => openRow(`tx:${k}`)} />
+              : <RowList label="Activity" items={recent.map((t) => ({ ...txRowItem(t), sub: t.type }))} onAction={(k) => openRow(`tx:${k}`)} />
           )}
       </section>
     </>

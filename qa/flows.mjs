@@ -55,8 +55,9 @@ try {
     await page.getByRole('button', { name: 'Done' }).click();
     await page.waitForTimeout(500);
     const bal = await page.locator('.srn-stat-value').first().innerText();
-    const act = await page.getByRole('list', { name: 'Activity' }).innerText();
-    check('Send: Home shows the new balance and the payment first in Activity', bal.includes('1,786,941.30') && /Alan Rutledge/.test(act.split('\n')[0] + act.split('\n')[1]), `${bal} / ${act.split('\n')[0]}`);
+    // Activity is the 2.0 transactions table from 768 (Dec 11, 2026): its first row after the header is the payment.
+    const act = await page.getByRole('grid', { name: 'Activity' }).getByRole('row').nth(1).innerText();
+    check('Send: Home shows the new balance and the payment first in Activity', bal.includes('1,786,941.30') && /Alan Rutledge/.test(act), `${bal} / ${act.replace(/\s+/g, ' ')}`);
     check('Send: no page errors', errors.length === 0, errors.join('; '));
   }
 
