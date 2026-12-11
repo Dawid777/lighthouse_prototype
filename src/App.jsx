@@ -16,6 +16,7 @@ import { Cards } from './screens/Cards.jsx';
 import { Transactions, TransferDialog } from './screens/Transactions.jsx';
 import { Payments, MoneyMovement, MoveMoney } from './screens/Payments.jsx';
 import { Invoices } from './screens/Invoices.jsx';
+import { Contacts } from './screens/Contacts.jsx';
 import { Tasks, Settings } from './screens/Tasks.jsx';
 import { Help, SignIn } from './screens/Help.jsx';
 import { StoreContext, initialState, reducer } from './data.js';
@@ -161,11 +162,18 @@ export const SCREENS = {
   'invoice-overdue': { route: 'invoices', step: 'INV-0011' },
   'invoice-paid': { route: 'invoices', step: 'INV-0009' },
   'invoice-draft': { route: 'invoices', step: 'DRAFT-0014' },
-  customers: { route: 'invoices', step: 'customers' },
-  'customers-filters': { route: 'invoices', step: 'customers', preset: { filtersOpen: true } },
-  'customers-filtered': { route: 'invoices', step: 'customers', preset: { filters: { balance: ['Owes you'] } } },
-  'customers-sorted': { route: 'invoices', step: 'customers', preset: { sort: { column: 'Owes', direction: 'descending' } } },
-  customer: { route: 'invoices', step: 'customers/cu1' },
+  'invoice-new-contact': { route: 'invoices', step: 'new/alan-rutledge' },
+  // Contacts (Figma 👷 Design: Contacts, Dec 11, 2026): replaces Invoices › Customers (decision 2A); customers is its Customers view.
+  contacts: { route: 'contacts' },
+  'contacts-customers': { route: 'contacts', step: 'customers' },
+  'contacts-recipients': { route: 'contacts', step: 'recipients' },
+  'contacts-empty': { route: 'contacts', preset: { empty: true } },
+  'contact-new': { route: 'contacts', preset: { newOpen: true } },
+  contact: { route: 'contacts', step: 'acme-corp' },
+  'contact-person': { route: 'contacts', step: 'alan-rutledge' },
+  'contact-customer': { route: 'contacts', step: 'northwind-ltd' },
+  customers: { route: 'contacts', step: 'customers' },
+  customer: { route: 'contacts', step: 'northwind-ltd' },
   reminders: { route: 'invoices', step: 'reminders' },
   tasks: { route: 'tasks' },
   'task-request': { route: 'tasks', step: 'k1' },
@@ -326,7 +334,7 @@ export function App({ initial, initialTheme, lab = false }) {
       { id: 'act-invoice', label: 'New invoice', run: () => { location.hash = '#/invoices/new'; } },
       { id: 'go-mm', label: 'Money movement', run: () => { location.hash = '#/money-movement'; } },
       { id: 'go-move', label: 'Move money', run: () => { location.hash = '#/move-money'; } },
-      { id: 'go-customers', label: 'Customers', run: () => { location.hash = '#/invoices/customers'; } },
+      { id: 'go-customers', label: 'Customers', run: () => { location.hash = '#/contacts/customers'; } },
       { id: 'go-settings', label: 'Settings', run: () => { location.hash = '#/settings'; } },
       { id: 'go-help', label: 'Get help', run: () => { location.hash = '#/help'; } },
       { id: 'go-preferences', label: 'Preferences', run: () => { location.hash = '#/settings/preferences'; } },
@@ -408,6 +416,7 @@ export function App({ initial, initialTheme, lab = false }) {
                 : route === 'money-movement' ? <MoneyMovement parts={rest} open={open} />
                 : route === 'move-money' ? <MoveMoney open={open} />
                 : route === 'invoices' ? <Invoices parts={rest} preset={preset && preset.route === 'invoices' ? preset.preset : undefined} />
+                : route === 'contacts' ? <Contacts parts={rest} preset={preset && preset.route === 'contacts' ? preset.preset : undefined} />
                 : route === 'tasks' ? <Tasks parts={rest} preset={preset && preset.route === 'tasks' ? preset.preset : undefined} />
                 : route === 'settings' ? <Settings parts={rest} theme={theme} onTheme={chooseTheme} />
                 : route === 'help' ? <Help parts={rest} preset={preset && preset.route === 'help' ? preset.preset || {} : {}} />

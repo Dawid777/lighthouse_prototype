@@ -725,6 +725,8 @@ button.lh-task-card { cursor: pointer; }
    bar at the bottom (Surface/Default, Stroke/Subtle on top), in reach of the thumb; the page leaves room for it. */
 .lh-send-note { width: 100%; max-width: none; }
 .lh-person-name { max-width: var(--size-64); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Contacts › Recent (Dec 11, 2026): company names are longer than first names; up to Size/96 before they truncate, as in Figma 1.0. */
+.lh-people--contacts .lh-person-name { max-width: var(--size-96); }
 @media (max-width: 767px) {
   .lh-send-amount { align-items: center; text-align: center; }
   .lh-send-amount .lh-send-input { text-align: center; }

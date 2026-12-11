@@ -15,6 +15,7 @@ import { Cards } from './screens/Cards.jsx';
 import { Transactions, TransferDialog } from './screens/Transactions.jsx';
 import { Payments, MoneyMovement, MoveMoney } from './screens/Payments.jsx';
 import { Invoices } from './screens/Invoices.jsx';
+import { Contacts } from './screens/Contacts.jsx';
 import { Tasks, Settings } from './screens/Tasks.jsx';
 import { Help, SignIn } from './screens/Help.jsx';
 import { StatusBar, HomeIndicator, Toolbar, TabBar, BiometricPrompt, Alert, FaceIdSetup, WelcomeBack, More } from './screens/Ios.jsx';
@@ -60,7 +61,7 @@ export const IOS_SCREENS = { ...Object.fromEntries(Object.entries(WEB_SCREENS).f
 const FOCUS_ROUTES = { signup: 'Create account', 'face-id': 'Face ID', signin: 'Sign in', welcome: 'Welcome back', verify: 'Verify your identity', map: 'Prototype map' };
 const SWITCH_SEGMENTS = ['transactions', 'spent'];
 const TAB_ROOTS = { home: 'home', cards: 'cards', payments: 'payments', transactions: 'activity', more: 'more' };
-const TITLES = { home: 'Home', cards: 'Cards', payments: 'Payments', transactions: 'Activity', more: 'More', invoices: 'Invoices', tasks: 'Tasks', settings: 'Settings', help: 'Help', 'money-movement': 'Money movement', 'move-money': 'Move money' };
+const TITLES = { home: 'Home', cards: 'Cards', payments: 'Payments', transactions: 'Activity', more: 'More', invoices: 'Invoices', contacts: 'Contacts', tasks: 'Tasks', settings: 'Settings', help: 'Help', 'money-movement': 'Money movement', 'move-money': 'Move money' };
 const hashParts = () => (location.hash.replace(/^#\/?/, '').split('?')[0] || 'signup').split('/');
 const storage = {
   get: (k) => { try { return window.localStorage.getItem(k); } catch { return null; } },
@@ -249,6 +250,7 @@ export function IosApp({ initial, initialTheme }) {
               : route === 'money-movement' ? <MoneyMovement parts={rest} open={open} />
               : route === 'move-money' ? <MoveMoney open={open} />
               : route === 'invoices' ? <Invoices parts={rest} />
+              : route === 'contacts' ? <Contacts parts={rest} preset={pageProps('contacts')} />
               : route === 'tasks' ? <Tasks parts={rest} />
               : route === 'settings' ? <Settings parts={rest} theme={theme} onTheme={chooseTheme} />
               : route === 'help' ? <Help parts={rest} preset={pageProps('help') || {}} />

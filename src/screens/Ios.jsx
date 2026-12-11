@@ -183,7 +183,7 @@ export function WelcomeBack({ onFaceId, busy }) {
 
 // 1.4 More: the person and company, then Business, Account and Support, and Log out (outlined). The prototype adds the map.
 const MORE = [
-  ['Business', [['Invoices', '#/invoices', '3 overdue'], ['Tasks', '#/tasks', '6 waiting'], ['Money movement', '#/money-movement']]],
+  ['Business', [['Invoices', '#/invoices', '3 overdue'], ['Contacts', '#/contacts'], ['Tasks', '#/tasks', '6 waiting'], ['Money movement', '#/money-movement']]],
   ['Account', [['Settings', '#/settings'], ['Preferences', '#/settings/preferences'], ['Privacy and data', '#/settings/privacy']]],
   ['Support', [['Help', '#/help']]],
   ['Prototype', [['Prototype map', '#/map']]],

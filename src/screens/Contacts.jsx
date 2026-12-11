@@ -1,0 +1,235 @@
+import React, { useMemo, useState } from 'react';
+import { Form, Button as AriaButton } from 'react-aria-components';
+import { Button, ButtonGroup } from '../serenity/Button.jsx';
+import { TextField, Select } from '../serenity/Fields.jsx';
+import { Dialog, Modal, toast } from '../serenity/Overlays.jsx';
+import { Stat, DescriptionList, EmptyState, Avatar } from '../serenity/Content.jsx';
+import { Header, Table, Tone, SegmentedControl, H2 } from '../serenity/Data.jsx';
+import { GridList, GridListItem } from '../serenity/GridList.jsx';
+import { RowList, Named } from '../serenity/RowList.jsx';
+import { TableBar } from '../serenity/TableBar.jsx';
+import { PageActions } from '../serenity/PageActions.jsx';
+import { useStore } from '../data.js';
+import { fmt } from '../format.js';
+import { IOS } from '../platform.js';
+import { useMedia, usePreset } from '../hooks.js';
+import { PEOPLE } from './Home.jsx';
+
+// Contacts (Figma 👷 Design: Contacts, section 1. Contacts (Lighthouse 2.0), Dec 11, 2026; decisions 1A–4A): one list of the
+// companies and people you pay or invoice. It replaces Invoices › Customers (2A). Type is never chosen by hand: a contact is
+// a Customer once you invoice them, a Recipient once you pay them (a bill, a transfer, a Lighthouse account), Both when both.
+// Routes: #/contacts (All), #/contacts/customers, #/contacts/recipients, #/contacts/<id>.
+const go = (h) => { location.hash = h; };
+export const VIEWS = [{ id: 'all', label: 'All' }, { id: 'customers', label: 'Customers' }, { id: 'recipients', label: 'Recipients' }];
+export const slug = (s) => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const invTotal = (inv) => inv.items.reduce((s, [, q, p]) => s + q * p, 0);
+const hash = (s) => [...s].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7);
+
+// How you pay them: the Lighthouse account of a person on Lighthouse (free, about a minute), a bank account or a USDC wallet.
+// Prototype data: the account endings are placeholders, the Figma ones where Figma names them.
+const PAY = {
+  'Acme Corp': ['Bank transfer, SGD', 'OCBC ••6021', 'Acme Corp Pte Ltd'],
+  'Orion Labs': ['Bank transfer, EUR', 'Bank ••3318', 'Orion Labs GmbH'],
+  'Northwind Traders': ['Bank transfer, SGD', 'Bank ••8810', 'Northwind Traders Pte Ltd'],
+  'Cold Brew Co.': ['USDC on Base', 'USDC ••9f2a', 'Cold Brew Co.'],
+  Singtel: ['Bank transfer, SGD', 'Bank ••4471', 'Singapore Telecommunications Ltd'],
+};
+const payOf = (c) => {
+  if (c.lighthouse) return { short: 'Lighthouse', rows: [['Method', 'Lighthouse account'], ['Arrives', 'In about a minute'], ['Fee', 'Free']] };
+  if (c.payMethod) return { short: c.payMethod, rows: [['Method', c.payMethod]] };
+  const known = PAY[c.name];
+  if (known) return { short: known[1], rows: [['Method', known[0]], ['Account', known[1]], ['Account name', known[2]]] };
+  if (c.recipient) { const end = String(1000 + (hash(c.name) % 9000)); return { short: `Bank ••${end}`, rows: [['Method', 'Bank transfer, SGD'], ['Account', `Bank ••${end}`], ['Account name', c.name]] }; }
+  return null;
+};
+
+// Every contact, built from what the prototype already knows: customers and their invoices, the vendors of bills, the
+// recipients of transfers, the people on Lighthouse (Send money) and the contacts added here.
+export function buildContacts(state) {
+  const map = new Map();
+  const add = (name, patch) => {
+    const c = map.get(name) || { id: slug(name), name, kind: 'company', invoices: [], bills: [], sent: [] };
+    Object.assign(c, patch || {});
+    map.set(name, c);
+    return c;
+  };
+  state.customers.forEach((c) => add(c.name, { email: c.email, place: c.place, kind: c.company ? 'person' : 'company', customer: true }));
+  state.invoices.forEach((i) => { if (i.customer && i.status !== 'draft') add(i.customer, { customer: true }).invoices.push(i); });
+  state.bills.forEach((b) => add(b.vendor, { recipient: true }).bills.push(b));
+  state.recipients.forEach((r) => add(r.name, { recipient: true }).sent.push(r));
+  PEOPLE.forEach((p) => add(p.full, { kind: 'person', photo: p.photo, lighthouse: true, recipient: true, personId: p.id }));
+  (state.contacts || []).forEach((c) => add(c.name, { ...c, isNew: true }));
+  return [...map.values()].map((c) => {
+    const owes = c.invoices.filter((i) => i.status === 'unpaid' || i.status === 'overdue').reduce((s, i) => s + invTotal(i), 0);
+    const youOwe = c.bills.filter((b) => b.group !== 'paid').reduce((s, b) => s + b.amount, 0);
+    const type = c.customer && c.recipient ? 'Both' : c.customer ? 'Customer' : c.recipient ? 'Recipient' : 'New';
+    const short = c.kind === 'person' ? c.name.split(' ')[0] : c.name.replace(/ (Ltd|Inc|LLC|Corp\.?)$/, '');
+    return { ...c, owes, youOwe, type, short, pay: payOf(c), icon: c.kind === 'person' ? 'user' : 'buildings' };
+  }).sort((a, b) => a.name.localeCompare(b.name));
+}
+export function useContacts() {
+  const { state } = useStore();
+  return useMemo(() => buildContacts(state), [state]);
+}
+const inView = (view) => (c) => view === 'all' || (view === 'customers' ? c.type === 'Customer' || c.type === 'Both' : c.type === 'Recipient' || c.type === 'Both');
+const ContactAvatar = ({ c, size = 'm' }) => (c.photo ? <Avatar src={c.photo} size={size} /> : <Avatar icon={c.icon} size={size} />);
+const Muted = ({ v }) => (v ? fmt(v) : <span className="lh-secondary">0.00</span>);
+
+export function Contacts({ parts = [], preset: initial }) {
+  const preset = usePreset('contacts', initial) || {};
+  const [a] = parts;
+  if (a && !VIEWS.some((v) => v.id === a)) return <Contact id={a} />;
+  return <ContactList view0={a || 'all'} preset={preset} />;
+}
+
+// The people and companies at the top (Figma 1.0 Recent): the ones you deal with most, as in Send money and Wise.
+const RECENT = ['Alan Rutledge', 'Acme Corp', 'Kristin Watson', 'Orion Labs', 'Northwind Ltd', 'Sam Park'];
+
+// 1.0 Contacts: New contact, Recent, the views (All, Customers, Recipients), the search, the count and the table (Type first,
+// as Status in the other 2.0 tables); below 768 the 2.0 rows with the Type first and what is open under the name.
+function ContactList({ view0, preset }) {
+  const roomy = useMedia('(min-width: 768px)');
+  const wide1024 = useMedia('(min-width: 1024px)');
+  const all = useContacts();
+  const [view, setView] = useState(view0);
+  const [q, setQ] = useState('');
+  const [adding, setAdding] = useState(!!preset.newOpen);
+  const empty = !!preset.empty;
+  const list = empty ? [] : all.filter(inView(view)).filter((c) => `${c.name} ${c.email || ''}`.toLowerCase().includes(q.toLowerCase()));
+  const recent = RECENT.map((n) => all.find((c) => c.name === n)).filter(Boolean);
+  const changeView = (v) => { setView(v); history.replaceState(null, '', v === 'all' ? '#/contacts' : `#/contacts/${v}`); };
+  const noneYet = <EmptyState title="No contacts yet" description="Add the people and companies you pay or send invoices to." action={<Button size="s" variant="outlined" tone="secondary" onPress={() => setAdding(true)}>New contact</Button>} />;
+  const noMatch = <EmptyState title={`No results for “${q}”`} description="Check the spelling or try another word." action={<Button size="s" variant="outlined" tone="secondary" onPress={() => setQ('')}>Clear search</Button>} />;
+  const sub = (c) => (c.owes ? 'Owes you' : c.youOwe ? 'You owe' : c.pay ? c.pay.short : c.type === 'New' ? 'No payments or invoices yet' : 'No payment details');
+  const rows = list.map((c) => ({
+    id: c.id, Status: <Tone tone="neutral">{c.type}</Tone>, StatusText: c.type, Name: <Named icon={c.icon}>{c.name}</Named>, NameText: c.name,
+    Pay: c.pay ? c.pay.short : <span className="lh-secondary">Not added</span>, PayText: c.pay ? c.pay.short : 'Not added', Owes: <Muted v={c.owes} />, OwesText: fmt(c.owes), YouOwe: <Muted v={c.youOwe} />, YouOweText: fmt(c.youOwe),
+  }));
+  return (
+    <>
+      <Header inline title="Contacts" actions={<PageActions
+        more={empty ? [] : [{ id: 'export', label: 'Export as CSV', icon: 'download', onPress: () => toast('Contacts exported', 'success', { description: `${list.length} rows as CSV` }) }]}
+        primary={{ id: 'new', label: 'New contact', icon: 'plus', onPress: () => setAdding(true) }} />} />
+      {empty ? <div className="lh-section">{noneYet}</div> : (
+        <div className="lh-section lh-stack">
+          <section className="lh-block" aria-labelledby="h-recent">
+            <h2 id="h-recent" className="text-subtitle-small">Recent</h2>
+            <ul className="lh-people lh-people--contacts" aria-labelledby="h-recent">
+              {recent.map((c) => (
+                <li key={c.id}>
+                  <AriaButton onPress={() => go(`#/contacts/${c.id}`)} aria-label={c.name}
+                    className={({ isFocusVisible }) => ['lh-person', 'motion-feedback-press', isFocusVisible && 'effect-focus-neutral'].filter(Boolean).join(' ')}>
+                    <ContactAvatar c={c} />
+                    <span className="text-caption-medium lh-person-name">{c.short}</span>
+                  </AriaButton>
+                </li>
+              ))}
+            </ul>
+          </section>
+          {IOS ? <SegmentedControl label="View" items={VIEWS} value={view} onChange={changeView} />
+            : <div className="lh-views-row"><TableBar part="views" views={VIEWS} value={view} onChange={changeView} /></div>}
+          <TextField aria-label="Search contacts" size="l" placeholder="Search by name or email" value={q} onChange={setQ} />
+          <p className="text-body-small lh-secondary" aria-live="polite">{list.length} {list.length === 1 ? 'contact' : 'contacts'}</p>
+          {IOS || !roomy
+            ? (list.length
+              ? <RowList id="contacts" label="Contacts" onAction={(k) => go(`#/contacts/${k}`)}
+                  items={list.map((c) => ({ id: c.id, status: c.type, tone: 'neutral', icon: c.icon, title: c.name, sub: sub(c), value: c.owes ? fmt(c.owes) : c.youOwe ? fmt(c.youOwe) : undefined }))} />
+              : (q ? noMatch : noneYet))
+            : <Table variant="lh2" label="Contacts" rows={rows} onAction={(k) => go(`#/contacts/${k}`)} empty={q ? noMatch : noneYet}
+                columns={[{ id: 'Status', label: 'Type', width: wide1024 ? '14%' : '17%' }, { label: 'Name', strong: true, width: wide1024 ? '30%' : '37%' },
+                  wide1024 && { id: 'Pay', label: 'Pay to', muted: true, width: '20%' }, { id: 'Owes', label: 'They owe you', align: 'end', strong: true, width: wide1024 ? '18%' : '23%' },
+                  { id: 'YouOwe', label: 'You owe', align: 'end', strong: true }].filter(Boolean)} />}
+        </div>
+      )}
+      <NewContactDialog isOpen={adding} onOpenChange={setAdding} />
+    </>
+  );
+}
+
+// 1.2 New contact (Figma 1366:9301): Company or Person, the name, email, country, the optional address and how to pay them.
+// No type to pick: it follows what you do with the contact.
+export function NewContactDialog({ isOpen, onOpenChange, initialName = '', onAdded }) {
+  const { dispatch } = useStore();
+  const blank = { kind: 'Company', name: initialName, email: '', country: 'Singapore', address: '', pay: null };
+  const [v, setV] = useState(blank);
+  const [tried, setTried] = useState(false);
+  React.useEffect(() => { if (isOpen) { setV({ ...blank, name: initialName }); setTried(false); } }, [isOpen, initialName]); // eslint-disable-line react-hooks/exhaustive-deps
+  const nameErr = tried && !v.name.trim() ? `Enter the ${v.kind === 'Company' ? 'company name' : 'full name'}.` : undefined;
+  const emailErr = tried && !/@/.test(v.email) ? 'Enter an email address, like name@company.com.' : undefined;
+  const save = (e) => {
+    e.preventDefault(); setTried(true);
+    if (!v.name.trim() || !/@/.test(v.email)) return;
+    dispatch({ type: 'contact-create', contact: { name: v.name.trim(), email: v.email.trim(), place: v.country, kind: v.kind === 'Person' ? 'person' : 'company', payMethod: v.pay || undefined } });
+    onAdded && onAdded(v.name.trim());
+    onOpenChange(false);
+    toast('Contact added', 'success', { description: v.name.trim() });
+  };
+  return (
+    <Modal isOpen={isOpen} onOpenChange={onOpenChange} width="m">
+      <Form onSubmit={save} validationBehavior="aria">
+        <Dialog title="New contact" footer={<ButtonGroup><Button slot="close" variant="outlined" tone="secondary" size="m">Cancel</Button><Button type="submit" size="m">Save contact</Button></ButtonGroup>}>
+          <SegmentedControl label="Contact type" items={['Company', 'Person']} value={v.kind} onChange={(x) => setV({ ...v, kind: x })} />
+          <TextField label={v.kind === 'Company' ? 'Company name' : 'Full name'} size="l" autoFocus value={v.name} onChange={(x) => setV({ ...v, name: x })} isInvalid={!!nameErr} errorMessage={nameErr} />
+          <TextField label="Email" type="email" size="l" value={v.email} onChange={(x) => setV({ ...v, email: x })} isInvalid={!!emailErr} errorMessage={emailErr} />
+          <Select label="Country" size="l" items={['Singapore', 'United Arab Emirates', 'United Kingdom', 'United States', 'Germany', 'Portugal', 'Poland']} selectedKey={v.country} onSelectionChange={(x) => setV({ ...v, country: x })} />
+          <TextField label="Address" optional size="l" placeholder="e.g. 10 Anson Road, Singapore" value={v.address} onChange={(x) => setV({ ...v, address: x })} />
+          <Select label="How to pay them" optional size="l" placeholder="Add later" items={['Bank account', 'USDC wallet', 'Lighthouse account']} selectedKey={v.pay} onSelectionChange={(x) => setV({ ...v, pay: x })}
+            description="A bank account, USDC wallet or Lighthouse account." />
+        </Dialog>
+      </Form>
+    </Modal>
+  );
+}
+
+// 1.1 Contact (Figma 1365:9918): Send money and New invoice; one big number (what they owe you, or what you owe them);
+// Details, How you pay them and Activity (their invoices, your bills from them and what you sent them, in one list).
+function Contact({ id }) {
+  const all = useContacts();
+  const c = all.find((x) => x.id === id);
+  if (!c) {
+    return (
+      <>
+        <Header title="Contact" crumbs={[{ label: 'Contacts', href: '#/contacts' }, { label: 'Contact' }]} />
+        <div className="lh-section"><EmptyState title="This contact isn’t here any more" description="It may have been deleted." action={<Button size="s" variant="outlined" tone="secondary" href="#/contacts">Go to Contacts</Button>} /></div>
+      </>
+    );
+  }
+  const big = c.owes ? [c.owes, 'Owes you, USDC'] : c.youOwe ? [c.youOwe, 'You owe, USDC'] : [0, 'Owes you, USDC'];
+  const desc = [c.email, c.place].filter(Boolean).join(' · ') || (c.lighthouse ? 'On Lighthouse' : '');
+  const typeText = { Both: 'Customer and recipient', Customer: 'Customer', Recipient: 'Recipient', New: 'No payments or invoices yet' }[c.type];
+  const other = c.owes ? ['You owe', `${fmt(c.youOwe)} USDC`] : ['Owes you', `${fmt(c.owes)} USDC`];
+  const activity = [
+    ...c.invoices.map((i) => ({ id: i.id, href: `#/invoices/${i.id}`, title: i.id, desc: `Invoice · ${i.status === 'paid' ? `Paid ${i.paidOn}` : i.status === 'overdue' ? `${i.dueNote}, due ${i.due}` : i.status === 'cancelled' ? 'Cancelled' : `due ${i.due}`}`, value: `${fmt(invTotal(i))} USDC` })),
+    ...c.bills.map((b) => ({ id: `bill-${b.id}`, href: `#/payments/${b.id}`, title: b.invoice, desc: `Bill · ${b.group === 'paid' ? `Paid ${b.paidOn || b.due}` : b.group === 'scheduled' ? `Auto-pay ${b.due}` : `due ${b.due}`}`, value: `−${fmt(b.amount)} USDC` })),
+    ...c.sent.map((r) => ({ id: `sent-${r.id}`, href: '#/transactions', title: 'Payment', desc: `Sent ${r.when}`, value: `−${fmt(r.amount)} USDC` })),
+  ];
+  const sendHref = `#/transactions/send/${c.personId || c.id}`;
+  const copyEmail = () => { try { navigator.clipboard.writeText(c.email); } catch { /* */ } toast('Email copied', 'success', { description: c.email }); };
+  const more = [
+    { id: 'edit', label: 'Edit', icon: 'edit', onPress: () => toast('Contact details open here') },
+    c.email && { id: 'copy', label: 'Copy email', icon: 'copy', onPress: copyEmail },
+    { id: 'delete', label: 'Delete contact', icon: 'close-circle', danger: true, description: 'Their invoices and payments stay', onPress: () => toast('Contact deleted') },
+  ].filter(Boolean);
+  return (
+    <>
+      <Header title={c.name} crumbs={[{ label: 'Contacts', href: '#/contacts' }, { label: c.name }]}
+        actions={<PageActions more={more} secondary={{ id: 'invoice', label: 'New invoice', onPress: () => go(`#/invoices/new/${c.id}`) }} primary={{ id: 'send', label: 'Send money', icon: 'send', onPress: () => go(sendHref) }} />} />
+      <div className="lh-section lh-stack">
+        <Stat size="l" value={fmt(big[0])} description={desc}>{big[1]}</Stat>
+      </div>
+      <section className="lh-section lh-stack" aria-labelledby="ct-details"><H2 id="ct-details">Details</H2>
+        <DescriptionList items={[['Type', typeText], other, c.isNew ? ['Added', 'Today'] : ['Contact since', 'Jul 2, 2026']]} />
+      </section>
+      <section className="lh-section lh-stack" aria-labelledby="ct-pay"><H2 id="ct-pay">How you pay them</H2>
+        {c.pay ? <DescriptionList items={c.pay.rows} />
+          : <><p className="text-body-medium lh-secondary">No payment details yet. Add them now or the first time you send them money.</p>
+            <div><Button size="s" variant="outlined" tone="secondary" onPress={() => toast('Payment details open here')}>Add payment details</Button></div></>}
+      </section>
+      {activity.length
+        ? <GridList id="contact-activity" header="Activity" onAction={(k) => { const a = activity.find((x) => x.id === k); if (a) go(a.href); }}>
+            {activity.map((a) => <GridListItem key={a.id} id={a.id} description={a.desc} value={a.value}>{a.title}</GridListItem>)}
+          </GridList>
+        : <section className="lh-section lh-stack" aria-labelledby="ct-act"><H2 id="ct-act">Activity</H2><EmptyState size="m" headingLevel={3} title="No activity yet" description="Invoices you send them and money you send them show up here." /></section>}
+    </>
+  );
+}

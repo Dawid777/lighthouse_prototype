@@ -216,9 +216,11 @@ const LISTS = [
     ['Cancel invoice', 'Cancels it for good. The payment link stops working.'],
     ['Keep invoice', 'Goes back without changing it.'],
   ] },
-  { dialog: 'New customer', title: 'New customer sheet', actions: [
+  { dialog: 'New contact', title: 'New contact sheet', actions: [
+    ['Company or Person', 'Picks what the name field asks for.'],
     ['Name and email', 'Required.'],
-    ['Add customer', 'Adds them to Customers.'],
+    ['How to pay them', 'Optional: a bank account, USDC wallet or Lighthouse account.'],
+    ['Save contact', 'Adds them to Contacts.'],
     ['Cancel', 'Closes the sheet.'],
   ] },
   { dialog: 'Reminder email', title: 'Reminder email sheet', actions: [
@@ -484,18 +486,32 @@ const LISTS = [
     ['Preview', 'Shows the invoice as the customer sees it.'],
     TABS,
   ] },
-  { path: 'invoices/customers/*', title: 'Customer', actions: [
-    BACK,
-    ['New invoice', 'Opens New invoice for this customer.'],
-    ['Email', 'Writes to the customer.'],
-    ['An invoice', 'Opens it.'],
+  { path: 'contacts/customers', title: 'Contacts: Customers', actions: [
+    ['New contact', 'Opens a sheet to add one.'],
+    ['Views', 'All, Customers and Recipients.'],
+    ['A contact', 'Opens what they owe, how you pay them and their activity.'],
     TABS,
   ] },
-  { path: 'invoices/customers', title: 'Customers', actions: [
+  { path: 'contacts/recipients', title: 'Contacts: Recipients', actions: [
+    ['New contact', 'Opens a sheet to add one.'],
+    ['Views', 'All, Customers and Recipients.'],
+    ['A contact', 'Opens what you owe them, how you pay them and their activity.'],
+    TABS,
+  ] },
+  { path: 'contacts/*', title: 'Contact', actions: [
     BACK,
-    ['New customer', 'Opens a sheet to add one.'],
-    ['Search customers', 'Narrows the list as you type.'],
-    ['A customer', 'Opens their invoices and what they owe.'],
+    ['Send money', 'Opens Send money with them picked.'],
+    ['New invoice', 'Opens New invoice billed to them.'],
+    ['More', 'Edit, Copy email, Delete contact.'],
+    ['An invoice or bill', 'Opens it.'],
+    TABS,
+  ] },
+  { path: 'contacts', title: 'Contacts', actions: [
+    ['New contact', 'Opens a sheet to add one.'],
+    ['Recent', 'Opens a contact you deal with often.'],
+    ['Views', 'All, Customers and Recipients.'],
+    ['Search contacts', 'Narrows the list as you type.'],
+    ['A contact', 'Opens it.'],
     TABS,
   ] },
   { path: 'invoices/reminders', title: 'Reminders', actions: [
