@@ -89,7 +89,6 @@ function TransactionList({ open, preset = {} }) {
   const bank = (state.bankPending || preset.bankPending) && !filters.applied && dir !== 'out' ? BANK_PENDING : null;
   const shown = bank ? [bank, ...list] : list;
   const openRow = (k) => (k === BANK_PENDING.id ? open({ kind: 'add-money', step: 'status', preset: { method: 'bank', stage: 'waiting' } }) : go(`#/transactions/${k}`));
-  const rows = shown.map((t) => ({ id: t.id, Merchant: <Named icon={txIcon(t)}>{t.name}</Named>, MerchantText: t.name, Type: card ? (t.card || '—') : t.type, Date: dayOf(t), DateText: t.date, Amount: signed(t.amount), Status: <Tone tone={statusTone[t.status] || 'neutral'}>{t.status}</Tone> }));
   const days = [...new Set(shown.map(dayOf))];
   return (
     <>
@@ -128,8 +127,7 @@ function TransactionList({ open, preset = {} }) {
         {filters.applied && !list.length
           ? <NoMatches filters={filters} what="transactions" />
           : roomy
-          ? <Table variant="lh2" label="Transactions" columns={[{ id: 'Merchant', label: 'Who', strong: true, width: (card || desktop) ? '29.5%' : '36%' }, { label: 'Status', width: (card || desktop) ? '16%' : '18%' }, (card || desktop) && { label: card ? 'Card' : 'Type', id: 'Type', muted: true, width: '18%' }, { label: 'Date', muted: true, width: (card || desktop) ? '16%' : '22%' }, { label: 'Amount', align: 'end', strong: true }].filter(Boolean)} rows={rows} onAction={openRow}
-              sorts={TX_SORTS} sort={sort} onSortChange={setSort} />
+          ? <TxTable items={shown} card={card} desktop={desktop} onAction={openRow} sorts={TX_SORTS} sort={sort} onSortChange={setSort} />
           : sort && sort.column !== 'Date'
           // Sorted by merchant or amount, the phone list drops the days and becomes one list in that order.
           ? (
@@ -149,6 +147,19 @@ function TransactionList({ open, preset = {} }) {
 }
 
 // What a transaction shows, in the panel and on the iPhone page: the amount, its details and, for a card payment, the receipt.
+// The Lighthouse 2.0 transactions table (Figma 2.0 tables, Dec 11, 2026), shared by Transactions and Home's Activity so the
+// two read the same: Status, Who (icon and name), Type (Card when the list is card payments; from 1024), Date, Amount.
+export function TxTable({ items, onAction, label = 'Transactions', card = false, desktop = true, sorts, sort, onSortChange }) {
+  const wideCols = card || desktop;
+  const rows = items.map((t) => ({ id: t.id, Merchant: <Named icon={txIcon(t)}>{t.name}</Named>, MerchantText: t.name, Type: card ? (t.card || '—') : t.type, Date: dayOf(t), DateText: t.date, Amount: signed(t.amount), Status: <Tone tone={statusTone[t.status] || 'neutral'}>{t.status}</Tone> }));
+  return (
+    <Table variant="lh2" label={label} rows={rows} onAction={onAction} sorts={sorts} sort={sort} onSortChange={onSortChange}
+      columns={[{ id: 'Merchant', label: 'Who', strong: true, width: wideCols ? '29.5%' : '36%' }, { label: 'Status', width: wideCols ? '16%' : '18%' }, wideCols && { label: card ? 'Card' : 'Type', id: 'Type', muted: true, width: '18%' }, { label: 'Date', muted: true, width: wideCols ? '16%' : '22%' }, { label: 'Amount', align: 'end', strong: true }].filter(Boolean)} />
+  );
+}
+// A transaction as a 2.0 list row on a phone (Home's Activity, a sorted Transactions list): the type and the day under it.
+export const txRowItem = (t) => ({ id: t.id, status: t.status, tone: statusTone[t.status], icon: txIcon(t), title: t.name, sub: `${t.type} · ${dayOf(t)}`, value: signed(t.amount), positive: t.amount > 0 });
+
 function TxFacts({ t, size = 'm', heading }) {
   const { dispatch } = useStore();
   const rows = [['Type', t.type], t.card && ['Card', t.method], !t.card && t.method && ['Method', t.method], ['Account', t.account], ['Date', t.date], ['Category', t.category], ['Reference', t.ref]];
