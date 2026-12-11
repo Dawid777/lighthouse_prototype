@@ -101,8 +101,7 @@ function InvoiceList({ preset = {} }) {
             { id: 'export', label: 'Export as CSV', icon: 'download', onPress: () => toast('Invoices exported', 'success', { description: `${list.length} rows as CSV` }) },
           ]}
           secondary={!by('overdue').length ? undefined : { id: 'remind', label: 'Send reminders', onPress: () => toast(`Reminders sent to ${by('overdue').length} customers`, 'success') }}
-          primary={{ id: 'new', label: 'New invoice', icon: 'plus', onPress: () => go('#/invoices/new') }} />} toggles={IOS ? <SegmentedControl label="View" items={LIST_VIEWS} value={view} onChange={setView} /> : desk && state.invoices.length > 0 ? <TableBar part="views" views={LIST_VIEWS} value={view} onChange={setView} /> : undefined} />
-      {!IOS && !desk && state.invoices.length > 0 && <div className="lh-section lh-views-row"><TableBar part="views" views={LIST_VIEWS} value={view} onChange={setView} /></div>}
+          primary={{ id: 'new', label: 'New invoice', icon: 'plus', onPress: () => go('#/invoices/new') }} />} toggles={IOS ? <SegmentedControl label="View" items={LIST_VIEWS} value={view} onChange={setView} /> : undefined} />
       {/* On the iPhone the create action is the + in the toolbar (iOS 2.4.a, SR-077); the web keeps the button. */}
       <div className="lh-section lh-stack">
         <FilterTags filters={filters} shown={list.length} noun={['invoice', 'invoices']} />
@@ -110,6 +109,8 @@ function InvoiceList({ preset = {} }) {
           // Lighthouse 2.0 (Figma Gen Z, section A, 5.0 Invoices): one big number, what customers owe.
           <Stat size="l" value={fmt(outstanding)} description={`${owed.length} unpaid, ${by('overdue').length} overdue`}>Owed to you, USDC</Stat>
         )}
+        {/* Lighthouse 2.0 (Dec 11, 2026): the saved views under the big number at every width, as in Figma. */}
+        {!IOS && state.invoices.length > 0 && <div className="lh-views-row"><TableBar part="views" views={LIST_VIEWS} value={view} onChange={setView} /></div>}
         {(IOS || !roomy) && inView.length > 0 && <div className="lh-sort-row"><SortButton sorts={INV_SORTS} sort={sort} onSortChange={setSort} /></div>}
         {filters.applied && !list.length
           ? <NoMatches filters={filters} what="invoices" />

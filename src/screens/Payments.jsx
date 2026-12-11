@@ -105,14 +105,15 @@ function PaymentList({ preset: initial }) {
     <>
       {/* Web: the views in the PageHeader title row, right of the title, from 1280 up (Dec 9, 2026), in a row under the PageHeader below 1280; Pagination at the end of the page; iPhone keeps them under the title. */}
       <Header inline togglesCentred navCentred title="Payments" actions={tools}
-        toggles={IOS ? <SegmentedControl label="View" items={VIEWS} value={view} onChange={setView} /> : desk ? <TableBar part="views" views={VIEWS} value={view} onChange={setView} /> : undefined} />
-      {!IOS && !desk && <div className="lh-section lh-views-row"><TableBar part="views" views={VIEWS} value={view} onChange={setView} /></div>}
+        toggles={IOS ? <SegmentedControl label="View" items={VIEWS} value={view} onChange={setView} /> : undefined} />
       <div className="lh-section lh-stack">
         {nothing || (
           <>
             <FilterTags filters={filters} shown={bills.length} noun={['bill', 'bills']} />
             {/* Lighthouse 2.0 (Figma Gen Z, section A, 4.0 Payments): one big number, what is left to pay. */}
             <Stat size="l" value={fmt(sum(unpaid))} description={late.length ? `${late.length} ${late.length === 1 ? 'bill is' : 'bills are'} overdue` : 'Nothing is overdue'}>To pay, USDC</Stat>
+            {/* Lighthouse 2.0 (Dec 11, 2026): the saved views sit under the big number at every width, as in Figma. */}
+            {!IOS && <div className="lh-views-row"><TableBar part="views" views={VIEWS} value={view} onChange={setView} /></div>}
             {!wide && inView.length > 0 && <div className="lh-sort-row"><SortButton sorts={BILL_SORTS} sort={sort} onSortChange={setSort} /></div>}
             {filters.applied && !bills.length
               ? <NoMatches filters={filters} what="bills" />
