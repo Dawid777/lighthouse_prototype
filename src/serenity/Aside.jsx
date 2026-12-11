@@ -52,3 +52,15 @@ export function navAside(h) {
   }));
   vt.ready.catch(() => {});
 }
+
+// The list beside the docked panel, wrapped so opening another row does not render the list again (Transactions has 58
+// rows: rendering them on every hash change cost two long tasks and the first frames of the slide). The wrapper marks the
+// open row for navAside (data-open-item) and paints it Fill/Selected/Default, as Table currentKey does, with one rule.
+export function OpenRow({ id, children }) {
+  return (
+    <div className="lh-open-row" data-open-item={id || ''}>
+      {id && <style>{`.lh-open-row .srn-table-row[data-key="${String(id).replace(/[^\w-]/g, '')}"] { background: var(--color-fill-selected-default); }`}</style>}
+      {children}
+    </div>
+  );
+}
