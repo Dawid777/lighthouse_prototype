@@ -29,6 +29,9 @@ export function Home({ open, preset: initial }) {
 // section A, 1.0 Home 1290:34259 / 1290:34681): the greeting, one big number (Stat l), Send money and Add money (size l),
 // the one thing Lighthouse needs from the owner, the people to send to again (portraits, SR-291) and the latest activity
 // with its status. States: load = loading (Skeleton in place of the number and the rows), empty, error.
+// Send money (Lighthouse 2.0, Dec 11, 2026): on the web it is a page (Figma Payments 1.1), opened with the person picked
+// when one is tapped; the iPhone keeps its sheet.
+export const sendTo = (open, p) => (IOS ? open({ kind: 'send', draft: p ? { to: p.full, amount: NaN, from: 'operating', note: '' } : undefined }) : (location.hash = `#/transactions/send${p ? `/${p.id}` : ''}`));
 export const PEOPLE = [
   { id: 'kristin', name: 'Kristin', full: 'Kristin Watson', photo: '/assets/portrait-kristin.jpg' },
   { id: 'alan', name: 'Alan', full: 'Alan Rutledge', photo: '/assets/portrait-alice.jpg' },
@@ -72,7 +75,7 @@ function HomeGenZ({ open, openRow, load: initialLoad, noReminder }) {
           : <Stat size="l" value={fmt(empty ? 0 : total(state))} description={empty ? 'Add money to get started' : 'In Operating and Reserve'}>Total balance, USDC</Stat>}
         {loading && <span className="lh-visually-hidden" role="status">Loading</span>}
         <div className="lh-hero-buttons">
-          <Button size="l" onPress={() => open({ kind: 'send' })}>Send money</Button>
+          <Button size="l" onPress={() => sendTo(open)}>Send money</Button>
           <Button size="l" variant="outlined" tone="secondary" onPress={() => open({ kind: 'add-money' })}>Add money</Button>
         </div>
       </div>
@@ -93,11 +96,11 @@ function HomeGenZ({ open, openRow, load: initialLoad, noReminder }) {
         </section>
       )}
       <section className="lh-section lh-block" aria-labelledby="h-send-again">
-        <div className="lh-block-head"><h2 id="h-send-again" className="text-subtitle-small">Send again</h2><Button variant="ghost" tone="secondary" size="s" onPress={() => open({ kind: 'send' })}>See all</Button></div>
+        <div className="lh-block-head"><h2 id="h-send-again" className="text-subtitle-small">Send again</h2><Button variant="ghost" tone="secondary" size="s" onPress={() => sendTo(open)}>See all</Button></div>
         <ul className="lh-people" aria-label="Send again">
           {PEOPLE.map((p) => (
             <li key={p.id}>
-              <AriaButton onPress={() => open({ kind: 'send', draft: { to: p.full, amount: NaN, from: 'operating', note: '' } })} aria-label={`Send money to ${p.full}`}
+              <AriaButton onPress={() => sendTo(open, p)} aria-label={`Send money to ${p.full}`}
                 className={({ isFocusVisible }) => cx('lh-person', 'motion-feedback-press', isFocusVisible && 'effect-focus-neutral')}>
                 <Avatar src={p.photo} size="m" />
                 <span className="text-caption-medium">{p.name}</span>
@@ -169,7 +172,7 @@ function HomeWidgets({ open, load: initialLoad, noReminder }) {
             { id: 'statements', label: 'Statements', icon: 'file', onPress: () => toast('Statements open here in the product') },
           ]}
           secondary={{ id: 'add', label: 'Add money', onPress: () => open({ kind: 'add-money' }) }}
-          primary={{ id: 'send', label: 'Send money', onPress: () => open({ kind: 'send' }) }} />
+          primary={{ id: 'send', label: 'Send money', onPress: () => sendTo(open) }} />
       </div>
     )}>Home</PageHeader>
   );
