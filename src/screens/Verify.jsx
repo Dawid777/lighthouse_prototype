@@ -5,7 +5,7 @@ import { Select, SelectBoxGroup } from '../serenity/Fields.jsx';
 import { Tooltip, toast } from '../serenity/Overlays.jsx';
 import { Banner, ProgressBar } from '../serenity/Status.jsx';
 import { PageControl, CheckItem, CheckList } from '../serenity/Layout.jsx';
-import { Icon, Jewel } from '../icons.jsx';
+import { Icon } from '../icons.jsx';
 import { IOS } from '../platform.js';
 import { Alert } from './Ios.jsx';
 
@@ -55,7 +55,6 @@ function FlowLayout({ step, onBack, account, dark, title, children }) {
 
 const Head = ({ children, description }) => (
   <div className="lh-flow-heading">
-    <span className="lh-flow-jewel" aria-hidden="true"><Jewel size={36} /></span>
     <h1 className="text-subtitle-large">{children}</h1>
     {description && <p className="text-body-medium lh-secondary">{description}</p>}
   </div>

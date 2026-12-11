@@ -18,7 +18,7 @@ import { fmt, signed, compactK, pct } from '../format.js';
 export function Home({ open, preset: initial }) {
   const preset = usePreset('home', initial);
   const openRow = (key) => open({ kind: 'detail', key: String(key) });
-  if (IOS) return <HomeIos open={open} openRow={openRow} preset={preset} />;
+  // Lighthouse 2.0 (decision 3B, Dec 11, 2026): the iPhone shows the same Home as the web on a phone.
 
   return <HomeGenZ open={open} openRow={openRow} load={preset.load} noReminder={preset.noReminder} />;
 }
@@ -114,7 +114,7 @@ function HomeGenZ({ open, openRow, load: initialLoad, noReminder }) {
                   <AriaButton onPress={() => openRow(`tx:${t.id}`)} className={({ isFocusVisible, isHovered }) => cx('lh-row', 'motion-feedback-hover', isHovered && 'is-hovered', isFocusVisible && 'effect-focus-inset-neutral')}>
                     {!roomy && <span className="lh-status-cell"><Badge tone={STATUS_TONE[t.status] || 'neutral'}>{t.status}</Badge></span>}
                     <TxIcon t={t} />
-                    <span className="lh-row-text"><span className="text-body-large">{t.name}</span><span className="text-body-small lh-muted">{[t.type, t.method || t.account].filter(Boolean).join(' · ')}</span></span>
+                    <span className="lh-row-text"><span className="text-body-large">{t.name}</span><span className="text-body-small lh-muted">{roomy ? [t.type, t.method || t.account].filter(Boolean).join(' · ') : t.type}</span></span>
                     <span className="lh-row-trailing">{roomy && <Badge tone={STATUS_TONE[t.status] || 'neutral'}>{t.status}</Badge>}<span className={cx('text-body-strong-medium', 'num', t.amount > 0 && 'lh-in')}>{signed(t.amount)}</span></span>
                   </AriaButton>
                 </li>
