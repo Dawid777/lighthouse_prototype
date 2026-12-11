@@ -50,7 +50,6 @@ export function Tasks({ parts = [], preset }) {
 // In review hold the open tasks, Done what is finished. With nothing open, To do shows the all-caught-up EmptyState (s on the
 // board, m above the Done group below 1024); with no task at all, one EmptyState for the page.
 const GROUPS = [['To do', 'azure'], ['In review', 'azure'], ['Done', 'green']];
-const VERB = { upload: 'Upload', verify: 'Start', activate: 'Activate', answer: 'Answer', deposit: 'Add details', tax: 'Confirm' };
 const CAUGHT_UP = { icon: 'check-circle', title: 'You’re all caught up', description: 'When we need something from you, like a document or a check, it shows up here.' };
 
 // Filters (Dec 10, 2026; Serenity Filters, SR-189 to SR-197): the filters Button: Icon in the PageHeader opens Dialog: Filters
@@ -98,8 +97,8 @@ function TaskList({ preset = {}, selected }) {
             : (
               // Lighthouse 2.0 board (Dec 11, 2026, Figma Tasks 1.0 Tasks 1440, 768 and 390): the kanban is back, in the 2.0 style.
               // To do, In review and Done as three columns from 1024 and one under another below it; every task is a white card
-              // with a Stroke/Subtle edge (as the 2.0 cards), the icon and two lines on top, then the date and, in To do, the task's
-              // action (Upload, Start, Activate…), elsewhere the amount. To do and In review cards open the task; Done does not.
+              // with a Stroke/Subtle edge (as the 2.0 cards), the icon and two lines on top, then the date and the amount (no action
+              // button on the card since Dec 11, 2026, 20:00). To do and In review cards open the task; Done does not.
               <div data-open-task={selected || ''} className={cx('lh-board', wide && 'lh-board--columns', selected && 'lh-board--docked')} style={wide ? { '--lh-task-cols': groups.length } : undefined}>
                 {!wide && !open.length && !applied && <EmptyState size="m" {...CAUGHT_UP} />}
                 {groups.map(([label]) => {
@@ -128,11 +127,11 @@ function TaskList({ preset = {}, selected }) {
 }
 
 // The 2.0 board card (Dec 11, 2026). The title area is the card's button (its hit area covers the card), so the whole card opens
-// the task; in To do the action Button sits above it in the footer and opens the task too. An amount of a To do task goes on the
-// second line (Payment dispute, 18.20 USDC), so the footer keeps the date and the action.
+// the task. Every column has the same card since Dec 11, 2026, 20:00: no action button in To do; the footer holds the date and
+// the amount; the task's action is in its panel.
 function BoardCard({ t, column, onOpen, isSelected }) {
-  const done = column === 'Done', todo = column === 'To do';
-  const sub = done ? t.result : todo && t.amount != null ? `${t.type.replace(/:.*$/, '')}, ${fmt(t.amount)} USDC` : t.type;
+  const done = column === 'Done';
+  const sub = done ? t.result : t.type;
   const meta = done ? t.date : t.meta;
   const text = (
     <>
@@ -148,9 +147,7 @@ function BoardCard({ t, column, onOpen, isSelected }) {
         : <div className="lh-board-top">{text}</div>}
       <div className="lh-board-foot">
         <span className={cx('text-body-small num', t.warn && !done ? 'lh-warning' : 'lh-muted')}>{meta}</span>
-        {todo
-          ? <Button size="s" onPress={onOpen}>{VERB[t.action] || 'Open'}</Button>
-          : t.amount != null && <span className="text-body-strong-medium num">{fmt(t.amount)} USDC</span>}
+        {t.amount != null && <span className="text-body-strong-medium num">{fmt(t.amount)} USDC</span>}
       </div>
     </div>
   );
