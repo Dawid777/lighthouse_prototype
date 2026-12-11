@@ -730,3 +730,10 @@ button.lh-task-card { cursor: pointer; }
   .lh-send { padding-bottom: var(--size-80); }
   .lh-send-actions { position: fixed; inset: auto var(--gap-0) var(--gap-0); z-index: 2; padding: var(--gap-16); background: var(--color-surface-default); border-top: var(--stroke-default) solid var(--color-stroke-subtle); }
 }
+
+/* Contacts 1.1 Contact (Figma 1365:9918, 1367:11556, 1367:11599; Dec 11, 2026): the heading 8 above its key-value rows; the
+   rows 8 above and below the text (36 at desktop, 40 below 1024); the tinted rows reach Gap/12 past the content edge so the
+   heading, terms and Activity share one left edge (SR-271, SR-285); terms 128 wide, then Gap/16 to the value, at every width. */
+.lh-contact-section { gap: var(--gap-8); }
+.lh-contact-section .srn-dl { margin-inline: calc(var(--gap-12) * -1); }
+.lh-contact-section .srn-dl--columns .srn-dl-item { min-height: 0; padding-block: var(--gap-8); grid-template-columns: var(--size-128) minmax(0, 1fr); }
