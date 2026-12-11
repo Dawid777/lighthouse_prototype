@@ -476,7 +476,9 @@ button.lh-task-card { cursor: pointer; }
 .lh-card-aside { display: flex; flex-direction: column; gap: var(--gap-24); }
 .lh-card-aside-actions { display: flex; gap: var(--gap-8); align-items: center; }
 .lh-card-aside-actions > .srn-button { flex: 1 1 0; }
-.lh-pane:has(.lh-task-board--columns) { view-transition-name: task-board; view-transition-class: motion-expand-morph; }
+.lh-pane:has(.lh-task-board--columns), .lh-pane:has(.lh-board--columns) { view-transition-name: task-board; view-transition-class: motion-expand-morph; }
+/* Transactions and Payments (Dec 11, 2026): the list Pane morphs beside the docked panel the same way. */
+.lh-pane:has([data-open-item]) { view-transition-name: docked-list; view-transition-class: motion-expand-morph; }
 /* Cards list after Mercury (Figma Cards 1.0, 1.0.j): rows l (Gap/12 above and below the two lines). Dec 10, 2026: the columns
    hug their content again (SR-207), so Status, Account, Type and Spent this month sit close to each other; the spare width
    stays empty after the last column. */
@@ -486,7 +488,7 @@ button.lh-task-card { cursor: pointer; }
 .lh-cell-two { display: flex; flex-direction: column; min-width: var(--size-0); }
 .lh-cell-two--end { align-items: flex-end; }
 .lh-pane:has(.lh-cards-table) { view-transition-name: cards-list; view-transition-class: motion-expand-morph; }
-/* The docked panel (Cards and Tasks) slides in from the end edge when it opens and back out when it closes (Enter/Sheet and
+/* The docked panel (Cards, Tasks, Transactions and Payments) slides in from the end edge when it opens and back out when it closes (Enter/Sheet and
    Exit/Sheet, Duration/Enter/L and Exit/L); the list beside it morphs to its new width (Expand/Morph). Swapping one card or
    task for another keeps the cross-fade. */
 ::view-transition-new(task-aside):only-child { animation: lh-aside-in var(--motion-duration-enter-l) var(--motion-easing-enter) both; }
@@ -495,8 +497,8 @@ button.lh-task-card { cursor: pointer; }
 @keyframes lh-aside-out { to { transform: translateX(calc(100% + var(--gap-8))); } }
 /* The list keeps its natural size while its Pane narrows or widens: the snapshots are not stretched, they stay anchored to
    the start and the top, and the Pane clips them. */
-::view-transition-group(cards-list), ::view-transition-group(task-board) { overflow: clip; border-radius: var(--radius-container-m); }
-::view-transition-old(cards-list), ::view-transition-new(cards-list), ::view-transition-old(task-board), ::view-transition-new(task-board) { width: auto; height: auto; object-fit: none; object-position: left top; }
+::view-transition-group(cards-list), ::view-transition-group(task-board), ::view-transition-group(docked-list) { overflow: clip; border-radius: var(--radius-container-m); }
+::view-transition-old(cards-list), ::view-transition-new(cards-list), ::view-transition-old(task-board), ::view-transition-new(task-board), ::view-transition-old(docked-list), ::view-transition-new(docked-list) { width: auto; height: auto; object-fit: none; object-position: left top; }
 /* The task's action sits right under its content in the Sheet too (Figma 1.2.b), not at the bottom of the screen. */
 .srn-sheet .lh-task-dialog .srn-dialog-body { flex: 0 0 auto; }
 
