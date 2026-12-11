@@ -7,6 +7,7 @@ import { DescriptionList } from '../serenity/Content.jsx';
 import { Icon } from '../icons.jsx';
 import { useWide, usePreset, useMedia } from '../hooks.js';
 import { TableBar } from '../serenity/TableBar.jsx';
+import { RowList, Named } from '../serenity/RowList.jsx';
 import { Stat, EmptyState } from '../serenity/Content.jsx';
 import { Meter } from '../serenity/Status.jsx';
 import { Chart, BarPlot } from '../serenity/Chart.jsx';
@@ -81,7 +82,7 @@ function PaymentList({ preset: initial }) {
   const auto = unpaid.filter((b) => b.group === 'scheduled');
   const oldest = late.reduce((m, b) => Math.max(m, parseInt(b.status, 10) || 0), 0);
   const openBill = (k) => (IOS ? toast(`${state.bills.find((x) => x.id === k).vendor}: bill details open here in the product`) : go(`#/payments/${k}`));
-  const rows = bills.map((b) => ({ id: b.id, Vendor: b.vendor, Invoice: b.invoice, Due: b.due, Amount: `${fmt(b.amount)} USDC`, Status: <Tone tone={b.tone}>{b.status}</Tone> }));
+  const rows = bills.map((b) => ({ id: b.id, Vendor: <Named icon="file">{b.vendor}</Named>, VendorText: b.vendor, Invoice: b.invoice, Due: b.due, Amount: fmt(b.amount), Status: <Tone tone={b.tone}>{b.status}</Tone> }));
   const viewEmpty = { approval: 'No bills to pay', scheduled: 'Nothing scheduled', paid: 'No bills paid yet', inbox: 'Nothing to pay' }[view];
   // Page actions at the top right in the PageHeader on every width (comment #47, Dec 8, 2026); below 768 Upload bill moves into More.
   const upload = <FileTrigger onSelect={(f) => f && f[0] && toast(`${f[0].name} added to the Inbox`, 'success')}><Button size={wide || IOS ? 'm' : 's'} variant="outlined" tone="secondary">Upload bill</Button></FileTrigger>;
@@ -118,24 +119,14 @@ function PaymentList({ preset: initial }) {
             {filters.applied && !bills.length
               ? <NoMatches filters={filters} what="bills" />
               : wide
-              ? <Table label={`Bills: ${VIEWS.find((v) => v.id === view).label}`} sorts={BILL_SORTS} sort={sort} onSortChange={setSort} columns={[{ label: 'Vendor', strong: true }, { label: 'Status' }, { label: 'Invoice' }, { id: 'Due', label: view === 'paid' ? 'Paid on' : 'Due' }, { label: 'Amount', align: 'end' }]} rows={rows}
+              ? <Table label={`Bills: ${VIEWS.find((v) => v.id === view).label}`} sorts={BILL_SORTS} sort={sort} onSortChange={setSort} columns={[{ label: 'Vendor', strong: true }, { label: 'Status' }, { label: 'Invoice' }, { id: 'Due', label: view === 'paid' ? 'Paid on' : 'Due' }, { label: 'Amount', align: 'end', strong: true }]} rows={rows}
                   onAction={openBill} empty={<EmptyState title={viewEmpty} description="Bills you upload or forward to bills@firefly.lighthouse.co land here." />} />
-              : bills.length && sort
-                // Sorted, the phone list drops its groups and becomes one list in that order.
-                ? (
-                  <GridList id="bills-sorted" header={orderName(BILL_SORTS.find((x) => x.id === sort.column), sort)} onAction={openBill} className="lh-grouped">
-                    {bills.map((b) => { const g = GROUPS.find(([, test]) => test(b)); return <GridListItem key={b.id} id={b.id} description={g ? g[2](b) : b.status} value={`${fmt(b.amount)} USDC`}>{b.vendor}</GridListItem>; })}
-                  </GridList>
-                )
               : bills.length
-                ? GROUPS.map(([name, test, desc]) => {
-                  const list = bills.filter(test);
-                  return list.length ? (
-                    <GridList key={name} id={`bills-${name.replace(/\W+/g, '-')}`} header={`${name} · ${list.length}`} onAction={openBill} className="lh-grouped">
-                      {list.map((b) => <GridListItem key={b.id} id={b.id} description={desc(b)} value={`${fmt(b.amount)} USDC`}>{b.vendor}</GridListItem>)}
-                    </GridList>
-                  ) : null;
-                })
+                // Lighthouse 2.0 (Figma 2.0 Payments 390): one list, Status first, in the order of the groups (or of the sort).
+                ? <RowList id="bills" label={`Bills: ${VIEWS.find((v) => v.id === view).label}`} onAction={openBill}
+                    items={(sort ? bills.map((b) => [b, GROUPS.find(([, test]) => test(b))]) : GROUPS.flatMap((g) => bills.filter(g[1]).map((b) => [b, g])))
+                      .map(([b, g]) => { const k = g ? g[0] : ''; const [status, tone] = { Overdue: ['Overdue', 'red'], 'Due soon': ['Due soon', 'amber'], 'To pay': ['Due', 'amber'], Scheduled: ['Scheduled', 'azure'], Drafts: ['Draft', 'neutral'], Paid: ['Paid', 'green'] }[k] || [b.status, b.tone];
+                        return { id: b.id, status, tone, icon: 'file', title: b.vendor, sub: g ? g[2](b) : b.due, value: fmt(b.amount) }; })} />
                 : <EmptyState title={viewEmpty} description="Bills you upload or forward to bills@firefly.lighthouse.co land here." />}
           </>
         )}

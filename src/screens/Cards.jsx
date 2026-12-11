@@ -12,6 +12,7 @@ import { Icon } from '../icons.jsx';
 import { useStore } from '../data.js';
 import { useWide, useMedia } from '../hooks.js';
 import { TableBar } from '../serenity/TableBar.jsx';
+import { RowList } from '../serenity/RowList.jsx';
 import { KpiStrip } from '../serenity/Summary.jsx';
 
 const CARD_VIEWS = [{ id: 'all', label: 'All cards' }, { id: 'Physical', label: 'Physical' }, { id: 'Virtual', label: 'Virtual' }];
@@ -205,7 +206,7 @@ function CardList({ preset = {}, selected: openId }) {
                     StatusText: c.frozen ? 'Frozen' : c.status,
                     Account: c.account,
                     Type: c.type,
-                    Spent: <span className="lh-cell-two lh-cell-two--end"><span>{`${fmt(c.spent)} USDC`}</span><span className="text-body-small lh-secondary">{`of ${fmt(c.limit)}`}</span></span>,
+                    Spent: <span className="lh-cell-two lh-cell-two--end"><span className="text-body-strong-medium">{fmt(c.spent)}</span><span className="text-body-small lh-secondary">{`of ${fmt(c.limit)}`}</span></span>,
                     SpentText: `${fmt(c.spent)} of ${fmt(c.limit)} USDC`,
                   }))}
                   currentKey={openId} onAction={(k) => (dockedNow() ? navCard(`#/cards/${k}`) : go(`#/cards/${k}`))} empty={empty} />
@@ -213,9 +214,11 @@ function CardList({ preset = {}, selected: openId }) {
             )
             : cards.length
               ? (
-                <GridList id="cards-list" label="Cards" onAction={(k) => go(`#/cards/${k}`)}>
-                  {cards.map((c) => <GridListItem key={c.id} id={c.id} leading={<CardThumb design={c.design} frozen={c.frozen} />} description={`${c.type} ••${c.last4}`} value={c.status === 'Active' ? `${fmt(c.spent)} USDC` : c.status} isNew={c.isNew}>{c.name}</GridListItem>)}
-                </GridList>
+                // Lighthouse 2.0 (Figma 2.0 Cards 390, “All cards”): Status first, the thumbnail, the name with the last 4 digits,
+                // the type and what the card can still spend.
+                <RowList id="cards-list" heading="All cards" onAction={(k) => go(`#/cards/${k}`)}
+                  items={cards.map((c) => { const status = c.frozen ? 'Frozen' : c.status; return { id: c.id, status, tone: statusTone[status] || 'neutral', leading: <CardThumb design={c.design} frozen={c.frozen} />, title: `${c.name} ••${c.last4}`,
+                    sub: `${c.type} · ${status === 'Not active' ? 'arrived, activate it' : `${fmt(Math.max(0, (c.limit || 0) - (c.spent || 0)))} available`}` }; })} />
               )
               : empty}
       </div>

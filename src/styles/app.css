@@ -658,3 +658,11 @@ button.lh-task-card { cursor: pointer; }
 .lh-task-lists { display: flex; flex-direction: column; gap: var(--gap-40); }
 .lh-row--static { cursor: default; }
 .lh-profile { display: flex; align-items: center; gap: var(--gap-12); }
+
+/* Lighthouse 2.0 tables and lists (Dec 11, 2026, Figma 2.0 Activity, Payments, Invoices): the header row on a grey band,
+   the name with its icon, the amount without USDC; phone lists are RowList rows with Status first. */
+.srn-table-head .srn-table-col { background: var(--color-surface-sunken); }
+.srn-table-head .srn-table-col:first-of-type { border-start-start-radius: var(--radius-container-xs); border-end-start-radius: var(--radius-container-xs); }
+.srn-table-head > tr::after { background: var(--color-surface-sunken); border-start-end-radius: var(--radius-container-xs); border-end-end-radius: var(--radius-container-xs); }
+.lh-named { display: inline-flex; align-items: center; gap: var(--gap-12); }
+.lh-row-group + .lh-row-group { margin-top: var(--gap-24); }

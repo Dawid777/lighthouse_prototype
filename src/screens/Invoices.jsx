@@ -13,6 +13,7 @@ import { fmt } from '../format.js';
 import { IOS } from '../platform.js';
 import { useMedia } from '../hooks.js';
 import { TableBar } from '../serenity/TableBar.jsx';
+import { RowList } from '../serenity/RowList.jsx';
 import { KpiStrip, SplitBar } from '../serenity/Summary.jsx';
 import { Chart, BarPlot } from '../serenity/Chart.jsx';
 import { compactK } from '../format.js';
@@ -87,7 +88,7 @@ function InvoiceList({ preset = {} }) {
   const person = (name) => state.customers.find((c) => c.name === name && c.company);
   // SR-291: an organisation is the buildings icon, a person the user icon (Alex Smith); never initials.
   const who = (name) => <span className="lh-cell-entity"><Avatar size="xs" icon={person(name) ? 'user' : 'buildings'} /><span>{name}</span></span>;
-  const rows = list.map((i) => ({ id: i.id, Customer: who(i.customer), CustomerText: i.customer, Invoice: i.status === 'draft' ? 'Draft' : i.id, Due: i.due, Amount: `${fmt(totalOf(i))} USDC`, Status: <Tone tone={st(i).tone}>{st(i).label}</Tone> }));
+  const rows = list.map((i) => ({ id: i.id, Customer: who(i.customer), CustomerText: i.customer, Invoice: i.status === 'draft' ? 'Draft' : i.id, Due: i.due, Amount: fmt(totalOf(i)), Status: <Tone tone={st(i).tone}>{st(i).label}</Tone> }));
   const roomy = useMedia('(min-width: 768px)');
   const empty = view === 'drafts'
     ? <EmptyState title="No drafts" description="Invoices you start but don’t send are saved here automatically." />
@@ -114,24 +115,16 @@ function InvoiceList({ preset = {} }) {
         {(IOS || !roomy) && inView.length > 0 && <div className="lh-sort-row"><SortButton sorts={INV_SORTS} sort={sort} onSortChange={setSort} /></div>}
         {filters.applied && !list.length
           ? <NoMatches filters={filters} what="invoices" />
-          : (IOS || !roomy) && sort && list.length
-          // Sorted, the phone list drops its status groups and becomes one list in that order.
-          ? (
-            <GridList id="inv-sorted" header={orderName(INV_SORTS.find((x) => x.id === sort.column), sort)} onAction={(id) => go(`#/invoices/${id}`)} className="lh-grouped">
-              {list.map((i) => <GridListItem key={i.id} id={i.id} description={`${i.status === 'paid' ? `Paid ${i.paidOn}` : i.status === 'draft' ? 'Draft' : st(i).label} · ${i.status === 'draft' ? 'no number yet' : i.id}`} value={`${fmt(totalOf(i))} USDC`}>{i.customer}</GridListItem>)}
-            </GridList>
-          )
           : IOS || !roomy
-          // On a phone the table becomes a GridList grouped by status (iOS 2.4.a, web 390, SR-082).
-          ? (list.length ? [['overdue', 'Overdue'], ['unpaid', 'Unpaid'], ['paid', 'Paid'], ['draft', 'Drafts']].map(([k, head]) => {
-              const g = list.filter((i) => i.status === k); if (!g.length) return null;
-              return (
-                <GridList key={k} id={`inv-${k}`} header={`${head} · ${g.length}`} onAction={(id) => go(`#/invoices/${id}`)} className="lh-grouped">
-                  {g.map((i) => <GridListItem key={i.id} id={i.id} description={`${k === 'paid' ? `Paid ${i.paidOn}` : k === 'draft' ? 'Draft' : st(i).label} · ${i.status === 'draft' ? 'no number yet' : i.id}`} value={`${fmt(totalOf(i))} USDC`}>{i.customer}</GridListItem>)}
-                </GridList>
-              );
-            }) : empty)
-          : <Table label="Invoices" columns={[{ label: 'Customer', strong: true }, { label: 'Status' }, { label: 'Invoice' }, { label: 'Due' }, { label: 'Amount', align: 'end' }]} rows={rows} onAction={(k) => go(`#/invoices/${k}`)} empty={empty}
+          // Lighthouse 2.0 (Figma 2.0 Invoices 390, iOS 2.4.a): one list, Status first, overdue → unpaid → paid → drafts
+          // (or the sort's order); the line under the customer is the number and the due or paid date.
+          ? (list.length
+            ? <RowList id="invoices" label="Invoices" onAction={(id) => go(`#/invoices/${id}`)}
+                items={(sort ? list : ['overdue', 'unpaid', 'paid', 'draft'].flatMap((k) => list.filter((i) => i.status === k))).map((i) => ({
+                  id: i.id, status: { overdue: 'Overdue', unpaid: 'Unpaid', paid: 'Paid', draft: 'Draft' }[i.status] || st(i).label, tone: { overdue: 'red', unpaid: 'amber', paid: 'green', draft: 'neutral' }[i.status] || st(i).tone, icon: person(i.customer) ? 'user' : 'buildings', title: i.customer,
+                  sub: i.status === 'draft' ? 'No number yet' : `${i.id} · ${i.status === 'paid' ? `paid ${i.paidOn}` : st(i).label.toLowerCase()}`, value: fmt(totalOf(i)) }))} />
+            : empty)
+          : <Table label="Invoices" columns={[{ label: 'Customer', strong: true }, { label: 'Status' }, { label: 'Invoice' }, { label: 'Due' }, { label: 'Amount', align: 'end', strong: true }]} rows={rows} onAction={(k) => go(`#/invoices/${k}`)} empty={empty}
               sorts={INV_SORTS} sort={sort} onSortChange={setSort} />}
       </div>
       {/* Web: the views and Pagination in the bottom bar (Tables B2, SR-203); none while there are no invoices at all. */}
