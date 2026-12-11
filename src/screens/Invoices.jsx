@@ -88,8 +88,9 @@ function InvoiceList({ preset = {} }) {
   const person = (name) => state.customers.find((c) => c.name === name && c.company);
   // SR-291: an organisation is the buildings icon, a person the user icon (Alex Smith); never initials.
   const who = (name) => <span className="lh-cell-entity"><Avatar size="xs" icon={person(name) ? 'user' : 'buildings'} /><span>{name}</span></span>;
-  const rows = list.map((i) => ({ id: i.id, Customer: who(i.customer), CustomerText: i.customer, Invoice: i.status === 'draft' ? 'Draft' : i.id, Due: i.due, Amount: fmt(totalOf(i)), Status: <Tone tone={st(i).tone}>{st(i).label}</Tone> }));
+  const rows = list.map((i) => ({ id: i.id, Customer: <Named icon={person(i.customer) ? 'user' : 'buildings'}>{i.customer}</Named>, CustomerText: i.customer, Invoice: i.status === 'draft' ? 'Draft' : i.id, Due: i.due, Amount: fmt(totalOf(i)), Status: <Tone tone={st(i).tone}>{st(i).label}</Tone> }));
   const roomy = useMedia('(min-width: 768px)');
+  const wide1024 = useMedia('(min-width: 1024px)');
   const empty = view === 'drafts'
     ? <EmptyState title="No drafts" description="Invoices you start but don’t send are saved here automatically." />
     : <EmptyState title="No invoices yet" description="Create one in under a minute. Customers pay by card, bank transfer or USDC." action={<Button size="s" variant="outlined" tone="secondary" href="#/invoices/new">New invoice</Button>} />;
@@ -124,7 +125,7 @@ function InvoiceList({ preset = {} }) {
                   id: i.id, status: { overdue: 'Overdue', unpaid: 'Unpaid', paid: 'Paid', draft: 'Draft' }[i.status] || st(i).label, tone: { overdue: 'red', unpaid: 'amber', paid: 'green', draft: 'neutral' }[i.status] || st(i).tone, icon: person(i.customer) ? 'user' : 'buildings', title: i.customer,
                   sub: i.status === 'draft' ? 'No number yet' : `${i.id} · ${i.status === 'paid' ? `paid ${i.paidOn}` : st(i).label.toLowerCase()}`, value: fmt(totalOf(i)) }))} />
             : empty)
-          : <Table label="Invoices" columns={[{ label: 'Customer', strong: true }, { label: 'Status' }, { label: 'Invoice' }, { label: 'Due' }, { label: 'Amount', align: 'end', strong: true }]} rows={rows} onAction={(k) => go(`#/invoices/${k}`)} empty={empty}
+          : <Table variant="lh2" label="Invoices" columns={[{ label: 'Customer', strong: true, width: wide1024 ? '29.5%' : '36%' }, { label: 'Status', width: wide1024 ? '16%' : '18%' }, wide1024 && { label: 'Invoice', muted: true, width: '18%' }, { label: 'Due', muted: true, width: wide1024 ? '16%' : '22%' }, { label: 'Amount', align: 'end', strong: true }].filter(Boolean)} rows={rows} onAction={(k) => go(`#/invoices/${k}`)} empty={empty}
               sorts={INV_SORTS} sort={sort} onSortChange={setSort} />}
       </div>
       {/* Web: the views and Pagination in the bottom bar (Tables B2, SR-203); none while there are no invoices at all. */}
@@ -356,6 +357,7 @@ const CUSTOMER_SORTS = [
 
 function Customers({ preset = {} }) {
   const roomy = useMedia('(min-width: 768px)');
+  const wide1024 = useMedia('(min-width: 1024px)');
   const { state } = useStore();
   const [q, setQ] = useState('');
   const filters = useFilters(CUSTOMER_FIELDS, preset.filters, preset.filtersOpen);
@@ -391,7 +393,7 @@ function Customers({ preset = {} }) {
                   const [status, tone] = !l ? ['New', 'neutral'] : !o ? ['Paid', 'green'] : l.status === 'overdue' ? ['Overdue', 'red'] : ['Unpaid', 'amber'];
                   return { id: c.id, status, tone, icon: c.company ? 'user' : 'buildings', title: c.name, sub: l ? `${l.id} · ${(o ? label(l) : 'All paid').toLowerCase()}` : 'No invoices yet', value: fmt(o) }; })} />
             ) : <EmptyState title={q ? 'No customer matches' : 'No customers yet'} description="Add a customer once and pick them on every new invoice." />)
-          : <Table label="Customers" columns={[{ label: 'Customer', strong: true }, { label: 'Email' }, { id: 'Last', label: 'Last invoice' }, { id: 'Owes', label: 'Owes you', align: 'end', strong: true }, { label: 'Status' }]} rows={rows} onAction={(k) => go(`#/invoices/customers/${k}`)}
+          : <Table variant="lh2" label="Customers" columns={[{ label: 'Customer', strong: true, width: wide1024 ? '23%' : '34%' }, wide1024 && { label: 'Email', muted: true, width: '26%' }, { id: 'Last', label: 'Last invoice', muted: true, width: wide1024 ? '15%' : '20%' }, { id: 'Owes', label: 'Owes you', align: 'end', strong: true }, { label: 'Status', width: wide1024 ? '17%' : '22%' }].filter(Boolean)} rows={rows} onAction={(k) => go(`#/invoices/customers/${k}`)}
               sorts={CUSTOMER_SORTS} sort={sort} onSortChange={setSort}
               empty={<EmptyState title={q ? 'No customer matches' : 'No customers yet'} description="Add a customer once and pick them on every new invoice." />} />}
       </div>

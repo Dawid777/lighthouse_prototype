@@ -33,7 +33,8 @@ export function Stat({ value, children, description, size = 'm', id }) {
 
 // Serenity Badge (subtle, neutral, size m by default).
 export function Badge({ children, variant = 'subtle', tone = 'neutral', size = 'm' }) {
-  return <span className={cx('srn-badge', `srn-badge--${variant}-${tone}`, `srn-size-${size}`, 'text-caption-strong-small')}>{children}</span>;
+  // Serenity Badge: size m (tables, lists) sets its label in Label/Small, as the library (Figma Badge, Dec 11, 2026); s keeps Caption.
+  return <span className={cx('srn-badge', `srn-badge--${variant}-${tone}`, `srn-size-${size}`, size === 's' ? 'text-caption-strong-small' : 'text-label-small')}>{children}</span>;
 }
 
 // Serenity EmptyState: the icon, the title, the description and one action (outlined, secondary).

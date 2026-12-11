@@ -89,7 +89,7 @@ function TransactionList({ open, preset = {} }) {
   const bank = (state.bankPending || preset.bankPending) && !filters.applied && dir !== 'out' ? BANK_PENDING : null;
   const shown = bank ? [bank, ...list] : list;
   const openRow = (k) => (k === BANK_PENDING.id ? open({ kind: 'add-money', step: 'status', preset: { method: 'bank', stage: 'waiting' } }) : go(`#/transactions/${k}`));
-  const rows = shown.map((t) => ({ id: t.id, Merchant: <Named icon={txIcon(t)}>{t.name}</Named>, MerchantText: t.name, Type: card ? (t.card || '—') : t.type, Date: t.date, Amount: signed(t.amount), Status: <Tone tone={statusTone[t.status] || 'neutral'}>{t.status}</Tone> }));
+  const rows = shown.map((t) => ({ id: t.id, Merchant: <Named icon={txIcon(t)}>{t.name}</Named>, MerchantText: t.name, Type: card ? (t.card || '—') : t.type, Date: dayOf(t), DateText: t.date, Amount: signed(t.amount), Status: <Tone tone={statusTone[t.status] || 'neutral'}>{t.status}</Tone> }));
   const days = [...new Set(shown.map(dayOf))];
   return (
     <>
@@ -128,7 +128,7 @@ function TransactionList({ open, preset = {} }) {
         {filters.applied && !list.length
           ? <NoMatches filters={filters} what="transactions" />
           : roomy
-          ? <Table label="Transactions" columns={[{ id: 'Merchant', label: 'Who', strong: true }, { label: 'Status' }, (card || desktop) && { label: card ? 'Card' : 'Type', id: 'Type' }, { label: 'Date' }, { label: 'Amount', align: 'end', strong: true }].filter(Boolean)} rows={rows} onAction={openRow}
+          ? <Table variant="lh2" label="Transactions" columns={[{ id: 'Merchant', label: 'Who', strong: true, width: (card || desktop) ? '29.5%' : '36%' }, { label: 'Status', width: (card || desktop) ? '16%' : '18%' }, (card || desktop) && { label: card ? 'Card' : 'Type', id: 'Type', muted: true, width: '18%' }, { label: 'Date', muted: true, width: (card || desktop) ? '16%' : '22%' }, { label: 'Amount', align: 'end', strong: true }].filter(Boolean)} rows={rows} onAction={openRow}
               sorts={TX_SORTS} sort={sort} onSortChange={setSort} />
           : sort && sort.column !== 'Date'
           // Sorted by merchant or amount, the phone list drops the days and becomes one list in that order.
