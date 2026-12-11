@@ -91,7 +91,21 @@ export function ProgressBar({ label, value, isIndeterminate = false }) {
 
 // Serenity Meter (password strength): the label and the value label on one row, the track under them; the fill takes the
 // status colour of the value (danger, warning, success) and says it in words too.
-export function Meter({ label, value, valueLabel, tone = 'success' }) {
+export function Meter({ label, value, valueLabel, tone = 'success', inline, shown }) {
+  // inline (Lighthouse table cell, Dec 11, 2026): Meter with label off, a short track and the value at its end on one line;
+  // the label stays the accessible name. `shown` is the short value people read in the cell (64%), valueLabel the full one.
+  if (inline) {
+    return (
+      <AriaMeter value={value} valueLabel={valueLabel} aria-label={label} className="srn-meter srn-meter--inline">
+        {({ percentage }) => (
+          <>
+            <span className="srn-progress-track"><span className={cx('srn-meter-fill', `srn-meter-fill--${tone}`, 'motion-feedback-value')} style={{ width: `${percentage}%` }} /></span>
+            <span className="srn-meter-value num" aria-hidden="true">{shown}</span>
+          </>
+        )}
+      </AriaMeter>
+    );
+  }
   return (
     <AriaMeter value={value} valueLabel={valueLabel} className="srn-meter">
       {({ percentage, valueText }) => (

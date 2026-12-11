@@ -530,6 +530,9 @@
 .srn-progress-fill { position: absolute; inset-block: 0; inset-inline-start: 0; border-radius: inherit; background: var(--color-fill-inverse-default); }
 .srn-meter-row { display: flex; justify-content: space-between; gap: var(--gap-12); }
 .srn-meter-value { color: var(--color-text-secondary); }
+/* Meter inline (label off, in a table cell): a Size/64 track with the value after it, centred on one line. */
+.srn-meter--inline { flex-direction: row; align-items: center; gap: var(--gap-8); }
+.srn-meter--inline .srn-progress-track { flex: none; width: var(--size-64); }
 .srn-meter-fill { position: absolute; inset-block: 0; inset-inline-start: 0; border-radius: inherit; transition: width var(--motion-duration-feedback) var(--motion-easing-default); }
 .srn-meter-fill--danger { background: var(--color-fill-danger-default); }
 .srn-meter-fill--warning { background: var(--color-icon-warning); }
