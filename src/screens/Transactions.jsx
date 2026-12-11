@@ -21,6 +21,7 @@ const DIRECTIONS = [{ id: 'all', label: 'All' }, { id: 'in', label: 'Money in' }
 import { GridList, GridListItem } from '../serenity/GridList.jsx';
 import { fmt, signed } from '../format.js';
 import { PageActions } from '../serenity/PageActions.jsx';
+import { DockedAside, navAside } from '../serenity/Aside.jsx';
 import { useFilters, FilterButton, FiltersDialog, FilterTags, NoMatches, SortButton, sortItems, orderName } from '../serenity/Filters.jsx';
 
 // Transactions (Figma 47:9901): 1.0 the month's list with a type filter, 1.1 transaction details with the receipt, 1.2
@@ -52,22 +53,25 @@ const describe = (t, card) => {
   return `${t.status === 'Completed' ? '' : `${t.status} · `}${what}, ${time}`;
 };
 
-// Dec 10, 2026: on the web a transaction opens in a panel over the list (Sheet from the end edge from 768, a centred Modal
-// below it, SR-276), never its own page; the list keeps its view and filter. The iPhone keeps the pushed page.
+// Dec 10, 2026: on the web a transaction opens in a panel, never its own page; the list keeps its view and filter. Dec 11,
+// 2026: from 1024 it slides in beside the list as the docked panel, as Cards and Tasks do (Sheet § Docked panel); 768–1023 a
+// Sheet from the end edge, below 768 a centred Modal (SR-276). The iPhone keeps the pushed page.
+const dockedNow = () => !IOS && window.matchMedia('(min-width: 1024px)').matches;
 export function Transactions({ parts = [], open, preset: initial }) {
   const preset = usePreset('transactions', initial);
   const [id] = parts;
+  const docked = useWide() && !IOS;
   if (id === 'send') return <SendMoney open={open} to={parts[1]} preset={initial || {}} />;
   if (id && IOS) return <TransactionDetail id={id} />;
   return (
     <>
-      <TransactionList open={open} preset={preset} />
-      {!IOS && <TransactionPanel key={id || 'none'} id={id} />}
+      <TransactionList open={open} preset={preset} openId={docked ? id : undefined} />
+      {!IOS && (docked ? <TransactionAside id={id} /> : <TransactionPanel key={id || 'none'} id={id} />)}
     </>
   );
 }
 
-function TransactionList({ open, preset = {} }) {
+function TransactionList({ open, preset = {}, openId }) {
   const { state } = useStore();
   const [load, setLoad] = useState(preset.state || 'ready');
   const filters = useFilters(TX_FIELDS, preset.type ? { type: [preset.type] } : preset.filters, preset.filtersOpen);
@@ -90,7 +94,7 @@ function TransactionList({ open, preset = {} }) {
   // top until the money is added, and opens its status (Add money 2.3); it is not counted in the sums or the balance.
   const bank = (state.bankPending || preset.bankPending) && !filters.applied && dir !== 'out' ? BANK_PENDING : null;
   const shown = bank ? [bank, ...list] : list;
-  const openRow = (k) => (k === BANK_PENDING.id ? open({ kind: 'add-money', step: 'status', preset: { method: 'bank', stage: 'waiting' } }) : go(`#/transactions/${k}`));
+  const openRow = (k) => (k === BANK_PENDING.id ? open({ kind: 'add-money', step: 'status', preset: { method: 'bank', stage: 'waiting' } }) : (dockedNow() ? navAside : go)(`#/transactions/${k}`));
   const days = [...new Set(shown.map(dayOf))];
   return (
     <>
@@ -119,7 +123,7 @@ function TransactionList({ open, preset = {} }) {
             : <EmptyState size="l" headingLevel={2} icon="switch-horizontal" title="No transactions yet" description="Add money to see your first transaction here." action={<Button size="s" variant="outlined" tone="secondary" onPress={() => open({ kind: 'add-money' })}>Add money</Button>} />}
         </div>
       ) : (
-      <div className="lh-section lh-stack">
+      <div className="lh-section lh-stack" data-open-item={openId || ''}>
         {/* FilterBar (Tag: Filter "Type is Card payments", Clear all, the result count), only while the filter applies. */}
         <FilterTags filters={filters} shown={list.length} />
         {/* Lighthouse 2.0 (Figma Gen Z, section A, 3.0 Activity): no numbers strip, the list itself, Status first. */}
@@ -129,7 +133,7 @@ function TransactionList({ open, preset = {} }) {
         {filters.applied && !list.length
           ? <NoMatches filters={filters} what="transactions" />
           : roomy
-          ? <TxTable items={shown} card={card} desktop={desktop} onAction={openRow} sorts={TX_SORTS} sort={sort} onSortChange={setSort} />
+          ? <TxTable items={shown} card={card} desktop={desktop} onAction={openRow} sorts={TX_SORTS} sort={sort} onSortChange={setSort} currentKey={openId} />
           : sort && sort.column !== 'Date'
           // Sorted by merchant or amount, the phone list drops the days and becomes one list in that order.
           ? (
@@ -151,11 +155,11 @@ function TransactionList({ open, preset = {} }) {
 // What a transaction shows, in the panel and on the iPhone page: the amount, its details and, for a card payment, the receipt.
 // The Lighthouse 2.0 transactions table (Figma 2.0 tables, Dec 11, 2026), shared by Transactions and Home's Activity so the
 // two read the same: Status, Who (icon and name), Type (Card when the list is card payments; from 1024), Date, Amount.
-export function TxTable({ items, onAction, label = 'Transactions', card = false, desktop = true, sorts, sort, onSortChange }) {
+export function TxTable({ items, onAction, label = 'Transactions', card = false, desktop = true, sorts, sort, onSortChange, currentKey }) {
   const wideCols = card || desktop;
   const rows = items.map((t) => ({ id: t.id, Merchant: <Named icon={txIcon(t)}>{t.name}</Named>, MerchantText: t.name, Type: card ? (t.card || '—') : t.type, Date: dayOf(t), DateText: t.date, Amount: signed(t.amount), Status: <Tone tone={statusTone[t.status] || 'neutral'}>{t.status}</Tone> }));
   return (
-    <Table variant="lh2" label={label} rows={rows} onAction={onAction} sorts={sorts} sort={sort} onSortChange={onSortChange}
+    <Table variant="lh2" label={label} rows={rows} onAction={onAction} sorts={sorts} sort={sort} onSortChange={onSortChange} currentKey={currentKey}
       columns={[{ id: 'Merchant', label: 'Who', strong: true, width: wideCols ? '29.5%' : '36%' }, { label: 'Status', width: wideCols ? '16%' : '18%' }, wideCols && { label: card ? 'Card' : 'Type', id: 'Type', muted: true, width: '18%' }, { label: 'Date', muted: true, width: wideCols ? '16%' : '22%' }, { label: 'Amount', align: 'end', strong: true }].filter(Boolean)} />
   );
 }
@@ -179,18 +183,36 @@ function TxFacts({ t, size = 'm', heading }) {
   );
 }
 
-// The panel over the list (Dialog isDismissible): the name, the status Badge, the facts; one footer action where the
-// transaction has one (a failed withdrawal: Try again; a settled card payment: Report a problem).
+// The panel (Dialog isDismissible): the name, the status Badge, the facts; one footer action where the transaction has one
+// (a failed withdrawal: Try again; a settled card payment: Report a problem). 768–1023 a Sheet, below 768 a Modal.
+// The one footer action of a transaction, in the docked panel, the Sheet and the Modal.
+function txAction(t, close) {
+  return !t ? null : t.status === 'Failed' && t.type === 'Withdrawal'
+    ? <Button size="m" onPress={() => { close(); toast('Withdrawal sent again', 'success', { description: `${signed(t.amount).replace('−', '')} USDC to DBS ••4417` }); }}>Try again</Button>
+    : t.type === 'Card payment' && t.status === 'Completed'
+      ? <Button size="m" variant="outlined" tone="secondary" onPress={() => toast('Report a problem opens here', undefined, { description: 'The dispute form of Cards 1.5.d' })}>Report a problem</Button>
+      : null;
+}
+
+// From 1024: the docked panel beside the list (Cards and Tasks open the same way).
+function TransactionAside({ id }) {
+  const { state } = useStore();
+  const t = id && state.transactions.find((x) => x.id === id);
+  const close = () => navAside('#/transactions');
+  const action = txAction(t, close);
+  return (
+    <DockedAside id={t ? t.id : undefined} title={t && t.name} titleId="tx-aside-title" onClose={close} footer={action ? <ButtonGroup>{action}</ButtonGroup> : undefined}>
+      {t && <><div><Tone tone={statusTone[t.status] || 'neutral'}>{t.status}</Tone></div><TxFacts t={t} /></>}
+    </DockedAside>
+  );
+}
+
 function TransactionPanel({ id }) {
   const { state } = useStore();
   const wide = useMedia('(min-width: 768px)');
   const t = id && state.transactions.find((x) => x.id === id);
   const close = () => go('#/transactions');
-  const action = !t ? null : t.status === 'Failed' && t.type === 'Withdrawal'
-    ? <Button size="m" onPress={() => { close(); toast('Withdrawal sent again', 'success', { description: `${signed(t.amount).replace('−', '')} USDC to DBS ••4417` }); }}>Try again</Button>
-    : t.type === 'Card payment' && t.status === 'Completed'
-      ? <Button size="m" variant="outlined" tone="secondary" onPress={() => toast('Report a problem opens here', undefined, { description: 'The dispute form of Cards 1.5.d' })}>Report a problem</Button>
-      : null;
+  const action = txAction(t, close);
   const body = t && (
     <Dialog isDismissible title={t.name} footer={action ? <ButtonGroup>{action}</ButtonGroup> : undefined}>
       <div><Tone tone={statusTone[t.status] || 'neutral'}>{t.status}</Tone></div>
