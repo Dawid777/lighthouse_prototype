@@ -332,6 +332,7 @@ export function Tasks() {
 
 // ---------- 7.0 Settings ----------
 export function Settings() {
+  const { dark, setTheme } = useContext(Store);
   return (
     <div className="gz-page">
       <Title>Settings</Title>
@@ -339,6 +340,9 @@ export function Settings() {
         <Avatar src="/assets/avatar.jpg" size="m" alt="" />
         <span className="gz-row-text"><span className="text-body-large">Dawid Nowak</span><span className="text-body-small gz-muted">dawid@firefly.co · Firefly LLC</span></span>
       </div>
+      <Section id="h-appearance" title="Appearance">
+        <SegmentedControl label="Appearance" size="s" value={dark ? 'dark' : 'light'} onChange={(v) => setTheme(v === 'dark')} items={[{ id: 'light', label: 'Light' }, { id: 'dark', label: 'Dark' }]} />
+      </Section>
       <List label="Settings">{SETTINGS.map((s) => <Row key={s.id} icon={s.icon} title={s.title} meta={s.meta} onPress={() => nyi(s.title)} trailing={<Icon name="chevron-right" size={20} />} />)}</List>
       <div><Button size="m" variant="outlined" tone="secondary" onPress={() => nyi('Log out')}>Log out</Button></div>
     </div>

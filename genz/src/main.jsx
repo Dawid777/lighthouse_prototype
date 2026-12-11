@@ -10,10 +10,12 @@ import './styles/genz.css';
 import { App, SCREENS } from './App.jsx';
 import { PrototypeHost, openScenario } from './serenity/PrototypePanel.jsx';
 
-// ?theme=dark or light picks the mode; ?screen=<route> opens a screen (the PrototypePanel scenarios use it).
+// ?theme=dark or light picks the mode (light by default); ?screen=<route> opens a screen (the PrototypePanel scenarios use it).
 const params = new URLSearchParams(location.search);
-const theme = params.get('theme');
-if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme;
+// Light is the default (Figma section A is light), whatever the system uses; ?theme= or the last choice wins.
+let theme = params.get('theme');
+if (theme !== 'light' && theme !== 'dark') { try { theme = window.localStorage.getItem('gz.theme'); } catch { theme = null; } }
+document.documentElement.dataset.theme = theme === 'dark' ? 'dark' : 'light';
 const screen = params.get('screen');
 if (screen && !location.hash) history.replaceState(null, '', `${location.pathname}${location.search}#/${screen}`);
 if (!location.hash) history.replaceState(null, '', `${location.pathname}${location.search}#/home`);
