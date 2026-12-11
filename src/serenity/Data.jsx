@@ -19,7 +19,12 @@ export function Tone({ tone = 'neutral', children }) { return <Badge tone={tone}
 // (a Badge). Rows take arrow keys and Enter; the first data column is the row header. selectionMode="multiple" adds the
 // quiet Checkbox column of the Figma TableHeader and rows (select all in the header); a press on the row still opens it.
 // currentKey marks the row whose record is open beside the table (a docked panel): Fill/Selected/Default and data-current.
-export function Table({ label, columns, rows, onAction, selectionMode, selectedKeys, onSelectionChange, className, empty, currentKey, sorts, sort, onSortChange }) {
+// Status goes first in every table (Alan, Dec 11, 2026: "Status column goes to far left"), after the selection checkbox;
+// the identifying column (the first other one) stays the row header. Departs from SR-205 (Status after it).
+export function Table({ label, columns: given, rows, onAction, selectionMode, selectedKeys, onSelectionChange, className, empty, currentKey, sorts, sort, onSortChange }) {
+  const isStatus = (c) => c.label === 'Status' || c.id === 'Status';
+  const columns = [...given.filter(isStatus), ...given.filter((c) => !isStatus(c))];
+  const rowHeader = columns.find((c) => !isStatus(c)) || columns[0];
   const select = selectionMode === 'multiple';
   const sortable = (c) => !!(sorts && onSortChange && sorts.some((s) => s.id === (c.id || c.label)));
   return (
@@ -33,11 +38,11 @@ export function Table({ label, columns, rows, onAction, selectionMode, selectedK
           {columns.map((c, i) => (
             sortable(c)
               ? (
-                <Column key={c.id || c.label} id={c.id || c.label} isRowHeader={i === 0} allowsSorting className={cx('srn-table-col', 'is-sortable', c.align === 'end' && 'is-end', sort && sort.column === (c.id || c.label) && 'is-sorted')}>
+                <Column key={c.id || c.label} id={c.id || c.label} isRowHeader={c === rowHeader} allowsSorting className={cx('srn-table-col', 'is-sortable', c.align === 'end' && 'is-end', sort && sort.column === (c.id || c.label) && 'is-sorted')}>
                   {() => <ColumnMenu label={c.label} id={c.id || c.label} align={c.align} direction={sort && sort.column === (c.id || c.label) ? sort.direction : undefined} onSortChange={onSortChange} />}
                 </Column>
               )
-              : <Column key={c.id || c.label} id={c.id || c.label} isRowHeader={i === 0} className={cx('srn-table-col', 'text-caption-medium', c.align === 'end' && 'is-end')}>{c.label}</Column>
+              : <Column key={c.id || c.label} id={c.id || c.label} isRowHeader={c === rowHeader} className={cx('srn-table-col', 'text-caption-medium', c.align === 'end' && 'is-end')}>{c.label}</Column>
           ))}
         </TableHeader>
         <TableBody items={rows} className="srn-table-body" renderEmptyState={empty ? () => empty : undefined}>
