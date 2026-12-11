@@ -19,7 +19,9 @@ const CARD_VIEWS = [{ id: 'all', label: 'All cards' }, { id: 'Physical', label: 
 // Filters and sorting, the same on every list (Filters.jsx, Dec 10, 2026): Status in Dialog: Filters (the type is the view);
 // the Card and Spent this month columns sort.
 const CARD_FIELDS = [{ id: 'status', label: 'Status', options: ['Active', 'Frozen', 'Suspended'], get: (c) => (c.frozen ? 'Frozen' : c.status) }];
-const CARD_SORTS = [{ id: 'Card', label: 'Card', kind: 'text', get: (c) => c.name }, { id: 'Spent', label: 'Spent this month', kind: 'number', get: (c) => c.spent }];
+// How much of its limit a card has spent this month, in %; null when the card has no limit.
+const limitUsed = (c) => (c.limit > 0 ? ((c.spent || 0) / c.limit) * 100 : null);
+const CARD_SORTS = [{ id: 'Card', label: 'Card', kind: 'text', get: (c) => c.name }, { id: 'Limit', label: 'Limit used', kind: 'number', get: (c) => limitUsed(c) ?? -1 }, { id: 'Spent', label: 'Spent this month', kind: 'number', get: (c) => c.spent }];
 import { CARD_DESIGNS } from '../seed.js';
 import { fmt, signed, compactK } from '../format.js';
 import { Chart, BarPlot } from '../serenity/Chart.jsx';
@@ -121,6 +123,11 @@ function CardList({ preset = {}, selected: openId }) {
   const [load, setLoad] = useState(preset.list || 'ready');
   // Tables B2: the table from 768, the list on a phone (SR-082).
   const wide = useMedia('(min-width: 768px)') && !IOS;
+  // The columns follow the room the table has: Type only from 1024 (the third column of the other 2.0 tables); with the
+  // card panel open under 1280 the list keeps Status, Card and Limit used (the panel shows what was spent).
+  const full = useMedia('(min-width: 1024px)');
+  const roomy = useMedia('(min-width: 1280px)');
+  const slim = full && !roomy && !!openId;
   const [saved, setSaved] = useState('all');
   const [searching, setSearching] = useState(false);
   const [query, setQuery] = useState('');
@@ -200,22 +207,29 @@ function CardList({ preset = {}, selected: openId }) {
           : wide
             ? (
               <>
-                {/* Mercury-style list (Figma Cards 1.0 and 1.0.j, Dec 10, 2026, 23:30): no select boxes (nothing acts on a
-                    selection), rows l with the last 4 digits under the name, Account, and what is left of the limit under
-                    the amount; the columns share the width of the table. */}
-                <Table label="Cards" className="lh-cards-table" sorts={CARD_SORTS} sort={sort} onSortChange={setSort}
-                  columns={[{ label: 'Card' }, { label: 'Status' }, { label: 'Account' }, { label: 'Type' }, { id: 'Spent', label: 'Spent this month', align: 'end' }]}
-                  rows={cards.map((c) => ({
-                    id: c.id,
-                    Card: <span className="lh-card-name"><CardThumb design={c.design} frozen={c.frozen} /><span className="lh-cell-two"><span>{c.name}</span><span className="text-body-small lh-secondary">{`••${c.last4}`}</span></span></span>,
-                    CardText: `${c.name} ••${c.last4}`,
-                    Status: <Tone tone={statusTone[c.frozen ? 'Frozen' : c.status] || 'neutral'}>{c.frozen ? 'Frozen' : c.status}</Tone>,
-                    StatusText: c.frozen ? 'Frozen' : c.status,
-                    Account: c.account,
-                    Type: c.type,
-                    Spent: <span className="lh-cell-two lh-cell-two--end"><span className="text-body-strong-medium">{fmt(c.spent)}</span><span className="text-body-small lh-secondary">{`of ${fmt(c.limit)}`}</span></span>,
-                    SpentText: `${fmt(c.spent)} of ${fmt(c.limit)} USDC`,
-                  }))}
+                {/* One line per card (Dec 11, 2026): Status, the thumbnail with the name and last 4 digits, Type, how much of
+                    the limit is used (Meter inline: a short track and the percentage; warning from 75%, danger at 100%) and
+                    what was spent this month. Account moved to the card itself. A card with no limit says so. */}
+                <Table variant="lh2" label="Cards" className="lh-cards-table" sorts={CARD_SORTS} sort={sort} onSortChange={setSort}
+                  columns={slim
+                    ? [{ label: 'Status', width: '27%' }, { label: 'Card', width: '43%' }, { id: 'Limit', label: 'Limit used' }]
+                    : [{ label: 'Status', width: '16%' }, { label: 'Card', width: full ? '32%' : '40%' }, ...(full ? [{ label: 'Type', muted: true, width: '13%' }] : []), { id: 'Limit', label: 'Limit used', width: '20%' }, { id: 'Spent', label: 'Spent this month', align: 'end', strong: true }]}
+                  rows={cards.map((c) => {
+                    const used = limitUsed(c);
+                    return {
+                      id: c.id,
+                      Card: <span className="lh-card-name"><CardThumb design={c.design} frozen={c.frozen} /><span className="lh-card-name-text">{c.name}<span className="lh-secondary">{` ••${c.last4}`}</span></span></span>,
+                      CardText: `${c.name} ••${c.last4}`,
+                      Status: <Tone tone={statusTone[c.frozen ? 'Frozen' : c.status] || 'neutral'}>{c.frozen ? 'Frozen' : c.status}</Tone>,
+                      StatusText: c.frozen ? 'Frozen' : c.status,
+                      Type: c.type,
+                      Limit: used == null
+                        ? <span className="lh-secondary">No limit</span>
+                        : <Meter inline label={`${c.name} limit used`} value={Math.min(100, used)} shown={`${Math.round(used)}%`} valueLabel={`${Math.round(used)}% of ${fmt(c.limit)} USDC`} tone={used >= 100 ? 'danger' : used >= 75 ? 'warning' : 'neutral'} />,
+                      LimitText: used == null ? 'No limit' : `${Math.round(used)}% of ${fmt(c.limit)} USDC used`,
+                      Spent: fmt(c.spent),
+                    };
+                  })}
                   currentKey={openId} onAction={(k) => (dockedNow() ? navCard(`#/cards/${k}`) : go(`#/cards/${k}`))} empty={empty} />
               </>
             )

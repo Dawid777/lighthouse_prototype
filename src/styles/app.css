@@ -488,7 +488,9 @@ button.lh-task-card { cursor: pointer; }
 /* Cards list after Mercury (Figma Cards 1.0, 1.0.j): rows l (Gap/12 above and below the two lines). Dec 10, 2026: the columns
    hug their content again (SR-207), so Status, Account, Type and Spent this month sit close to each other; the spare width
    stays empty after the last column. */
-.lh-cards-table .srn-table-cell { padding-block: var(--gap-6); }
+/* Dec 11, 2026: one line per card (lh2 rows, 48 px); the name with its last 4 digits cuts off with an ellipsis. */
+.lh-cards-table .lh-card-name { min-width: var(--size-0); }
+.lh-card-name-text { min-width: var(--size-0); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lh-cell-two { display: flex; flex-direction: column; min-width: var(--size-0); }
 .lh-cell-two--end { align-items: flex-end; }
 .lh-pane:has(.lh-cards-table) { view-transition-name: cards-list; view-transition-class: motion-expand-morph; }
