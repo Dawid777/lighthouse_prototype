@@ -64,6 +64,7 @@ function PaymentList({ preset: initial }) {
   const preset = usePreset('payments', initial);
   const { state } = useStore();
   const wide = useMedia('(min-width: 768px)') && !IOS;
+  const wide1024 = useMedia('(min-width: 1024px)');
   const desk = useMedia('(min-width: 1280px)') && !IOS;
   const [view, setView] = useState(preset.view || 'inbox');
   const [load, setLoad] = useState(preset.state || 'ready');
@@ -119,7 +120,7 @@ function PaymentList({ preset: initial }) {
             {filters.applied && !bills.length
               ? <NoMatches filters={filters} what="bills" />
               : wide
-              ? <Table label={`Bills: ${VIEWS.find((v) => v.id === view).label}`} sorts={BILL_SORTS} sort={sort} onSortChange={setSort} columns={[{ label: 'Vendor', strong: true }, { label: 'Status' }, { label: 'Invoice' }, { id: 'Due', label: view === 'paid' ? 'Paid on' : 'Due' }, { label: 'Amount', align: 'end', strong: true }]} rows={rows}
+              ? <Table variant="lh2" label={`Bills: ${VIEWS.find((v) => v.id === view).label}`} sorts={BILL_SORTS} sort={sort} onSortChange={setSort} columns={[{ label: 'Vendor', strong: true, width: wide1024 ? '29.5%' : '36%' }, { label: 'Status', width: wide1024 ? '16%' : '18%' }, wide1024 && { label: 'Invoice', muted: true, width: '18%' }, { id: 'Due', label: view === 'paid' ? 'Paid on' : 'Due', muted: true, width: wide1024 ? '16%' : '22%' }, { label: 'Amount', align: 'end', strong: true }].filter(Boolean)} rows={rows}
                   onAction={openBill} empty={<EmptyState title={viewEmpty} description="Bills you upload or forward to bills@firefly.lighthouse.co land here." />} />
               : bills.length
                 // Lighthouse 2.0 (Figma 2.0 Payments 390): one list, Status first, in the order of the groups (or of the sort).

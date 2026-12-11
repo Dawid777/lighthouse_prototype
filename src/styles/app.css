@@ -666,3 +666,17 @@ button.lh-task-card { cursor: pointer; }
 .srn-table-head > tr::after { background: var(--color-surface-sunken); border-start-end-radius: var(--radius-container-xs); border-end-end-radius: var(--radius-container-xs); }
 .lh-named { display: inline-flex; align-items: center; gap: var(--gap-12); }
 .lh-row-group + .lh-row-group { margin-top: var(--gap-24); }
+
+/* Lighthouse 2.0 tables (Table variant="lh2", Figma 2.0 Activity, Payments, Invoices tables, Dec 11, 2026): the full width
+   of the column, Gap/16 between cells and Gap/12 at the ends, the header band on Surface/Sunken, rows of 48. */
+.srn-table--lh2 { table-layout: fixed; }
+.srn-table-wrap:has(> .srn-table--lh2) { margin-inline: var(--gap-0); }
+.srn-table--lh2 :is(.srn-table-col, .srn-table-cell) { width: auto; overflow: hidden; text-overflow: ellipsis; }
+.srn-table--lh2 .srn-table-head > tr::after, .srn-table--lh2 .srn-table-row::after { display: none; }
+.srn-table--lh2 .srn-table-col { padding: var(--gap-8); border-bottom: none; color: var(--color-text-secondary); }
+.srn-table--lh2 .srn-table-cell { padding: var(--gap-12) var(--gap-8); }
+.srn-table--lh2 :is(.srn-table-col, .srn-table-cell):first-child { padding-inline-start: var(--gap-12); }
+.srn-table--lh2 :is(.srn-table-col, .srn-table-cell):last-child { padding-inline-end: var(--gap-12); }
+.srn-table--lh2 .srn-table-col:last-child { border-start-end-radius: var(--radius-container-xs); border-end-end-radius: var(--radius-container-xs); }
+.srn-table--lh2 .srn-table-sort { padding: var(--gap-0); border-radius: var(--radius-control-s); }
+.srn-table--lh2 .lh-named { display: flex; }

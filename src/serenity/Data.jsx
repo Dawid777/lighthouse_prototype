@@ -21,7 +21,11 @@ export function Tone({ tone = 'neutral', children }) { return <Badge tone={tone}
 // currentKey marks the row whose record is open beside the table (a docked panel): Fill/Selected/Default and data-current.
 // Status goes first in every table (Alan, Dec 11, 2026: "Status column goes to far left"), after the selection checkbox;
 // the identifying column (the first other one) stays the row header. Departs from SR-205 (Status after it).
-export function Table({ label, columns: given, rows, onAction, selectionMode, selectedKeys, onSelectionChange, className, empty, currentKey, sorts, sort, onSortChange }) {
+// variant="lh2" (Lighthouse 2.0, Figma 2.0 tables, Dec 11, 2026): the full column width, header on Surface/Sunken in Body/Small
+// Text/Secondary, rows of 48 with Gap/12 padding, strong columns in Label/Strong/Medium, muted columns in Body/Medium
+// Text/Secondary, column widths from column.width (a share of the table).
+export function Table({ label, columns: given, rows, onAction, selectionMode, selectedKeys, onSelectionChange, className, empty, currentKey, sorts, sort, onSortChange, variant }) {
+  const lh2 = variant === 'lh2';
   const isStatus = (c) => c.label === 'Status' || c.id === 'Status';
   const columns = [...given.filter(isStatus), ...given.filter((c) => !isStatus(c))];
   const rowHeader = columns.find((c) => !isStatus(c)) || columns[0];
@@ -31,18 +35,18 @@ export function Table({ label, columns: given, rows, onAction, selectionMode, se
     <div className={cx('srn-table-wrap', className)}>
       {/* A press on a sortable header opens its column Menu and never sorts directly (Serenity Column): the Table ignores
           React Aria's own header press, and only the Menu sets the order. */}
-      <AriaTable aria-label={label} onRowAction={onAction} selectionMode={selectionMode} selectionBehavior="toggle" selectedKeys={selectedKeys} onSelectionChange={onSelectionChange} className="srn-table"
+      <AriaTable aria-label={label} onRowAction={onAction} selectionMode={selectionMode} selectionBehavior="toggle" selectedKeys={selectedKeys} onSelectionChange={onSelectionChange} className={cx('srn-table', lh2 && 'srn-table--lh2')}
         sortDescriptor={sort || undefined} onSortChange={sorts ? () => {} : undefined}>
         <TableHeader className="srn-table-head">
           {select && <Column id="__select" className="srn-table-col srn-table-col--select"><Checkbox slot="selection" className="srn-checkbox--quiet" /></Column>}
           {columns.map((c, i) => (
             sortable(c)
               ? (
-                <Column key={c.id || c.label} id={c.id || c.label} isRowHeader={c === rowHeader} allowsSorting className={cx('srn-table-col', 'is-sortable', c.align === 'end' && 'is-end', sort && sort.column === (c.id || c.label) && 'is-sorted')}>
-                  {() => <ColumnMenu label={c.label} id={c.id || c.label} align={c.align} direction={sort && sort.column === (c.id || c.label) ? sort.direction : undefined} onSortChange={onSortChange} />}
+                <Column key={c.id || c.label} id={c.id || c.label} isRowHeader={c === rowHeader} allowsSorting style={c.width ? { width: c.width } : undefined} className={cx('srn-table-col', 'is-sortable', lh2 && 'text-body-small', c.align === 'end' && 'is-end', sort && sort.column === (c.id || c.label) && 'is-sorted')}>
+                  {() => <ColumnMenu label={c.label} id={c.id || c.label} align={c.align} direction={sort && sort.column === (c.id || c.label) ? sort.direction : undefined} onSortChange={onSortChange} compact={lh2} />}
                 </Column>
               )
-              : <Column key={c.id || c.label} id={c.id || c.label} isRowHeader={c === rowHeader} className={cx('srn-table-col', 'text-caption-medium', c.align === 'end' && 'is-end')}>{c.label}</Column>
+              : <Column key={c.id || c.label} id={c.id || c.label} isRowHeader={c === rowHeader} style={c.width ? { width: c.width } : undefined} className={cx('srn-table-col', lh2 ? 'text-body-small' : 'text-caption-medium', c.align === 'end' && 'is-end')}>{c.label}</Column>
           ))}
         </TableHeader>
         <TableBody items={rows} className="srn-table-body" renderEmptyState={empty ? () => empty : undefined}>
@@ -50,7 +54,7 @@ export function Table({ label, columns: given, rows, onAction, selectionMode, se
             <Row id={r.id} data-current={currentKey != null && r.id === currentKey ? 'true' : undefined} className={({ isFocusVisible, isHovered, isSelected }) => cx('srn-table-row', onAction && 'is-action', isHovered && 'is-hovered', isSelected && 'is-selected', currentKey != null && r.id === currentKey && 'is-current', isFocusVisible && 'effect-focus-inset-neutral')}>
               {select && <Cell className="srn-table-cell srn-table-cell--select"><Checkbox slot="selection" className="srn-checkbox--quiet" /></Cell>}
               {columns.map((c) => (
-                <Cell key={c.id || c.label} textValue={typeof r[c.id || c.label] === 'string' ? undefined : r[`${c.id || c.label}Text`]} className={cx('srn-table-cell', 'text-body-medium', c.align === 'end' && 'is-end num', c.strong && 'text-body-strong-medium')}>{r[c.id || c.label]}</Cell>
+                <Cell key={c.id || c.label} textValue={typeof r[c.id || c.label] === 'string' ? undefined : r[`${c.id || c.label}Text`]} className={cx('srn-table-cell', lh2 ? (c.strong ? 'text-label-strong-medium' : 'text-body-medium') : 'text-body-medium', c.align === 'end' && 'is-end num', !lh2 && c.strong && 'text-body-strong-medium', lh2 && c.muted && 'lh-secondary')}>{r[c.id || c.label]}</Cell>
               ))}
             </Row>
           )}
@@ -63,13 +67,13 @@ export function Table({ label, columns: given, rows, onAction, selectionMode, se
 // The header of a sortable column (Serenity Column, Dec 10, 2026): the title in Caption/Medium, Caption/Strong/Medium and
 // Text/Alpha/Strong with its arrow only while the column is sorted; a press, Enter or Space opens the column Menu, where
 // Sort ascending or Sort descending sets the order and the current one carries the check.
-function ColumnMenu({ label, id, align, direction, onSortChange }) {
+function ColumnMenu({ label, id, align, direction, onSortChange, compact }) {
   return (
     <MenuTrigger>
       <AriaButton aria-label={direction ? `${label}, sorted ${direction}` : `${label}, sort options`}
-        className={({ isFocusVisible, isHovered }) => cx('srn-table-sort', direction ? 'text-caption-strong-medium' : 'text-caption-medium', align === 'end' && 'is-end', 'motion-feedback-hover', isHovered && 'is-hovered', isFocusVisible && 'effect-focus-neutral')}>
+        className={({ isFocusVisible, isHovered }) => cx('srn-table-sort', compact ? (direction ? 'text-body-strong-small' : 'text-body-small') : direction ? 'text-caption-strong-medium' : 'text-caption-medium', align === 'end' && 'is-end', 'motion-feedback-hover', isHovered && 'is-hovered', isFocusVisible && 'effect-focus-neutral')}>
         <span>{label}</span>
-        {direction && <Icon name={direction === 'ascending' ? 'arrow-up' : 'arrow-down'} size={16} bold />}
+        {direction && <Icon name={direction === 'ascending' ? 'arrow-up' : 'arrow-down'} size={compact ? 12 : 16} bold />}
       </AriaButton>
       <MenuPopover placement={align === 'end' ? 'bottom end' : 'bottom start'} className="srn-popover--menu">
         <Menu aria-label={`${label} column`} selectionMode="single" selectedKeys={direction ? [direction] : []} onAction={(k) => onSortChange({ column: id, direction: String(k) })}>
