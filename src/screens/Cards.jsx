@@ -372,6 +372,8 @@ function cardInsights(c) {
 function CardDetail({ id, tab, preset, open }) {
   const { state, dispatch } = useStore();
   const wide = useWide();
+  // two columns from 1280 (the CSS too); below, one column
+  const twoCols = useMedia('(min-width: 1280px)') && !IOS;
   const c = state.cards.find((x) => x.id === id);
   // The card's page keeps its own route: #/cards/<id>/overview from 1024 on the web, #/cards/<id> below it and on iOS.
   const here = (x) => (dockedNow() ? cardPage(x) : `#/cards/${x}`);
@@ -556,14 +558,14 @@ function CardDetail({ id, tab, preset, open }) {
       {!unavailable && <div className="lh-card-cancel"><Button size="l" variant="ghost" tone="danger" onPress={() => setDialog('report')}>Report lost or stolen</Button></div>}
     </>
   );
-  // From 1024 two columns: the card, its buttons and Spend controls on the left; the numbers, the latest payments and the
-  // facts on the right. Below 1024 one column in the order of Figma 768 and 390: card, buttons, numbers, payments,
+  // From 1280 two columns: the card, its buttons and Spend controls on the left; the numbers, the latest payments and the
+  // facts on the right (from 1280; at 1024 the side column was too narrow). Below 1280 one column in the order of Figma 768 and 390: card, buttons, numbers, payments,
   // Spend controls, Details, Billing address.
   return (
     <>
       {header}
       <TabPanelOf name="card"><div className="lh-section lh-card-detail">
-        {wide ? (
+        {twoCols ? (
           <>
             <div className="lh-card-detail-main">{banners}{cardBlock}{controls}{usageCard}{activityCard}</div>
             <div className="lh-card-detail-side">{kpis}{recentCard}{categoriesCard}{monthsCard}{facts}</div>

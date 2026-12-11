@@ -40,7 +40,7 @@ const TX_SORTS = [
   { id: 'Amount', label: 'Amount', kind: 'number', get: (t) => t.amount },
 ];
 const dayOf = (t) => t.date.split(' ').slice(1).join(' ');
-const BANK_PENDING = { id: 'bank-pending', name: 'Bank transfer', type: 'Deposit, from 10,000.00 AED', sub: 'Waiting for your bank', date: '2:05pm Dec 1, 2026', amount: 2714.05, status: 'Waiting for your bank' };
+const BANK_PENDING = { id: 'bank-pending', name: 'Bank transfer, 10,000.00 AED', type: 'Deposit', sub: 'Waiting for your bank', date: '2:05pm Dec 1, 2026', amount: 2714.05, status: 'Waiting for your bank' };
 const describe = (t, card) => {
   const time = t.date.split(' ')[0];
   const what = card ? (t.status === 'Completed' ? `Card ${t.card}` : t.card) : (t.status === 'Completed' ? t.type : t.type.replace('Card payment', 'Card'));

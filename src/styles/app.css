@@ -283,8 +283,12 @@
 ::view-transition-old(new-card-art), ::view-transition-new(new-card-art) { animation-duration: var(--motion-duration-toggle); animation-timing-function: var(--motion-easing-default); }
 .lh-card-ready { padding-block-start: var(--gap-24); }
 .lh-card-ready-art .lh-payment-card { max-width: none; }
-@media (max-width: 1023px) {
+@media (max-width: 1279px) {
+  /* The card page keeps two columns from 1280; below, one column in the order of Figma 768 (Dec 11, 2026: at 1024 the
+     side column was too narrow, its numbers wrapped and the payments table ran past the Pane). */
   .lh-card-detail { grid-template-columns: minmax(0, 1fr); gap: var(--gap-32); }
+}
+@media (max-width: 1023px) {
   .lh-card-cancel { justify-content: center; }
   .lh-form--centred { padding-block-start: var(--gap-24); }
 }
@@ -317,7 +321,7 @@
 /* Case header of the consoles: Badges, the note and the actions on one row under the title (Figma Case meta). */
 .lh-case-meta { display: flex; align-items: center; flex-wrap: wrap; gap: var(--gap-8); margin-top: calc(var(--gap-24) * -1); }
 .lh-case-note { margin: var(--gap-0); }
-.lh-case-actions { display: flex; gap: var(--gap-8); margin-inline-start: auto; }
+.lh-case-actions { display: flex; flex-wrap: wrap; gap: var(--gap-8); margin-inline-start: auto; }
 .lh-stack--16 { gap: var(--gap-16); }
 .lh-card-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--gap-8); padding-top: var(--gap-8); }
 .lh-group-head { display: flex; align-items: center; gap: var(--gap-8); margin: var(--gap-0); }
@@ -464,6 +468,9 @@ button.lh-task-card { cursor: pointer; }
 .lh-widget-cover::after { content: ''; position: absolute; inset: var(--size-0); border-radius: inherit; }
 .lh-widget-number { font-weight: var(--type-weight-semibold); }
 .lh-widget-desc { margin: var(--gap-0); margin-block-start: auto; color: var(--color-text-secondary); }
+/* On a phone the widgets stack in one column, each as tall as its content: the desktop height left a blank band in every
+   card (Dec 11, 2026). */
+@media (max-width: 767px) { .lh-widget { min-height: auto; } .lh-widget-desc { margin-block-start: var(--gap-8); } }
 /* The link with an arrow, also used by the reminder banner. */
 .lh-widget-link { display: inline-flex; align-items: center; gap: var(--gap-6); }
 /* Home loading (Figma 1.0.c): each Skeleton sits in a line as tall as the text it stands for, so a widget keeps its size. */
@@ -475,6 +482,17 @@ button.lh-task-card { cursor: pointer; }
 .lh-main { display: flex; align-items: flex-start; gap: var(--gap-8); }
 .lh-main > .lh-pane { flex: 1 1 0; min-width: var(--size-0); }
 .lh-aside-slot:empty { display: none; }
+/* A list beside the docked panel below 1440 has about 600 to 800 of width (Dec 11, 2026): the view switch drops to its own
+   row under the title, as below 1024, and the Cards table keeps Card, Status and Spent this month. */
+@media (min-width: 1024px) and (max-width: 1439px) {
+  .lh-main:has(.lh-aside) .srn-page-bar { flex-wrap: wrap; row-gap: var(--gap-16); }
+  .lh-main:has(.lh-aside) .srn-page-bar .srn-page-title { flex: 1 1 0; min-width: var(--size-0); }
+  .lh-main:has(.lh-aside) .srn-page-bar .srn-page-toggles { order: 3; flex: 1 1 100%; }
+  .lh-main:has(.lh-aside) .lh-cards-table .srn-table :is(.srn-table-col, .srn-table-cell):is(:nth-child(3), :nth-child(4)) { display: none; }
+  .lh-main:has(.lh-aside) .lh-cards-table .srn-table :is(.srn-table-col, .srn-table-cell):nth-child(1) { width: 50%; }
+  .lh-main:has(.lh-aside) .lh-cards-table .srn-table :is(.srn-table-col, .srn-table-cell):nth-child(2) { width: 22%; }
+  .lh-main:has(.lh-aside) .lh-cards-table .srn-table :is(.srn-table-col, .srn-table-cell):nth-child(5) { width: 28%; }
+}
 .lh-aside-slot { flex: 0 0 var(--size-360); position: sticky; top: var(--gap-8); }
 .lh-aside { display: flex; flex-direction: column; width: var(--size-360); max-height: calc(100dvh - var(--gap-8) * 2); min-height: calc(100dvh - var(--gap-8) * 2); overflow-y: auto; background: var(--color-surface-default); border-radius: var(--radius-container-m); view-transition-name: task-aside; }
 .lh-task-board--docked.lh-task-board--columns { grid-template-columns: repeat(auto-fit, minmax(var(--size-320), 1fr)); }

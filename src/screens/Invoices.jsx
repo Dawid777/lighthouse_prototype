@@ -392,8 +392,9 @@ function Customers({ preset = {} }) {
         {(IOS || !roomy) && all.length > 0 && <div className="lh-sort-row"><SortButton sorts={CUSTOMER_SORTS} sort={sort} onSortChange={setSort} /></div>}
         {filters.applied && !list.length
           ? <NoMatches filters={filters} what="customers" />
-          : IOS
-          // On the iPhone the table becomes a GridList (iOS 2.4.g, SR-082): who owes you, what their last invoice says, the amount.
+          : IOS || !roomy
+          // On a phone (the iPhone app and the web below 768) the table becomes a GridList (iOS 2.4.g, SR-082, SR-213): who owes
+          // you, what their last invoice says, the amount.
           ? (list.length ? (
               <GridList id="customers" header="Owes you" onAction={(k) => go(`#/invoices/customers/${k}`)} className="lh-grouped">
                 {list.map((c) => { const l = last(c.name); const o = owes(c.name);

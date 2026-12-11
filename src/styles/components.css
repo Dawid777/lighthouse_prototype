@@ -222,6 +222,9 @@
 .srn-dialog-subtitle { color: var(--color-text-secondary); }
 .srn-dialog-body { display: flex; flex-direction: column; gap: var(--gap-16); padding: var(--gap-12) var(--gap-20); }
 .srn-dialog-foot { padding: var(--gap-12) var(--gap-20) var(--gap-20); }
+/* A Dialog taller than the screen scrolls inside its Modal; its actions stay pinned to the Modal's bottom edge, so the way
+   forward never scrolls out of reach (Dec 11, 2026: Bank transfer at 390 hid Back and Get transfer details). */
+.srn-modal .srn-dialog-foot { position: sticky; bottom: var(--gap-0); background: var(--color-surface-floating); }
 .srn-sheet-overlay { padding: var(--gap-0); justify-content: flex-end; align-items: stretch; }
 .srn-sheet-overlay:has(.srn-sheet--start) { justify-content: flex-start; }
 .srn-sheet {
@@ -344,7 +347,10 @@
 .srn-gridlist-item[data-hovered] { background: var(--color-fill-tertiary-hover); }
 .srn-gridlist-item[data-pressed] { background: var(--color-fill-tertiary-pressed); }
 .srn-gridlist-text { flex: 1 1 0; min-width: var(--size-0); display: flex; flex-direction: column; }
-.srn-gridlist-label, .srn-gridlist-desc { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* The label names the row, so it wraps to a second line instead of being cut (SR-207: identifying text wraps outside
+   tables); the description, the row's secondary line, ends in an ellipsis (SR-082). */
+.srn-gridlist-label { overflow-wrap: anywhere; }
+.srn-gridlist-desc { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .srn-gridlist-label { color: var(--color-text-primary); }
 .srn-gridlist-desc { color: var(--color-text-tertiary); }
 .srn-gridlist-value { color: var(--color-text-secondary); white-space: nowrap; }
@@ -699,7 +705,7 @@ a.srn-button { text-decoration: none; }
 .srn-alert { align-items: center; }
 .srn-alert .srn-banner-text { flex: 1 1 0; }
 .srn-alert-action { flex: none; }
-.srn-combobox-button { display: inline-flex; padding: var(--gap-0); border: none; background: transparent; color: var(--color-icon-secondary); cursor: pointer; }
+.srn-combobox-button { display: inline-flex; align-items: center; justify-content: center; min-width: var(--size-24); min-height: var(--size-24); padding: var(--gap-0); border: none; background: transparent; color: var(--color-icon-secondary); cursor: pointer; }
 /* FilterBar and Tag: Filter (size l 32 high on touch, m 24 for desktop tables): field and operator in Text/Alpha/Default, the
    value in Text/OnTertiary/Default, Gap/4 apart; Clear all at the trailing edge, then the live result count. */
 .srn-filterbar { display: flex; align-items: center; gap: var(--gap-12); flex-wrap: wrap; }
@@ -719,6 +725,12 @@ a.srn-button { text-decoration: none; }
 @media (max-width: 767px) {
   .srn-item { flex-wrap: wrap; }
   .srn-item-text { flex: 1 1 100%; }
+}
+@media (min-width: 768px) and (max-width: 1279px) {
+  /* SR-207: below the desktop widths the identifying column gives width up first and its text wraps, so every column, the
+     amounts at the end included, stays in the Pane; it takes the width the other columns leave, so nothing is cut. */
+  .srn-table :is(.srn-table-col, .srn-table-cell):first-child { width: auto; }
+  .srn-table .srn-table-cell:first-child { white-space: normal; }
 }
 .srn-table:focus-visible, .srn-table[data-focus-visible] { outline: none; box-shadow: 0 0 0 var(--size-2) var(--color-surface-default), 0 0 0 var(--size-4) var(--color-stroke-focus-neutral); border-radius: var(--radius-container-xs); }
 @media (max-width: 767px) {
@@ -776,7 +788,7 @@ a.srn-button { text-decoration: none; }
 .srn-switch--leading { flex-direction: row-reverse; justify-content: flex-end; align-items: flex-start; gap: var(--gap-12); }
 .srn-switch--leading .srn-switch-track { margin-block-start: var(--gap-2); }
 .srn-toast:has(.srn-toast-desc) { padding: var(--gap-10) var(--gap-16); }
-@media (max-width: 767px) { .srn-dl--columns .srn-dl-item { grid-template-columns: var(--size-80) minmax(0, 1fr); } }
+@media (max-width: 767px) { .srn-dl--columns .srn-dl-item { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); } }
 input[type="search"]::-webkit-search-cancel-button { appearance: none; }
 
 @media (max-width: 767px) { .srn-toast-region { top: var(--gap-16); } }
