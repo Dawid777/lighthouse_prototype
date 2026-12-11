@@ -478,6 +478,7 @@ button.lh-task-card { cursor: pointer; }
 .lh-card-aside-actions > .srn-button { flex: 1 1 0; }
 .lh-pane:has(.lh-task-board--columns), .lh-pane:has(.lh-board--columns) { view-transition-name: task-board; view-transition-class: motion-expand-morph; }
 /* Transactions and Payments (Dec 11, 2026): the list Pane morphs beside the docked panel the same way. */
+.lh-open-row { display: contents; }
 .lh-pane:has([data-open-item]) { view-transition-name: docked-list; view-transition-class: motion-expand-morph; }
 /* Cards list after Mercury (Figma Cards 1.0, 1.0.j): rows l (Gap/12 above and below the two lines). Dec 10, 2026: the columns
    hug their content again (SR-207), so Status, Account, Type and Spent this month sit close to each other; the spare width

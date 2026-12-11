@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useReducer, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { Dialog as AriaDialog } from 'react-aria-components';
 import { Menu, MenuSection, MenuItem, MenuSeparator, Sheet, Toasts, toast } from './serenity/Overlays.jsx';
@@ -250,6 +250,10 @@ function applyTheme(theme) {
 export function App({ initial, initialTheme, lab = false }) {
   const preset = SCREENS[initial] || null;
   const [state, dispatch] = useReducer(reducer, initialState, (s) => (preset?.seed || []).reduce(reducer, s));
+  // One store value per state (Dec 11, 2026): a new object on every render made every page using the store render again on
+  // each hash change, so opening a row in a long list (Transactions, 58 rows) cost a long task in the middle of the docked
+  // panel's slide.
+  const store = useMemo(() => ({ state, dispatch }), [state]);
   // A preset writes its route and step into the hash once, so the flows read their step from one place.
   const [route, setRoute] = useState(() => { if (preset) history.replaceState(null, '', `${location.pathname}${location.search}#/${preset.route}${preset.step ? `/${preset.step}` : ''}`); return routeFromHash(); });
   const [step, setStep] = useState(stepFromHash);
@@ -380,7 +384,7 @@ export function App({ initial, initialTheme, lab = false }) {
   if (FOCUS_ROUTES[route]) {
     const flowPreset = preset && preset.route === route ? preset.preset || {} : {};
     return (
-      <StoreContext.Provider value={{ state, dispatch }}>
+      <StoreContext.Provider value={store}>
         <a className="lh-skip text-body-medium" href="#main" onClick={(e) => { e.preventDefault(); document.getElementById('main')?.focus(); }}>Skip to content</a>
         {route === 'signup' && <SignUp step={step || 'start'} preset={flowPreset} go={goSignup} />}
         {route === 'verify' && <Verify step={step || 'start'} preset={flowPreset} go={goVerify} account={<AccountTrigger placement="bottom end">{accountMenu}</AccountTrigger>} />}
@@ -392,7 +396,7 @@ export function App({ initial, initialTheme, lab = false }) {
   }
 
   return (
-    <StoreContext.Provider value={{ state, dispatch }}>
+    <StoreContext.Provider value={store}>
       <a className="lh-skip text-body-medium" href="#main" onClick={(e) => { e.preventDefault(); mainRef.current?.focus(); }}>Skip to content</a>
       <div className={`lh-app${expanded ? '' : ' is-rail'}`}>
         {!isCompact && (
@@ -408,7 +412,9 @@ export function App({ initial, initialTheme, lab = false }) {
         )}
         <main id="main" ref={mainRef} tabIndex={-1} className="lh-main">
           <div className="lh-pane">
-            <div key={(route === 'tasks' && !isNarrow) || (route === 'cards' && !isCompact && rest.length <= 1 && rest[0] !== 'new') ? route : `${route}/${rest.join('/')}`} className="lh-page motion-navigate-fade">
+            {/* The page keeps its key while an item opens beside it or over it (Cards, Tasks; Dec 11, 2026 also Transactions and
+                Payments), so the list is not mounted again with the page fade: only the docked panel slides in. */}
+            <div key={(route === 'tasks' && !isNarrow) || (route === 'cards' && !isCompact && rest.length <= 1 && rest[0] !== 'new') || (route === 'transactions' && rest[0] !== 'send') || route === 'payments' ? route : `${route}/${rest.join('/')}`} className="lh-page motion-navigate-fade">
               {route === 'home' ? (lab ? <HomeLab open={open} /> : <Home open={open} preset={preset && preset.route === 'home' ? preset.preset : undefined} />)
                 : route === 'cards' ? <Cards parts={rest} preset={preset && preset.route === 'cards' ? preset.preset : undefined} open={open} />
                 : route === 'transactions' ? <Transactions parts={rest} open={open} preset={preset && preset.route === 'transactions' ? preset.preset : undefined} />

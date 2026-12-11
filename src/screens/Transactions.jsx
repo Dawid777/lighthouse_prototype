@@ -21,7 +21,7 @@ const DIRECTIONS = [{ id: 'all', label: 'All' }, { id: 'in', label: 'Money in' }
 import { GridList, GridListItem } from '../serenity/GridList.jsx';
 import { fmt, signed } from '../format.js';
 import { PageActions } from '../serenity/PageActions.jsx';
-import { DockedAside, navAside } from '../serenity/Aside.jsx';
+import { DockedAside, navAside, OpenRow } from '../serenity/Aside.jsx';
 import { useFilters, FilterButton, FiltersDialog, FilterTags, NoMatches, SortButton, sortItems, orderName } from '../serenity/Filters.jsx';
 
 // Transactions (Figma 47:9901): 1.0 the month's list with a type filter, 1.1 transaction details with the receipt, 1.2
@@ -65,13 +65,13 @@ export function Transactions({ parts = [], open, preset: initial }) {
   if (id && IOS) return <TransactionDetail id={id} />;
   return (
     <>
-      <TransactionList open={open} preset={preset} openId={docked ? id : undefined} />
+      <OpenRow id={docked ? id : undefined}><TransactionList open={open} preset={preset} /></OpenRow>
       {!IOS && (docked ? <TransactionAside id={id} /> : <TransactionPanel key={id || 'none'} id={id} />)}
     </>
   );
 }
 
-function TransactionList({ open, preset = {}, openId }) {
+const TransactionList = React.memo(function TransactionList({ open, preset = {} }) {
   const { state } = useStore();
   const [load, setLoad] = useState(preset.state || 'ready');
   const filters = useFilters(TX_FIELDS, preset.type ? { type: [preset.type] } : preset.filters, preset.filtersOpen);
@@ -123,7 +123,7 @@ function TransactionList({ open, preset = {}, openId }) {
             : <EmptyState size="l" headingLevel={2} icon="switch-horizontal" title="No transactions yet" description="Add money to see your first transaction here." action={<Button size="s" variant="outlined" tone="secondary" onPress={() => open({ kind: 'add-money' })}>Add money</Button>} />}
         </div>
       ) : (
-      <div className="lh-section lh-stack" data-open-item={openId || ''}>
+      <div className="lh-section lh-stack">
         {/* FilterBar (Tag: Filter "Type is Card payments", Clear all, the result count), only while the filter applies. */}
         <FilterTags filters={filters} shown={list.length} />
         {/* Lighthouse 2.0 (Figma Gen Z, section A, 3.0 Activity): no numbers strip, the list itself, Status first. */}
@@ -133,7 +133,7 @@ function TransactionList({ open, preset = {}, openId }) {
         {filters.applied && !list.length
           ? <NoMatches filters={filters} what="transactions" />
           : roomy
-          ? <TxTable items={shown} card={card} desktop={desktop} onAction={openRow} sorts={TX_SORTS} sort={sort} onSortChange={setSort} currentKey={openId} />
+          ? <TxTable items={shown} card={card} desktop={desktop} onAction={openRow} sorts={TX_SORTS} sort={sort} onSortChange={setSort} />
           : sort && sort.column !== 'Date'
           // Sorted by merchant or amount, the phone list drops the days and becomes one list in that order.
           ? (
@@ -150,7 +150,7 @@ function TransactionList({ open, preset = {}, openId }) {
       <FiltersDialog filters={filters} />
     </>
   );
-}
+});
 
 // What a transaction shows, in the panel and on the iPhone page: the amount, its details and, for a card payment, the receipt.
 // The Lighthouse 2.0 transactions table (Figma 2.0 tables, Dec 11, 2026), shared by Transactions and Home's Activity so the

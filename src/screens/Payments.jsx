@@ -6,7 +6,7 @@ import { KpiStrip } from '../serenity/Summary.jsx';
 import { DescriptionList } from '../serenity/Content.jsx';
 import { Icon } from '../icons.jsx';
 import { useWide, usePreset, useMedia } from '../hooks.js';
-import { DockedAside, navAside } from '../serenity/Aside.jsx';
+import { DockedAside, navAside, OpenRow } from '../serenity/Aside.jsx';
 import { TableBar } from '../serenity/TableBar.jsx';
 import { RowList, Named } from '../serenity/RowList.jsx';
 import { Stat, EmptyState } from '../serenity/Content.jsx';
@@ -59,13 +59,13 @@ export function Payments({ preset: initial, parts = [] }) {
   const id = parts[0];
   return (
     <>
-      <PaymentList preset={initial} openId={docked ? id : undefined} />
+      <OpenRow id={docked ? id : undefined}><PaymentList preset={initial} /></OpenRow>
       {!IOS && (docked ? <BillAside id={id} /> : <BillPanel key={id || 'none'} id={id} />)}
     </>
   );
 }
 
-function PaymentList({ preset: initial, openId }) {
+const PaymentList = React.memo(function PaymentList({ preset: initial }) {
   const preset = usePreset('payments', initial);
   const { state } = useStore();
   const wide = useMedia('(min-width: 768px)') && !IOS;
@@ -113,7 +113,7 @@ function PaymentList({ preset: initial, openId }) {
       {/* Web: the views in the PageHeader title row, right of the title, from 1280 up (Dec 9, 2026), in a row under the PageHeader below 1280; Pagination at the end of the page; iPhone keeps them under the title. */}
       <Header inline togglesCentred navCentred title="Payments" actions={tools}
         toggles={IOS ? <SegmentedControl label="View" items={VIEWS} value={view} onChange={setView} /> : undefined} />
-      <div className="lh-section lh-stack" data-open-item={openId || ''}>
+      <div className="lh-section lh-stack">
         {nothing || (
           <>
             <FilterTags filters={filters} shown={bills.length} noun={['bill', 'bills']} />
@@ -126,7 +126,7 @@ function PaymentList({ preset: initial, openId }) {
               ? <NoMatches filters={filters} what="bills" />
               : wide
               ? <Table variant="lh2" label={`Bills: ${VIEWS.find((v) => v.id === view).label}`} sorts={BILL_SORTS} sort={sort} onSortChange={setSort} columns={[{ label: 'Vendor', strong: true, width: wide1024 ? '29.5%' : '36%' }, { label: 'Status', width: wide1024 ? '16%' : '18%' }, wide1024 && { label: 'Invoice', muted: true, width: '18%' }, { id: 'Due', label: view === 'paid' ? 'Paid on' : 'Due', muted: true, width: wide1024 ? '16%' : '22%' }, { label: 'Amount', align: 'end', strong: true }].filter(Boolean)} rows={rows}
-                  onAction={openBill} currentKey={openId} empty={<EmptyState title={viewEmpty} description="Bills you upload or forward to bills@firefly.lighthouse.co land here." />} />
+                  onAction={openBill} empty={<EmptyState title={viewEmpty} description="Bills you upload or forward to bills@firefly.lighthouse.co land here." />} />
               : bills.length
                 // Lighthouse 2.0 (Figma 2.0 Payments 390): one list, Status first, in the order of the groups (or of the sort).
                 ? <RowList id="bills" label={`Bills: ${VIEWS.find((v) => v.id === view).label}`} onAction={openBill}
@@ -141,7 +141,7 @@ function PaymentList({ preset: initial, openId }) {
       <FiltersDialog filters={filters} />
     </>
   );
-}
+});
 
 // The bill's one or two actions and its facts, shared by the docked panel, the Sheet and the Modal.
 function useBill(id, close) {
