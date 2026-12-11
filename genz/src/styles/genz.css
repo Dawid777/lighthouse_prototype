@@ -1,0 +1,63 @@
+/* Lighthouse Gen Z prototype (Figma section A, 1285:8140). Only Serenity tokens; the shell (Sidebar, TopBar, Pane) comes from
+   app.css. One column of 880 at the start of the Pane (SR-019), Gap/40 between blocks, Gap/48 around them on desktop. */
+.gz-page-wrap { padding: var(--gap-40) var(--gap-48) var(--gap-128); gap: var(--gap-0); }
+.gz-page { display: flex; flex-direction: column; gap: var(--gap-40); width: 100%; max-width: calc(var(--size-480) + var(--size-320) + var(--size-80)); }
+.gz-page h1, .gz-page h2, .gz-page p { margin: var(--gap-0); }
+.gz-muted { color: var(--color-text-secondary); }
+
+.gz-title { display: flex; align-items: center; gap: var(--gap-12); }
+.gz-title-text { flex: 1 1 auto; min-width: var(--size-0); display: flex; flex-direction: column; gap: var(--gap-4); }
+.gz-title-actions { display: flex; gap: var(--gap-12); flex: none; }
+
+.gz-hero { display: flex; flex-direction: column; gap: var(--gap-24); }
+.gz-buttons { display: flex; gap: var(--gap-12); flex-wrap: wrap; }
+
+.gz-card { display: flex; flex-direction: column; gap: var(--gap-8); padding: var(--gap-12) var(--gap-24); border: var(--stroke-default) solid var(--color-stroke-subtle); border-radius: var(--radius-container-m); }
+.gz-card > h2 { padding-top: var(--gap-12); }
+.gz-section { display: flex; flex-direction: column; gap: var(--gap-8); }
+.gz-section-head { display: flex; align-items: center; justify-content: space-between; gap: var(--gap-8); min-height: var(--size-40); }
+
+/* Rows: [Status][icon][title and meta][trailing]; the whole row is the link or button, an action Button sits after it. */
+.gz-list { list-style: none; margin: var(--gap-0); padding: var(--gap-0); }
+.gz-row-item { display: flex; align-items: center; gap: var(--gap-12); }
+.gz-row { flex: 1 1 auto; min-width: var(--size-0); display: flex; align-items: center; gap: var(--gap-12); min-height: var(--size-64); padding: var(--gap-12) var(--gap-8); margin-inline: calc(var(--gap-8) * -1); border: none; border-radius: var(--radius-container-xs); background: transparent; color: var(--color-text-primary); text-align: start; text-decoration: none; font: inherit; outline: none; }
+.gz-row.is-action { cursor: pointer; }
+.gz-row.is-hovered { background: var(--color-fill-tertiary-hover); }
+.gz-row-text { flex: 1 1 auto; min-width: var(--size-0); display: flex; flex-direction: column; gap: var(--gap-2); }
+.gz-row-title { color: var(--color-text-primary); }
+.gz-row-trailing { flex: none; display: inline-flex; align-items: center; gap: var(--gap-12); color: var(--color-text-primary); }
+.gz-row-trailing svg { color: var(--color-icon-secondary); }
+.gz-row-action { flex: none; }
+.gz-status-cell { flex: none; width: var(--size-96); display: inline-flex; }
+.gz-entity { flex: none; display: inline-flex; color: var(--color-icon-secondary); }
+.gz-in { color: var(--color-text-success); }
+.gz-who { display: inline-flex; align-items: center; gap: var(--gap-12); }
+
+/* People (Send again, Who gets it): Avatar m over the first name; the chosen one has the Focus-style ring. */
+.srn-avatar--m { width: var(--size-40); height: var(--size-40); }
+.gz-people { list-style: none; margin: var(--gap-0); padding: var(--gap-0); display: flex; flex-wrap: wrap; gap: var(--gap-16); }
+.gz-person { display: flex; flex-direction: column; align-items: center; gap: var(--gap-8); min-width: var(--size-40); padding: var(--gap-0); border: none; background: transparent; color: var(--color-text-primary); border-radius: var(--radius-control-m); cursor: pointer; outline: none; }
+.gz-person.is-selected .srn-avatar { box-shadow: 0 0 0 var(--size-2) var(--color-surface-default), 0 0 0 var(--size-4) var(--color-stroke-inverse-default); }
+
+/* Cards: the strip of PaymentCards, and the card page with the card beside its balance. */
+.gz-card-strip { list-style: none; display: flex; gap: var(--gap-16); overflow-x: auto; padding: var(--gap-4); margin: calc(var(--gap-4) * -1); scrollbar-width: none; }
+.gz-card-link { flex: none; width: var(--size-320); }
+.gz-card-anchor { display: block; border-radius: var(--radius-container-l); outline: none; }
+.gz-card-balance { display: flex; align-items: center; gap: var(--gap-32); }
+.gz-card-big { flex: none; width: var(--size-320); }
+.gz-profile { display: flex; align-items: center; gap: var(--gap-12); }
+.gz-dialog-body { display: flex; flex-direction: column; gap: var(--gap-24); }
+
+@media (min-width: 768px) and (max-width: 1023px) {
+  .gz-page-wrap { padding: var(--gap-24) var(--gap-32) var(--gap-96); }
+}
+@media (max-width: 767px) {
+  .gz-page-wrap { padding: var(--gap-16) var(--gap-16) var(--gap-96); }
+  .gz-buttons > * { flex: 1 1 0; }
+  .gz-card { padding: var(--gap-8) var(--gap-16); }
+  .gz-card-balance { flex-direction: column; align-items: stretch; gap: var(--gap-24); }
+  .gz-card-big { width: 100%; }
+  .gz-card-link { width: calc(var(--size-320) - var(--size-40)); }
+  .gz-send-action > * { width: 100%; }
+  .gz-people { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+}
