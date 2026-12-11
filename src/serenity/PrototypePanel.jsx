@@ -212,20 +212,23 @@ export function PrototypeFrame({ type, width, onWidth }) {
   const scale = Math.min(1, (view.w - 2 * (16 + 8 + 4 + 12)) / (MAX + 2 * edge), (view.h - 32) / outerH);
   const [src] = useState(() => { const p = new URLSearchParams(location.search); p.delete('w'); const q = p.toString(); return `${location.pathname}${q ? `?${q}` : ''}${location.hash}`; });
   const [drag, setDrag] = useState(null); // 'start' | 'end' while dragging
-  // The phone browser (web at 390): the keyboard comes up when a field in the page takes focus, the browser bar goes down.
+  // On a phone (the web at 390, the iPhone app): the keyboard comes up when a field in the page takes focus; the browser bar
+  // goes down on the web, the app's own Tabs: Bar and HomeIndicator go under the keyboard on the iPhone.
   const phoneWeb = type === 'web' && bp === 'mobile';
+  const phone = phoneWeb || (type === 'app' && bp === 'mobile');
   const iframeRef = useRef(null);
-  const kb = useFrameKeyboard(iframeRef, phoneWeb);
+  const kb = useFrameKeyboard(iframeRef, phone);
   return (
     <div className="pp-stage">
       <div className="pp-holder" style={{ width: outerW * scale, height: outerH * scale }}>
         <div className={cx('pp-frame', `pp-frame--${type}`, `pp-frame--${bp}`, device && 'is-device', 'effect-elevation-overlay', drag && 'is-dragging')}
           style={{ width: outerW, height: outerH, transform: `scale(${scale})` }}>
-          <div className="pp-crop">
+          <div className={cx('pp-crop', phone && 'pp-crop--phone')}>
             {phoneWeb && <WebStatusBar />}
             <iframe ref={iframeRef} className="pp-iframe" title="Prototype" src={src} />
-            {phoneWeb && (kb ? <DeviceKeyboard layout={kb.layout} dark={kb.dark} iframeRef={iframeRef} /> : <BrowserBar />)}
-            {phoneWeb && <span className={cx('pp-home-indicator', kb?.dark && 'is-on-dark')} aria-hidden="true" />}
+            {phone && kb && <DeviceKeyboard layout={kb.layout} dark={kb.dark} iframeRef={iframeRef} />}
+            {phoneWeb && !kb && <BrowserBar />}
+            {(phoneWeb || kb) && <span className={cx('pp-home-indicator', kb?.dark && 'is-on-dark')} aria-hidden="true" />}
           </div>
         </div>
         <Grabber side="start" width={width} scale={scale} onWidth={onWidth} dragging={drag === 'start'} onDrag={(on) => setDrag(on ? 'start' : null)} />
