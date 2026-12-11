@@ -44,7 +44,7 @@ export function App() {
     window.addEventListener('keydown', onKey); return () => window.removeEventListener('keydown', onKey);
   }, []);
 
-  const theme = (d) => { setDark(d); document.documentElement.dataset.theme = d ? 'dark' : 'light'; };
+  const theme = (d) => { setDark(d); document.documentElement.dataset.theme = d ? 'dark' : 'light'; try { window.localStorage.setItem('gz.theme', d ? 'dark' : 'light'); } catch { /* storage unavailable */ } };
   const search = () => toast('Search isn’t in this prototype', 'neutral', { icon: 'info' });
   const accountMenu = (
     <Menu aria-label="Account" onAction={(k) => { if (k === 'settings') window.location.hash = '#/settings'; else if (k === 'theme') theme(!dark); else toast('Log out isn’t in this prototype', 'neutral', { icon: 'info' }); }}>
@@ -67,7 +67,7 @@ export function App() {
     : <Home />;
 
   return (
-    <Store.Provider value={{ state, dispatch }}>
+    <Store.Provider value={{ state, dispatch, dark, setTheme: theme }}>
       <a className="lh-skip text-body-medium" href="#main" onClick={(e) => { e.preventDefault(); mainRef.current?.focus(); }}>Skip to content</a>
       <div className={`lh-app gz-app${expanded ? '' : ' is-rail'}`}>
         {wide && (
