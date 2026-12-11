@@ -66,11 +66,8 @@ try {
     const { page, errors } = await newPage();
     await page.getByRole('button', { name: 'Add money' }).click();
     await page.waitForTimeout(400);
-    await page.getByRole('button', { name: 'Continue', exact: true }).click();
-    await page.waitForTimeout(200);
-    check('Add money: Continue without a choice asks for one', (await page.getByText('Choose how to add money.').count()) === 1);
-    await page.getByRole('radio', { name: /USDC from a wallet/ }).click({ force: true });
-    await page.getByRole('button', { name: 'Continue', exact: true }).click();
+    check('Add money: two ways, one tap each, no Continue', (await page.getByRole('row').filter({ hasText: /Bank transfer|USDC from a wallet/ }).count()) === 2 && (await page.getByRole('button', { name: 'Continue', exact: true }).count()) === 0);
+    await page.getByRole('row', { name: /USDC from a wallet/ }).click();
     await page.waitForTimeout(500);
     await page.getByRole('textbox', { name: 'Wallet address' }).fill('0x91C4e2A7b5D03f8C61aE97d02B54c3F1aD8edead');
     await page.getByRole('button', { name: /Wallet or exchange/ }).click();

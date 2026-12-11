@@ -181,20 +181,16 @@ export function AddMoneyDialog({ isOpen, onClose, initialStep = 'method', preset
 
   let body;
   if (step === 'method') {
-    const submit = (e) => { e.preventDefault(); if (!method) { setErrors({ method: 'Choose how to add money.' }); return; } if (method === 'bank') bank(); else go('wallet'); };
+    // 1.0 (Lighthouse 2.0, decision 3A of Dec 11, 2026): one tap per way to add money, a GridList with the chevron; no
+    // Continue, the X closes.
     body = (
-      <Form onSubmit={submit} validationBehavior="aria">
-        <Dialog title="Add money" isDismissible
-          footer={<ButtonGroup><Button type="submit" size="m">Continue</Button></ButtonGroup>}>
-          <Stat value={fmt(available)}>Available now, USDC</Stat>
-          <SelectBoxGroup aria-label="How to add money" orientation="vertical" value={method} onChange={(v) => { setMethod(v); setErrors({}); }}
-            isInvalid={!!errors.method} errorMessage={errors.method}
-            options={[
-              { id: 'bank', label: 'Bank transfer', description: '1–2 business days · Fee shown before you confirm', icon: 'bank' },
-              { id: 'wallet', label: 'USDC from a wallet', description: 'Within an hour · No Lighthouse fee', icon: 'wallet' },
-            ]} />
-        </Dialog>
-      </Form>
+      <Dialog title="Add money" isDismissible>
+        <Stat value={fmt(available)}>Available now, USDC</Stat>
+        <GridList id="add-method" className="lh-gridlist-wrap" label="How to add money" onAction={(k) => { setMethod(k); if (k === 'bank') bank(); else go('wallet'); }}>
+          <GridListItem id="bank" leading={<Icon name="bank" size={20} />} description="1–2 business days · Fee shown before you confirm">Bank transfer</GridListItem>
+          <GridListItem id="wallet" leading={<Icon name="wallet" size={20} />} description="Within an hour · No Lighthouse fee">USDC from a wallet</GridListItem>
+        </GridList>
+      </Dialog>
     );
   } else if (step === 'wallet') {
     const submit = (e) => {
