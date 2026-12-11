@@ -82,7 +82,7 @@ export function Keyboard({ children, size = 'm', className }) {
 export function PageHeader({ children, toolbar }) {
   return (
     <header className="srn-page-header">
-      <h1 className="text-subtitle-medium srn-page-title">{children}</h1>
+      <h1 className="text-subtitle-large srn-page-title">{children}</h1>
       {toolbar}
     </header>
   );

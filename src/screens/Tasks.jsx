@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { Form, MenuTrigger, Button as AriaButton, CheckboxGroup, Label } from 'react-aria-components';
+import { Form, MenuTrigger, Button as AriaButton, CheckboxGroup, Label, Link as AriaLink } from 'react-aria-components';
 import { Checkbox } from '../serenity/Fields.jsx';
 import { Disclosure } from '../serenity/Layout.jsx';
 import { useFilters, FilterButton, FiltersDialog, FilterTags, NoMatches, SortButton, sortItems } from '../serenity/Filters.jsx';
@@ -49,7 +49,8 @@ export function Tasks({ parts = [], preset }) {
 // One board, three columns, no view switcher (decision 1A, Dec 10, 2026; Figma Tasks 1.0.a, 1.0.b, 1.0.d, 1.0.e): To do and
 // In review hold the open tasks, Done what is finished. With nothing open, To do shows the all-caught-up EmptyState (s on the
 // board, m above the Done group below 1024); with no task at all, one EmptyState for the page.
-const GROUPS = [['To do', 'azure'], ['In review', 'neutral'], ['Done', 'green']];
+const GROUPS = [['To do', 'azure'], ['In review', 'azure'], ['Done', 'green']];
+const VERB = { upload: 'Upload', verify: 'Start', activate: 'Activate', answer: 'Answer', deposit: 'Send', tax: 'Answer' };
 const CAUGHT_UP = { icon: 'check-circle', title: 'You’re all caught up', description: 'When we need something from you, like a document or a check, it shows up here.' };
 
 // Filters (Dec 10, 2026; Serenity Filters, SR-189 to SR-197): the filters Button: Icon in the PageHeader opens Dialog: Filters
@@ -93,23 +94,46 @@ function TaskList({ preset = {}, selected }) {
           : applied && !shown
             ? <NoMatches filters={filters} what="tasks" />
             : (
-              <div data-open-task={selected || ''} className={cx('lh-task-board', wide && 'lh-task-board--columns', selected && 'lh-task-board--docked')} style={wide ? { '--lh-task-cols': groups.length } : undefined}>
-                {!wide && !open.length && !applied && <EmptyState size="m" {...CAUGHT_UP} />}
+              // Lighthouse 2.0 (Figma Gen Z, section A, 6.0 Tasks 1290:28819): To do in one card, each task with its action
+              // (Upload, Start, Activate, Answer), then In review and Done as lists with Status first.
+              <div data-open-task={selected || ''} className="lh-task-lists">
                 {groups.map(([label, tone]) => {
                   const items = itemsOf(label);
-                  const isDone = label === 'Done';
-                  if (!items.length && !wide) return null;
                   const hid = `tg-${label.replace(/\s/g, '')}`;
+                  if (label === 'To do') {
+                    if (!items.length) return applied ? null : <EmptyState key={label} size="m" {...CAUGHT_UP} />;
+                    return (
+                      <section key={label} className="lh-soft-card" aria-labelledby={hid}>
+                        <h2 id={hid} className="text-subtitle-small">To do</h2>
+                        <ul className="lh-rows" aria-label="To do">
+                          {items.map((t) => (
+                            <li key={t.id} className="lh-row-item">
+                              <AriaButton onPress={() => openTask(t.id, !!selected || panelMode === 'docked')} className={({ isFocusVisible, isHovered }) => cx('lh-row', 'motion-feedback-hover', (isHovered || selected === t.id) && 'is-hovered', isFocusVisible && 'effect-focus-inset-neutral')}>
+                                <span className="lh-entity" aria-hidden="true"><Icon name={t.icon} size={20} /></span>
+                                <span className="lh-row-text"><span className="text-body-large">{t.title}</span><span className="text-body-small lh-muted">{[t.type, t.meta].filter(Boolean).join(' · ')}</span></span>
+                              </AriaButton>
+                              <Button size="s" onPress={() => openTask(t.id, !!selected || panelMode === 'docked')}>{VERB[t.action] || 'Open'}</Button>
+                            </li>
+                          ))}
+                        </ul>
+                      </section>
+                    );
+                  }
+                  if (!items.length) return null;
                   return (
-                    <section key={label} className="lh-task-col" aria-labelledby={hid}>
-                      <h2 id={hid} className="lh-task-col-head"><Badge tone={tone}>{label}</Badge><span className="text-body-medium lh-secondary num">{items.length}</span></h2>
-                      {label === 'To do' && !open.length && !applied && <EmptyState size="s" {...CAUGHT_UP} />}
-                      {!items.length && applied && <p className="text-body-small lh-secondary lh-task-none">No tasks here match.</p>}
-                      {items.length > 0 && (
-                        <div className="lh-task-cards">
-                          {items.map((t) => <TaskCard key={t.id} t={t} done={isDone} isSelected={selected === t.id} onPress={isDone ? undefined : () => openTask(t.id, !!selected || panelMode === 'docked')} />)}
-                        </div>
-                      )}
+                    <section key={label} className="lh-block" aria-labelledby={hid}>
+                      <div className="lh-block-head"><h2 id={hid} className="text-subtitle-small">{label}</h2></div>
+                      <ul className="lh-rows" aria-label={label}>
+                        {items.map((t) => (
+                          <li key={t.id} className="lh-row-item">
+                            <div className="lh-row lh-row--static">
+                              <span className="lh-status-cell"><Badge tone={tone}>{label}</Badge></span>
+                              <span className="lh-entity" aria-hidden="true"><Icon name={t.icon || 'check-circle'} size={20} /></span>
+                              <span className="lh-row-text"><span className="text-body-large">{t.title}</span><span className="text-body-small lh-muted">{t.result || t.meta || t.type}</span></span>
+                            </div>
+                          </li>
+                        ))}
+                      </ul>
                     </section>
                   );
                 })}
@@ -346,6 +370,8 @@ const PAGES = { account: 'Account', preferences: 'Preferences', privacy: 'Privac
 
 export function Settings({ parts = [], theme, onTheme }) {
   const { state, dispatch } = useStore();
+  // Lighthouse 2.0 (Figma Gen Z, section A, 7.0 Settings 1290:34953): #/settings is the list itself, the profile on top.
+  if (!parts[0]) return <SettingsHome theme={theme} onTheme={onTheme} />;
   const tab = PAGES[parts[0]] ? parts[0] : 'account';
   const s = state.settings;
   const [deactivate, setDeactivate] = useState(false);
@@ -387,6 +413,46 @@ export function Settings({ parts = [], theme, onTheme }) {
     body = <AccountForm s={s} dispatch={dispatch} />;
   }
   return <div className="lh-narrow lh-settings">{header}{body}</div>;
+}
+
+const SETTINGS_ROWS = [
+  { id: 'account', title: 'Account', meta: 'Name, email, photo', icon: 'user', href: '#/settings/account' },
+  { id: 'security', title: 'Security', meta: 'Passkey, second factor', icon: 'shield' },
+  { id: 'notifications', title: 'Notifications', meta: 'Push and email', icon: 'bell' },
+  { id: 'preferences', title: 'Preferences', meta: 'Theme, language', icon: 'settings', href: '#/settings/preferences' },
+  { id: 'privacy', title: 'Privacy and data', meta: 'Download or delete your data', icon: 'lock', href: '#/settings/privacy' },
+  { id: 'help', title: 'Help', meta: 'Questions and support', icon: 'info', href: '#/help' },
+];
+function SettingsHome({ theme, onTheme }) {
+  const { state } = useStore();
+  const s = state.settings;
+  return (
+    <>
+      <header className="lh-title"><h1 className="text-subtitle-large">Settings</h1></header>
+      <div className="lh-section lh-profile">
+        <Avatar src="/assets/avatar.jpg" size="m" />
+        <span className="lh-row-text"><span className="text-body-large">{s.first} {s.last}</span><span className="text-body-small lh-muted">{s.email} · Firefly LLC</span></span>
+      </div>
+      <section className="lh-section lh-block" aria-labelledby="h-appearance">
+        <div className="lh-block-head"><h2 id="h-appearance" className="text-subtitle-small">Appearance</h2></div>
+        <div><SegmentedControl label="Appearance" size="s" items={[{ id: 'light', label: 'Light' }, { id: 'dark', label: 'Dark' }, { id: 'system', label: 'Auto' }]} value={theme} onChange={onTheme} /></div>
+      </section>
+      <div className="lh-section">
+        <ul className="lh-rows" aria-label="Settings">
+          {SETTINGS_ROWS.map((r) => (
+            <li key={r.id} className="lh-row-item">
+              {(() => {
+                const cls = ({ isFocusVisible, isHovered }) => cx('lh-row', 'motion-feedback-hover', isHovered && 'is-hovered', isFocusVisible && 'effect-focus-inset-neutral');
+                const inner = <><span className="lh-entity" aria-hidden="true"><Icon name={r.icon} size={20} /></span><span className="lh-row-text"><span className="text-body-large">{r.title}</span><span className="text-body-small lh-muted">{r.meta}</span></span><span className="lh-entity" aria-hidden="true"><Icon name="chevron-right" size={20} /></span></>;
+                return r.href ? <AriaLink href={r.href} className={cls}>{inner}</AriaLink> : <AriaButton onPress={() => toast(`${r.title} opens here in the product`)} className={cls}>{inner}</AriaButton>;
+              })()}
+            </li>
+          ))}
+        </ul>
+      </div>
+      <div className="lh-section"><Button size="m" variant="outlined" tone="secondary" onPress={() => toast('Log out is turned off in the prototype')}>Log out</Button></div>
+    </>
+  );
 }
 
 function AccountForm({ s, dispatch }) {

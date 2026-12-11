@@ -1,0 +1,100 @@
+/* Serenity PrototypePanel and PrototypeFrame (src/serenity/PrototypePanel.jsx). For prototypes only. */
+
+/* ---------- PrototypePanel: Surface/Floating, Corner radius/Container/L, Elevation/Overlay, Stroke/Elevated, Size/320 ---------- */
+.pp-panel {
+  position: fixed; top: var(--gap-16); right: var(--gap-16); z-index: var(--prim-z-index-toast);
+  width: var(--size-320); max-height: calc(100dvh - 2 * var(--gap-16));
+  display: flex; flex-direction: column;
+  background: var(--color-surface-floating); color: var(--color-text-primary);
+  border: var(--stroke-default) solid var(--color-stroke-elevated); border-radius: var(--radius-container-l);
+  outline: none; overflow: hidden;
+}
+.pp-head { display: flex; align-items: center; gap: var(--gap-8); padding: var(--gap-8) var(--gap-8) var(--gap-4) var(--gap-12); }
+.pp-title { flex: 1; margin: 0; color: var(--color-text-primary); }
+.pp-width { padding: var(--gap-4) var(--gap-12) var(--gap-8); }
+.pp-segmented.srn-segmented { display: grid; grid-auto-columns: 1fr; width: 100%; }
+.pp-segmented .srn-segment { min-height: var(--size-40); }
+.pp-search { padding: var(--gap-0) var(--gap-12) var(--gap-4); }
+.pp-search-group {
+  display: flex; align-items: center; min-height: var(--component-height-field-m); padding-inline: var(--gap-12);
+  border-radius: var(--radius-control-full); background: var(--color-surface-sunken);
+}
+.pp-search-group .srn-input { flex: 1; min-width: var(--size-0); border: none; background: none; outline: none; color: var(--color-text-primary); }
+.pp-search-group .srn-input::placeholder { color: var(--color-text-placeholder); }
+.pp-searchfield input::-webkit-search-cancel-button { display: none; }
+.pp-scroll { flex: 1; min-height: var(--size-0); overflow-y: auto; outline: none; border-radius: var(--radius-container-l); }
+.pp-scroll[data-focus-visible], .pp-scroll:focus-visible { box-shadow: inset 0 0 0 var(--size-2) var(--color-stroke-focus-neutral); }
+.pp-list { padding: var(--gap-4); }
+.pp-item { justify-content: space-between; }
+.pp-item-label { flex: 1; }
+.pp-item.is-current { font-weight: var(--type-weight-medium); }
+.pp-item-end { display: inline-flex; color: var(--color-icon-secondary); }
+
+/* ---------- PrototypeFrame on the Stage (Surface/Sunken, the whole window, nothing else on it) ---------- */
+html.is-prototype-staged, html.is-prototype-staged body { overflow: hidden; }
+.pp-stage {
+  position: fixed; inset: 0; z-index: var(--prim-z-index-default);
+  display: grid; place-items: center; padding: var(--gap-16);
+  background: var(--color-surface-sunken);
+}
+.pp-holder { position: relative; }
+.pp-frame { position: absolute; top: 0; left: 0; transform-origin: top left; box-sizing: border-box; }
+.pp-crop { position: relative; width: 100%; height: 100%; overflow: hidden; background: var(--color-surface-default); }
+.pp-iframe { display: block; width: 100%; height: 100%; border: 0; background: var(--color-surface-default); }
+
+/* Web from 768: a plain window, Corner radius/Container/XL, Elevation/Overlay, no device. */
+.pp-frame--web:not(.is-device) { border-radius: var(--radius-container-xl); }
+.pp-frame--web:not(.is-device) .pp-crop { border-radius: var(--radius-container-xl); }
+/* A device: an edge of Size/10 in Surface/Contrast outside the screen, Elevation/Overlay. */
+.pp-frame.is-device { padding: var(--size-10); background: var(--color-surface-contrast); }
+.pp-frame--mobile.is-device { border-radius: calc(var(--radius-container-screen) + var(--size-10)); }
+.pp-frame--mobile.is-device .pp-crop { border-radius: var(--radius-container-screen); }
+.pp-frame--app:not(.pp-frame--mobile) { border-radius: calc(var(--radius-container-xl) + var(--size-10)); }
+.pp-frame--app:not(.pp-frame--mobile) .pp-crop { border-radius: var(--radius-container-xl); }
+.pp-frame.is-dragging .pp-iframe { pointer-events: none; }
+
+/* Web at 390: the phone browser (the iPhone's own status bar, island and home indicator sizes, as in ios.css), StatusBar over the Slot, the BrowserBar and the HomeIndicator over its bottom. */
+.pp-frame--web.pp-frame--mobile .pp-crop { display: flex; flex-direction: column; }
+.pp-frame--web.pp-frame--mobile .pp-iframe { flex: 1; height: auto; min-height: var(--size-0); }
+.pp-status {
+  flex: none; height: 54px; display: grid; grid-template-columns: 1fr 126px 1fr; align-items: center;
+  padding: var(--gap-0) var(--gap-24) var(--gap-0) var(--gap-32); color: var(--color-text-primary); background: var(--color-surface-default);
+}
+.pp-status-time { justify-self: center; font: 600 17px/22px var(--type-family-body); letter-spacing: -0.4px; }
+.pp-island { width: 126px; height: 37px; border-radius: var(--size-20); background: #000; /* the hardware island, as .ios-island */ }
+.pp-status-icons { justify-self: center; display: flex; align-items: center; gap: var(--gap-6); }
+.pp-status-icons svg { fill: currentColor; }
+.pp-browserbar {
+  position: absolute; left: var(--gap-24); right: var(--gap-24); bottom: var(--gap-24);
+  display: flex; align-items: center; gap: var(--gap-8); pointer-events: none;
+}
+.pp-browser-button, .pp-browser-address {
+  display: inline-flex; align-items: center; justify-content: center; height: var(--size-48);
+  background: var(--color-surface-frosted); border: var(--stroke-default) solid var(--color-stroke-subtle); border-radius: var(--radius-control-full);
+  color: var(--color-icon-primary); backdrop-filter: blur(var(--size-12));
+}
+.pp-browser-button { width: var(--size-48); flex: none; }
+.pp-browser-address { flex: 1; justify-content: space-between; gap: var(--gap-8); padding-inline: var(--gap-16); color: var(--color-text-primary); }
+.pp-home-indicator { position: absolute; left: 50%; bottom: var(--gap-8); width: 134px; height: 5px; margin-left: -67px; border-radius: var(--radius-control-full); background: var(--color-text-primary); pointer-events: none; }
+
+/* Grabber: Size/4 × Size/60, Icon/Tertiary, Corner radius/Control/Full, Gap/8 outside the frame. The hit area is the edge. */
+.pp-grabber {
+  position: absolute; top: 0; bottom: 0; width: var(--size-24); box-sizing: border-box;
+  display: flex; align-items: center; justify-content: center;
+  cursor: ew-resize; touch-action: none; outline: none;
+}
+.pp-grabber--start { right: 100%; justify-content: flex-end; padding-inline-end: var(--gap-8); }
+.pp-grabber--end { left: 100%; justify-content: flex-start; padding-inline-start: var(--gap-8); }
+.pp-grabber-bar {
+  width: var(--size-4); height: var(--size-60); border-radius: var(--radius-control-full); background: var(--color-icon-tertiary);
+  opacity: 0; transition: opacity var(--motion-duration-feedback) var(--motion-easing-default);
+}
+.pp-grabber.is-shown .pp-grabber-bar { opacity: 1; }
+.pp-grabber.is-focus-visible .pp-grabber-bar { outline: var(--size-2) solid var(--color-stroke-focus-neutral); outline-offset: var(--size-2); }
+.pp-grabber-tip { position: absolute; top: 50%; transform: translateY(-50%); white-space: nowrap; pointer-events: none; }
+.pp-grabber--end .pp-grabber-tip { left: calc(100% + var(--gap-4)); }
+.pp-grabber--start .pp-grabber-tip { right: calc(100% + var(--gap-4)); }
+@media (prefers-reduced-motion: reduce) { .pp-grabber-bar { transition: none; } }
+
+/* The iOS lab inside the frame: its phone screen at 390, centred when the frame is wider. */
+html.is-framed .il-device.is-bare { margin-inline: auto; }

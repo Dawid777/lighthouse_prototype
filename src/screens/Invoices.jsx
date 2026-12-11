@@ -107,12 +107,8 @@ function InvoiceList({ preset = {} }) {
       <div className="lh-section lh-stack">
         <FilterTags filters={filters} shown={list.length} noun={['invoice', 'invoices']} />
         {state.invoices.length > 0 && (
-          <KpiStrip title="Invoices" aside="Oct 8, 2026 · USDC" items={[
-            { label: 'Outstanding', value: fmt(outstanding), desc: `${owed.length} invoices waiting` },
-            { label: 'Overdue', value: fmt(overdue), tone: overdue ? 'danger' : undefined, desc: `${by('overdue').length} invoices late` },
-            { label: 'Paid', value: fmt(sumOf(by('paid'))), desc: `${by('paid').length} invoices since Aug 18, 2026` },
-            { label: 'Drafts', value: fmt(sumOf(by('draft'))), desc: `${by('draft').length} not sent yet` },
-          ]} />
+          // Lighthouse 2.0 (Figma Gen Z, section A, 5.0 Invoices): one big number, what customers owe.
+          <Stat size="l" value={fmt(outstanding)} description={`${owed.length} unpaid, ${by('overdue').length} overdue`}>Owed to you, USDC</Stat>
         )}
         {(IOS || !roomy) && inView.length > 0 && <div className="lh-sort-row"><SortButton sorts={INV_SORTS} sort={sort} onSortChange={setSort} /></div>}
         {filters.applied && !list.length

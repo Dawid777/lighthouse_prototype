@@ -180,6 +180,7 @@ export const SCREENS = {
   'tasks-filtered-none': { route: 'tasks', preset: { filters: { kinds: ['Cards'], statuses: ['In review'] } } },
   'tasks-sorted': { route: 'tasks', preset: { sort: { column: 'date', direction: 'ascending' } } },
   settings: { route: 'settings' },
+  'settings-account': { route: 'settings', step: 'account' },
   'settings-preferences': { route: 'settings', step: 'preferences' },
   'settings-privacy': { route: 'settings', step: 'privacy' },
   map: { route: 'map' },
@@ -246,8 +247,8 @@ export function App({ initial, initialTheme, lab = false }) {
   // opens it, and that choice is kept in the browser (lh.sidebar-v2: a choice kept under the old key belonged to the old
   // default). The Home lab (/home-lab/) keeps the Sidebar open, as its Figma frames draw it.
   const sidebarKey = lab ? 'lh.sidebar' : 'lh.sidebar-v2';
-  const [expanded, setExpanded] = useState(() => (preset ? !!preset.expanded : lab ? storage.get(sidebarKey) !== 'rail' : storage.get(sidebarKey) === 'expanded'));
-  const [theme, setTheme] = useState(initialTheme || storage.get('lh.theme') || 'system');
+  const [expanded, setExpanded] = useState(() => (preset ? !!preset.expanded : lab ? storage.get(sidebarKey) !== 'rail' : storage.get(sidebarKey) !== 'rail'));
+  const [theme, setTheme] = useState(initialTheme || storage.get('lh.theme') || 'light');
   const [scrolled, setScrolled] = useState(false);
   const isCompact = useMediaQuery('(max-width: 1023px)');
   // From 768 a task opens over or beside the board, so the board stays mounted (no page fade) while tasks open and close.

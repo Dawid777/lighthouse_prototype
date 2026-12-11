@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal, flushSync } from 'react-dom';
-import { Form, MenuTrigger, SearchField, Input, Group } from 'react-aria-components';
+import { Form, MenuTrigger, SearchField, Input, Group, Link as AriaLink } from 'react-aria-components';
 import { Button, ButtonGroup, ButtonIcon, Link, cx } from '../serenity/Button.jsx';
 import { TextField, NumberField, Select } from '../serenity/Fields.jsx';
 import { Dialog, Modal, Popover, Menu, MenuItem, MenuSection, toast } from '../serenity/Overlays.jsx';
@@ -145,6 +145,24 @@ function CardList({ preset = {}, selected: openId }) {
     <>
       <Header inline navCentred title="Cards" actions={actions}
         toggles={!IOS && load === 'ready' ? <TableBar part="views" views={CARD_VIEWS} value={saved} onChange={setSaved} /> : undefined} />
+      {/* Lighthouse 2.0 (Figma Gen Z page, section A, 2.0 Cards 1290:26208): one big number and the cards themselves. */}
+      {!IOS && load === 'ready' && (
+        <>
+          <div className="lh-section lh-hero">
+            <Stat size="l" value={fmt(state.cards.filter((c) => c.listed === false).reduce((s, c) => s + c.balance, 0))}
+              description={state.tasks.some((k) => k.action === 'activate' && k.status === 'To do') ? 'Spare card isn’t active yet' : undefined}>On your cards, USDC</Stat>
+          </div>
+          <ul className="lh-section lh-card-strip" aria-label="Your cards">
+            {listed.slice(0, 3).map((c) => (
+              <li key={c.id} className="lh-card-strip-item">
+                <AriaLink href={`#/cards/${c.id}`} className={({ isFocusVisible }) => cx('lh-card-strip-link', 'motion-feedback-press', isFocusVisible && 'effect-focus-neutral')}>
+                  <PaymentCard name={c.name} company={c.name} last4={c.last4} design={c.design} format={c.type} frozen={c.frozen} />
+                </AriaLink>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
       {IOS && state.approval && (
         <div className="lh-section">
           <Banner tone="info" title={`${state.approval.merchant} is waiting for your approval`} action={<Link onPress={() => setApproving(true)}>Review</Link>}>{`${fmt(state.approval.amount)} USDC on AWS billing ••0330, ${clock(state.approval.left || 252)} left`}</Banner>
@@ -562,15 +580,25 @@ function CardDetail({ id, tab, preset, open }) {
   return (
     <>
       {header}
-      <TabPanelOf name="card"><div className="lh-section lh-card-detail">
-        {wide ? (
-          <>
-            <div className="lh-card-detail-main">{banners}{cardBlock}{controls}{usageCard}{activityCard}</div>
-            <div className="lh-card-detail-side">{kpis}{recentCard}{categoriesCard}{monthsCard}{facts}</div>
-          </>
-        ) : (
-          <div className="lh-card-detail-main">{banners}{cardBlock}{kpis}{recentCard}{categoriesCard}{monthsCard}{controls}{usageCard}{activityCard}{facts}</div>
-        )}
+      {/* Lighthouse 2.0 (Figma Gen Z page, section A, 2.1 Card 1290:31609): the card beside one big number, Available to
+          spend, with Freeze and Show details under it; then one column: where the money went, the latest payments, Spend
+          controls and the rest. */}
+      <TabPanelOf name="card"><div className="lh-section lh-card-detail-2">
+        {banners}
+        <div className="lh-card-balance">
+          <div className="lh-card-balance-card"><PaymentCard name={c.name} last4={c.last4} design={c.design} format={c.type} frozen={c.frozen} status={status} /></div>
+          <div className="lh-hero">
+            <Stat size="l" value={fmt(c.frozen ? 0 : available)} description={`${fmt(c.spent)} of ${fmt(c.limit)} spent in October`}>Available to spend, USDC</Stat>
+            {!unavailable && (
+              <div className="lh-hero-buttons">
+                {c.frozen ? <Button size="l" onPress={freeze}>Unfreeze</Button> : <Button size="l" variant="outlined" tone="secondary" onPress={freeze}>Freeze</Button>}
+                <Button size="l" variant="outlined" tone="secondary" onPress={reveal}>Show details</Button>
+              </div>
+            )}
+          </div>
+        </div>
+        {c.frozen && <Banner tone="info" title={`Frozen ${c.frozenAt || 'today'} by Dawid`}>{`Card payments, online, in shops, at ATMs and in Apple Pay, are declined, and subscriptions on this card will fail.${c.reserved ? ` A ${fmt(c.reserved.amount)} USDC payment already approved may still complete.` : ''} Unfreeze to use it again.`}</Banner>}
+        {categoriesCard}{recentCard}{controls}{monthsCard}{usageCard}{activityCard}{facts}
       </div></TabPanelOf>
       {dialogs}
     </>

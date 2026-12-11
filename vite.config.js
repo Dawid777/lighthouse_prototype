@@ -2,7 +2,8 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { resolve } from 'node:path';
 
-// Separate prototypes, one build: the customer web app at /, the iOS app at /ios/, and the internal consoles at
+// Separate prototypes, one build: the customer web app at / (Lighthouse 2.0, after the Gen Z direction; Lighthouse 1.0 at /v1/,
+// frozen in src-v1/, which the iOS app, the consoles and the labs keep using), the iOS app at /ios/, and the internal consoles at
 // /compliance/ and /support/, the Home dashboard variants at /home-lab/, and the iOS tab iterations at /ios-lab/.
 export default defineConfig({
   plugins: [react()],
@@ -11,6 +12,7 @@ export default defineConfig({
     rollupOptions: {
       input: {
         app: resolve(__dirname, 'index.html'),
+        v1: resolve(__dirname, 'v1/index.html'),
         compliance: resolve(__dirname, 'compliance/index.html'),
         support: resolve(__dirname, 'support/index.html'),
         ios: resolve(__dirname, 'ios/index.html'),

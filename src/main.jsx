@@ -17,6 +17,8 @@ const params = new URLSearchParams(location.search);
 if (params.get('screen') === 'home-rail') { params.set('screen', 'home'); history.replaceState(null, '', `${location.pathname}?${params}${location.hash}`); }
 let theme = params.get('theme');
 if (!theme) { try { theme = window.localStorage.getItem('lh.theme'); } catch { theme = null; } }
+// Lighthouse 2.0 opens light unless the person chose otherwise (?theme= or the Account menu).
+if (!theme) theme = 'light';
 if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme;
 // The PrototypePanel (? opens it): the width of the prototype and its scenarios, the screens and states of SCREENS.
 const groups = [...scenarioGroups(Object.keys(SCREENS), APP_GROUPS, label), otherPrototypes('app')];

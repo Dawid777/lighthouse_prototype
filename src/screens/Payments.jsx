@@ -111,12 +111,8 @@ function PaymentList({ preset: initial }) {
         {nothing || (
           <>
             <FilterTags filters={filters} shown={bills.length} noun={['bill', 'bills']} />
-            <KpiStrip title="Bills to pay" aside="Sep 2, 2026 · USDC" items={[
-              { label: 'Open', value: fmt(sum(unpaid)), desc: `${unpaid.length} bills` },
-              { label: 'Overdue', value: fmt(sum(late)), tone: late.length ? 'danger' : undefined, desc: late.length ? `${late.length} bills, oldest ${oldest} days late` : 'Nothing late' },
-              { label: 'Due this week', value: fmt(sum(soon)), desc: `${soon.length} bills, by Sep 8, 2026` },
-              { label: 'On auto-pay', value: fmt(sum(auto)), desc: `${auto.length} bills pay themselves` },
-            ]} />
+            {/* Lighthouse 2.0 (Figma Gen Z, section A, 4.0 Payments): one big number, what is left to pay. */}
+            <Stat size="l" value={fmt(sum(unpaid))} description={late.length ? `${late.length} ${late.length === 1 ? 'bill is' : 'bills are'} overdue` : 'Nothing is overdue'}>To pay, USDC</Stat>
             {!wide && inView.length > 0 && <div className="lh-sort-row"><SortButton sorts={BILL_SORTS} sort={sort} onSortChange={setSort} /></div>}
             {filters.applied && !bills.length
               ? <NoMatches filters={filters} what="bills" />
