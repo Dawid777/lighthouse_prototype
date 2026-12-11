@@ -743,7 +743,8 @@ a.srn-button { text-decoration: none; }
 .srn-page-toggles > .srn-table-bar, .lh-views-row > .srn-table-bar { padding-block: var(--gap-0); }
 @media (max-width: 1023px) {
   .srn-page-bar { flex-wrap: wrap; row-gap: var(--gap-16); }
-  .srn-page-bar .srn-page-title { flex: 1 1 0; min-width: var(--size-0); }
+  /* The title keeps its width; when the actions don't fit beside it they wrap under it (Lighthouse 2.0 large titles). */
+  .srn-page-bar .srn-page-title { flex: 1 0 auto; }
   .srn-page-bar .srn-page-toggles { order: 3; flex: 1 1 100%; }
   .srn-page-header--inline.is-toggles-centred .srn-page-toggles { justify-content: center; }
 }

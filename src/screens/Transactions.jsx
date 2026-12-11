@@ -12,6 +12,7 @@ import { useStore } from '../data.js';
 import { IOS, stepUp } from '../platform.js';
 import { usePreset, useWide, useMedia } from '../hooks.js';
 import { TableBar } from '../serenity/TableBar.jsx';
+import { RowList, Named } from '../serenity/RowList.jsx';
 
 // Saved views of the web list (Tables B2 bottom bar): every transaction, money in, money out.
 const DIRECTIONS = [{ id: 'all', label: 'All' }, { id: 'in', label: 'Money in' }, { id: 'out', label: 'Money out' }];
@@ -40,6 +41,8 @@ const TX_SORTS = [
   { id: 'Amount', label: 'Amount', kind: 'number', get: (t) => t.amount },
 ];
 const dayOf = (t) => t.date.split(' ').slice(1).join(' ');
+// The icon of a transaction, as on Home's Activity (Figma 2.0): money in, a transfer, a bill, a card payment.
+const txIcon = (t) => (t.amount > 0 ? 'arrow-down-left' : /transfer|withdrawal/i.test(t.type || '') ? 'switch-horizontal' : /bill|invoice/i.test(t.type || '') ? 'file' : 'credit-card');
 const BANK_PENDING = { id: 'bank-pending', name: 'Bank transfer', type: 'Deposit, from 10,000.00 AED', sub: 'Waiting for your bank', date: '2:05pm Dec 1, 2026', amount: 2714.05, status: 'Waiting for your bank' };
 const describe = (t, card) => {
   const time = t.date.split(' ')[0];
@@ -86,7 +89,7 @@ function TransactionList({ open, preset = {} }) {
   const bank = (state.bankPending || preset.bankPending) && !filters.applied && dir !== 'out' ? BANK_PENDING : null;
   const shown = bank ? [bank, ...list] : list;
   const openRow = (k) => (k === BANK_PENDING.id ? open({ kind: 'add-money', step: 'status', preset: { method: 'bank', stage: 'waiting' } }) : go(`#/transactions/${k}`));
-  const rows = shown.map((t) => ({ id: t.id, Merchant: t.name, Type: card ? (t.card || '—') : t.type, Date: t.date, Amount: `${signed(t.amount)} USDC`, Status: <Tone tone={statusTone[t.status] || 'neutral'}>{t.status}</Tone> }));
+  const rows = shown.map((t) => ({ id: t.id, Merchant: <Named icon={txIcon(t)}>{t.name}</Named>, MerchantText: t.name, Type: card ? (t.card || '—') : t.type, Date: t.date, Amount: signed(t.amount), Status: <Tone tone={statusTone[t.status] || 'neutral'}>{t.status}</Tone> }));
   const days = [...new Set(shown.map(dayOf))];
   return (
     <>
@@ -122,19 +125,17 @@ function TransactionList({ open, preset = {} }) {
         {filters.applied && !list.length
           ? <NoMatches filters={filters} what="transactions" />
           : roomy
-          ? <Table label="Transactions" columns={[{ label: 'Merchant', strong: true }, { label: 'Status' }, (card || desktop) && { label: card ? 'Card' : 'Type', id: 'Type' }, { label: 'Date' }, { label: 'Amount', align: 'end' }].filter(Boolean)} rows={rows} onAction={openRow}
+          ? <Table label="Transactions" columns={[{ id: 'Merchant', label: 'Who', strong: true }, { label: 'Status' }, (card || desktop) && { label: card ? 'Card' : 'Type', id: 'Type' }, { label: 'Date' }, { label: 'Amount', align: 'end', strong: true }].filter(Boolean)} rows={rows} onAction={openRow}
               sorts={TX_SORTS} sort={sort} onSortChange={setSort} />
           : sort && sort.column !== 'Date'
           // Sorted by merchant or amount, the phone list drops the days and becomes one list in that order.
           ? (
-            <GridList id="tx-sorted" header={orderName(TX_SORTS.find((x) => x.id === sort.column), sort)} onAction={openRow} className="lh-grouped">
-              {shown.map((t) => <GridListItem key={t.id} id={t.id} description={t.id === BANK_PENDING.id ? BANK_PENDING.sub : `${describe(t, card)} · ${dayOf(t)}`} value={`${signed(t.amount)} USDC`}>{t.name}</GridListItem>)}
-            </GridList>
+            <RowList id="tx-sorted" heading={orderName(TX_SORTS.find((x) => x.id === sort.column), sort)} onAction={openRow}
+              items={shown.map((t) => ({ id: t.id, status: t.status, tone: statusTone[t.status], icon: txIcon(t), title: t.name, sub: t.id === BANK_PENDING.id ? BANK_PENDING.sub : `${card ? (t.card || t.type) : t.type} · ${dayOf(t)}`, value: signed(t.amount), positive: t.amount > 0 }))} />
           )
           : days.map((day) => (
-            <GridList key={day} id={`day-${day.replace(/\W+/g, '-')}`} header={day} onAction={openRow} className="lh-grouped">
-              {shown.filter((t) => dayOf(t) === day).map((t) => <GridListItem key={t.id} id={t.id} description={t.id === BANK_PENDING.id ? BANK_PENDING.sub : describe(t, card)} value={`${signed(t.amount)} USDC`}>{t.name}</GridListItem>)}
-            </GridList>
+            <RowList key={day} id={`day-${day.replace(/\W+/g, '-')}`} heading={day} onAction={openRow}
+              items={shown.filter((t) => dayOf(t) === day).map((t) => ({ id: t.id, status: t.status, tone: statusTone[t.status], icon: txIcon(t), title: t.name, sub: t.id === BANK_PENDING.id ? BANK_PENDING.sub : `${card ? (t.card || t.type) : t.type} · ${t.date.split(' ')[0]}`, value: signed(t.amount), positive: t.amount > 0 }))} />
           ))}
       </div>
       )}
