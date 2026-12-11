@@ -239,14 +239,6 @@
 .lh-card-recent > div:last-child { margin-inline-start: calc(-1 * var(--gap-12)); }
 /* Its table as drawn in Figma 1.1 (Home/Table row): the header on a Surface/Sunken band, rows without lines, the columns over the
    whole width and the amount at the end; a departure from SR-273 the designer chose with the screen (Dec 10, 2026). */
-.lh-card-recent-table { margin-inline: var(--gap-0); overflow-x: visible; }
-.lh-card-recent-table .srn-table { min-width: var(--size-0); }
-.lh-card-recent-table :is(.srn-table-col, .srn-table-cell) { width: auto; padding: var(--gap-10) var(--gap-12); border-bottom: none; }
-.lh-card-recent-table :is(.srn-table-col, .srn-table-cell).is-end { width: 1%; }
-.lh-card-recent-table .srn-table-col { background: var(--color-surface-sunken); }
-.lh-card-recent-table .srn-table-col:first-child { border-start-start-radius: var(--radius-container-xs); border-end-start-radius: var(--radius-container-xs); }
-.lh-card-recent-table .srn-table-col:last-child { border-start-end-radius: var(--radius-container-xs); border-end-end-radius: var(--radius-container-xs); }
-.lh-card-recent-table :is(.srn-table-head > tr, .srn-table-row)::after { display: none; }
 @media (max-width: 1023px) { .lh-card-detail-main { gap: var(--gap-32); } }
 @media (max-width: 767px) {
   .lh-card-recent { padding: var(--gap-16); }

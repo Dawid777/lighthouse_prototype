@@ -495,9 +495,9 @@ function CardDetail({ id, tab, preset, open }) {
     <section className="lh-kpi-card lh-card-recent" aria-labelledby="card-recent">
       <h2 id="card-recent" className="text-subtitle-small lh-card-recent-title">Recent transactions on this card</h2>
       {recent.length
-        ? <Table label="Recent transactions on this card" className="lh-card-recent-table"
-            columns={[...(roomy && wide ? [{ label: 'Type' }] : []), { label: 'Merchant' }, ...(roomy ? [{ label: 'Date' }] : []), { label: 'Amount', align: 'end' }]}
-            rows={recent} onAction={(k) => (k === 'reserved' ? go(`#/cards/${id}/transactions`) : open && open({ kind: 'detail', key: `tx:${k}` }))} />
+        // Lighthouse 2.0 (Figma 1.1 Card, “Recent”): rows, not a table with its own header.
+        ? <RowList id="card-recent-rows" label="Recent transactions on this card" onAction={(k) => (k === 'reserved' ? go(`#/cards/${id}/transactions`) : open && open({ kind: 'detail', key: `tx:${k}` }))}
+            items={recent.map((t) => ({ id: t.id, icon: t.Amount.startsWith('+') ? 'arrow-down-left' : 'credit-card', title: t.Merchant, sub: `${t.Type} · ${t.Date}`, value: t.Amount, positive: t.Amount.startsWith('+') }))} />
         : <p className="text-body-medium lh-secondary">No payments on this card yet.</p>}
       <div><Button size="s" variant="ghost" tone="secondary" onPress={() => go(`#/cards/${id}/transactions`)}>All transactions on this card</Button></div>
     </section>
