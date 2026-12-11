@@ -31,22 +31,31 @@ try {
   // 1. Send: validation, review, send; Home updates.
   {
     const { page, errors } = await newPage();
-    // Lighthouse 2.0 (Figma Payments 1.1, Dec 11, 2026): Send money is a page; Review waits for a person and an amount.
+    // Lighthouse 2.0 (Figma Payments 1.1, after Cash App, Dec 11, 2026): Send money is a page; Review says what is missing.
     await page.getByRole('button', { name: 'Send money', exact: true }).click();
     await page.waitForTimeout(500);
     check('Send: Home opens the Send money page', (await page.getByRole('heading', { name: 'Send money', level: 1 }).count()) === 1 && /#\/transactions\/send$/.test(page.url()));
-    check('Send: Review waits for a person and an amount', await page.getByRole('button', { name: 'Review' }).isDisabled());
+    await page.getByRole('button', { name: 'Review' }).click();
+    await page.waitForTimeout(200);
+    check('Send: Review says what is missing, in place', (await page.getByText('Enter an amount.').count()) === 1 && (await page.getByText('Choose who gets it.').count()) === 1);
+    await page.getByRole('button', { name: 'Send to someone new' }).click();
+    await page.waitForTimeout(400);
+    await page.getByRole('textbox', { name: 'Name, email or wallet address' }).fill('North');
+    await page.getByRole('row', { name: /Northwind Ltd/ }).click();
+    await page.waitForTimeout(400);
+    check('Send: someone new is added and picked', (await page.getByRole('button', { name: 'Northwind Ltd', pressed: true }).count()) === 1);
     await page.getByRole('button', { name: 'Alan Rutledge' }).click();
     const amount = page.getByRole('textbox', { name: 'Amount, USDC' });
     await amount.fill('999999'); await amount.blur();
     await page.waitForTimeout(200);
-    check('Send: amount above available is refused', (await page.getByText(/More than the 11,446.45 available/).count()) === 1 && await page.getByRole('button', { name: 'Review' }).isDisabled());
+    check('Send: amount above available is refused', (await page.getByText(/More than the 11,446.45 available/).count()) === 1 );
     await amount.fill('420'); await amount.blur();
+    await page.getByRole('textbox', { name: 'Note' }).fill('Design review');
     await page.waitForTimeout(200);
     check('Send: the summary shows the person and the amount', /Alan Rutledge[\s\S]*420\.00/.test(await page.getByRole('list', { name: 'What leaves your account' }).innerText()));
     await page.getByRole('button', { name: 'Review' }).click();
     await page.waitForTimeout(500);
-    check('Send: review step shows the payment', (await page.getByRole('heading', { name: 'Review payment' }).count()) === 1 && (await page.getByRole('dialog').getByText('Alan Rutledge').count()) > 0);
+    check('Send: review step shows the payment', (await page.getByRole('heading', { name: 'Review payment' }).count()) === 1 && (await page.getByRole('dialog').getByText('Alan Rutledge').count()) > 0 && (await page.getByRole('dialog').getByText('Design review').count()) > 0);
     await page.screenshot({ path: `${OUT}/send-review.png` });
     await page.getByRole('button', { name: /^Send 420.00 USDC/ }).click();
     await page.waitForTimeout(1600);

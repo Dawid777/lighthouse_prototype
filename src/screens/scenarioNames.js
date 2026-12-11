@@ -84,6 +84,10 @@ export const SCENARIO_NAMES = {
   'add-money-bank-expired': 'Bank transfer: details expired',
   // Send and move money
   'send-money': 'Send money',
+  'send-money-person': 'Send money: person picked',
+  'send-money-over': 'Send money: more than available',
+  'send-money-errors': 'Send money: missing details',
+  'send-money-new': 'Send money: someone new',
   'send-form': 'Send money: details',
   'send-review': 'Send money: review',
   'send-done': 'Money sent',
