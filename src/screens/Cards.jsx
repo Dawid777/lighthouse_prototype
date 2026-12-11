@@ -12,7 +12,7 @@ import { Icon } from '../icons.jsx';
 import { useStore } from '../data.js';
 import { useWide, useMedia } from '../hooks.js';
 import { TableBar } from '../serenity/TableBar.jsx';
-import { RowList } from '../serenity/RowList.jsx';
+import { RowList, Named } from '../serenity/RowList.jsx';
 import { KpiStrip } from '../serenity/Summary.jsx';
 
 const CARD_VIEWS = [{ id: 'all', label: 'All cards' }, { id: 'Physical', label: 'Physical' }, { id: 'Virtual', label: 'Virtual' }];
@@ -427,7 +427,6 @@ function CardDetail({ id, tab, preset, open }) {
   if (tab === 'transactions') {
     const txs = state.cardTransactions;
     const openTx = (k) => open && open({ kind: 'detail', key: `ctx:${k}:${id}` });
-    const desc = (t) => (t.status === 'Declined' ? `Declined ${t.type.toLowerCase()}, ${t.time}` : t.status === 'Pending' ? `Pending ${t.type.toLowerCase()}, ${t.time}` : t.status === 'Receipt missing' ? `${t.type}, ${t.time}, receipt missing` : `${t.type}, ${t.time}`);
     const groups = [...new Set(txs.map((t) => t.group))];
     return (
       <>
@@ -435,12 +434,13 @@ function CardDetail({ id, tab, preset, open }) {
         <TabPanelOf name="card"><div className="lh-section lh-stack lh-card-tx">
           {meter}
           {wide
-            ? <Table label={`${c.name} transactions`} columns={[{ label: 'Merchant' }, { label: 'Type' }, { label: 'Date' }, { label: 'Amount' }, { label: 'Status' }]}
-                rows={txs.map((t) => ({ id: t.id, Merchant: t.merchant, Type: t.type, Date: t.date, Amount: `${signed(t.amount)} USDC`, Status: <Tone tone={txTone[t.status] || 'neutral'}>{t.status}</Tone> }))} onAction={openTx} />
+            // Lighthouse 2.0 (Dec 11, 2026): the 2.0 table (Status first, the merchant with its icon, amounts without USDC)
+            // and, on a phone, the 2.0 rows by day.
+            ? <Table label={`${c.name} transactions`} columns={[{ label: 'Merchant', strong: true }, { label: 'Type' }, { label: 'Date' }, { label: 'Amount', align: 'end', strong: true }, { label: 'Status' }]}
+                rows={txs.map((t) => ({ id: t.id, Merchant: <Named icon={t.amount > 0 ? 'arrow-down-left' : 'credit-card'}>{t.merchant}</Named>, MerchantText: t.merchant, Type: t.type, Date: t.date, Amount: signed(t.amount), Status: <Tone tone={txTone[t.status] || 'neutral'}>{t.status}</Tone> }))} onAction={openTx} />
             : groups.map((g) => (
-              <GridList key={g} id={`tx-${g.replace(/\W+/g, '-')}`} header={g} onAction={openTx} className="lh-grouped">
-                {txs.filter((t) => t.group === g).map((t) => <GridListItem key={t.id} id={t.id} description={desc(t)} value={`${signed(t.amount)} USDC`}>{t.merchant}</GridListItem>)}
-              </GridList>
+              <RowList key={g} id={`tx-${g.replace(/\W+/g, '-')}`} heading={g} onAction={openTx}
+                items={txs.filter((t) => t.group === g).map((t) => ({ id: t.id, status: t.status === 'Receipt missing' ? 'No receipt' : t.status, tone: txTone[t.status] || 'neutral', icon: t.amount > 0 ? 'arrow-down-left' : 'credit-card', title: t.merchant, sub: `${t.type} · ${t.time}`, value: signed(t.amount), positive: t.amount > 0 }))} />
             ))}
         </div></TabPanelOf>
         {dialogs}

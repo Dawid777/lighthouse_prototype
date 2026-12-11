@@ -99,12 +99,15 @@ function TransactionList({ open, preset = {} }) {
         <PageActions
           tools={<FilterButton filters={filters} />}
           more={[
+            // Lighthouse 2.0 (decision 2A, Dec 11, 2026): on a phone the long title keeps the row, so Send money moves to
+            // the top of More and the header keeps its icons (SR-276).
+            ...(!roomy && !IOS ? [{ id: 'send', label: 'Send money', icon: 'send', onPress: () => go('#/transactions/send') }] : []),
             { id: 'move', label: 'Move money', icon: 'switch-horizontal', description: 'Between your own accounts', onPress: () => open({ kind: 'transfer' }) },
             { id: 'export', label: 'Export as CSV', icon: 'download', onPress: () => toast('Transactions exported', 'success', { description: `${shown.length} rows as CSV` }) },
             { id: 'statement', label: 'Download statement', icon: 'file', onPress: () => toast('Statement downloaded', 'success', { description: 'November 2026, PDF' }) },
           ]}
           secondary={{ id: 'add', label: 'Add money', onPress: () => open({ kind: 'add-money' }) }}
-          primary={{ id: 'send', label: 'Send money', icon: 'send', onPress: () => go('#/transactions/send') }} />
+          primary={!roomy && !IOS ? undefined : { id: 'send', label: 'Send money', icon: 'send', onPress: () => go('#/transactions/send') }} />
       </>} />
       {/* Lighthouse 2.0 (Dec 11, 2026): the views in their own row under the title at every width, as in Figma. */}
       {!IOS && load === 'ready' && <div className="lh-section lh-views-row"><TableBar part="views" views={DIRECTIONS} value={dir} onChange={setDir} /></div>}
