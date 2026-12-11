@@ -303,7 +303,8 @@ export function scenarioGroups(ids, groups, label) {
 
 // Every Lighthouse prototype, for the panel's last section, Other prototypes; each opens in a new tab.
 export const ALL_PROTOTYPES = [
-  { id: 'app', label: 'Web app', href: '/' },
+  { id: 'app', label: 'Web app (2.0)', href: '/' },
+  { id: 'v1', label: 'Web app 1.0', href: '/v1/' },
   { id: 'compliance', label: 'Compliance console', href: '/compliance/' },
   { id: 'support', label: 'Support console', href: '/support/' },
   { id: 'ios', label: 'iOS app', href: '/ios/' },

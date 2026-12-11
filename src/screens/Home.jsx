@@ -20,7 +20,110 @@ export function Home({ open, preset: initial }) {
   const openRow = (key) => open({ kind: 'detail', key: String(key) });
   if (IOS) return <HomeIos open={open} openRow={openRow} preset={preset} />;
 
-  return <HomeWidgets open={open} load={preset.load} noReminder={preset.noReminder} />;
+  return <HomeGenZ open={open} openRow={openRow} load={preset.load} noReminder={preset.noReminder} />;
+}
+
+// Lighthouse 2.0 Home (Dec 11, 2026, after Alan's note: simpler, Gen Z, after Cash App and Clubhouse; Figma Gen Z page,
+// section A, 1.0 Home 1290:34259 / 1290:34681): the greeting, one big number (Stat l), Send money and Add money (size l),
+// the one thing Lighthouse needs from the owner, the people to send to again (portraits, SR-291) and the latest activity
+// with its status. States: load = loading (Skeleton in place of the number and the rows), empty, error.
+export const PEOPLE = [
+  { id: 'kristin', name: 'Kristin', full: 'Kristin Watson', photo: '/assets/portrait-kristin.jpg' },
+  { id: 'alan', name: 'Alan', full: 'Alan Rutledge', photo: '/assets/portrait-alice.jpg' },
+  { id: 'sam', name: 'Sam', full: 'Sam Park', photo: '/assets/portrait-sampark.jpg' },
+  { id: 'meilin', name: 'Mei Lin', full: 'Mei Lin Tan', photo: '/assets/portrait-meilin.jpg' },
+  { id: 'priya', name: 'Priya', full: 'Priya Nair', photo: '/assets/portrait-landon.jpg' },
+];
+export const STATUS_TONE = { Completed: 'green', Paid: 'green', Active: 'green', Done: 'green', Pending: 'amber', Due: 'amber', 'Due tomorrow': 'amber', Unpaid: 'amber', 'In review': 'azure', 'To do': 'azure', Scheduled: 'azure', Declined: 'red', Failed: 'red', Overdue: 'red', Suspended: 'red', Draft: 'neutral', 'Receipt missing': 'amber', Frozen: 'azure', 'Not active': 'neutral' };
+const TASK_VERB = { upload: 'Upload', verify: 'Start', activate: 'Activate', answer: 'Answer' };
+export function TxIcon({ t }) {
+  const icon = t.amount > 0 ? 'arrow-down-left' : /transfer/i.test(t.type || '') ? 'switch-horizontal' : /bill|invoice/i.test(t.type || '') ? 'file' : 'credit-card';
+  return <span className="lh-entity" aria-hidden="true"><Icon name={icon} size={20} /></span>;
+}
+function HomeGenZ({ open, openRow, load: initialLoad, noReminder }) {
+  const { state } = useStore();
+  const roomy = useMedia('(min-width: 768px)');
+  const [load, setLoad] = useState(initialLoad || 'ready');
+  const loading = load === 'loading';
+  const empty = load === 'empty';
+  const task = !empty && !noReminder && state.tasks.find((k) => k.status === 'To do');
+  const recent = empty ? [] : state.transactions.slice(0, 5);
+  const title = <header className="lh-title"><h1 className="text-subtitle-large">Morning, {state.settings.first}</h1></header>;
+  if (load === 'error') {
+    return (
+      <>
+        {title}
+        <div className="lh-section">
+          <EmptyState size="m" headingLevel={2} icon="cloud-off" title="We couldn’t load your accounts" description="Check your connection and try again."
+            action={<Button size="m" variant="outlined" tone="secondary" onPress={() => setLoad('ready')}>Try again</Button>} />
+        </div>
+      </>
+    );
+  }
+  return (
+    <>
+      {title}
+      <div className="lh-section lh-hero" aria-busy={loading || undefined}>
+        {loading
+          ? <div className="lh-stat-skeleton motion-loop-shimmer" aria-hidden="true"><Skeleton w={320} /><Skeleton w={180} /></div>
+          : <Stat size="l" value={fmt(empty ? 0 : total(state))} description={empty ? 'Add money to get started' : 'In Operating and Reserve'}>Total balance, USDC</Stat>}
+        {loading && <span className="lh-visually-hidden" role="status">Loading</span>}
+        <div className="lh-hero-buttons">
+          <Button size="l" onPress={() => open({ kind: 'send' })}>Send money</Button>
+          <Button size="l" variant="outlined" tone="secondary" onPress={() => open({ kind: 'add-money' })}>Add money</Button>
+        </div>
+      </div>
+      {task && (
+        <section className="lh-section" aria-labelledby="h-needs">
+          <div className="lh-soft-card">
+            <h2 id="h-needs" className="text-subtitle-small">Needs you</h2>
+            <ul className="lh-rows" aria-label="Needs you">
+              <li className="lh-row-item">
+                <AriaLink href={`#/tasks/${task.id}`} className={({ isFocusVisible, isHovered }) => cx('lh-row', 'motion-feedback-hover', isHovered && 'is-hovered', isFocusVisible && 'effect-focus-inset-neutral')}>
+                  <span className="lh-entity" aria-hidden="true"><Icon name={task.icon} size={20} /></span>
+                  <span className="lh-row-text"><span className="text-body-large">{task.title}</span><span className="text-body-small lh-muted">{task.meta}{task.id === 'k1' ? ' · about 2 minutes' : ''}</span></span>
+                </AriaLink>
+                <Button size="s" href={`#/tasks/${task.id}`}>{TASK_VERB[task.action] || 'Open'}</Button>
+              </li>
+            </ul>
+          </div>
+        </section>
+      )}
+      <section className="lh-section lh-block" aria-labelledby="h-send-again">
+        <div className="lh-block-head"><h2 id="h-send-again" className="text-subtitle-small">Send again</h2><Button variant="ghost" tone="secondary" size="s" onPress={() => open({ kind: 'send' })}>See all</Button></div>
+        <ul className="lh-people" aria-label="Send again">
+          {PEOPLE.map((p) => (
+            <li key={p.id}>
+              <AriaButton onPress={() => open({ kind: 'send', draft: { to: p.full, amount: NaN, from: 'operating', note: '' } })} aria-label={`Send money to ${p.full}`}
+                className={({ isFocusVisible }) => cx('lh-person', 'motion-feedback-press', isFocusVisible && 'effect-focus-neutral')}>
+                <Avatar src={p.photo} size="m" />
+                <span className="text-caption-medium">{p.name}</span>
+              </AriaButton>
+            </li>
+          ))}
+        </ul>
+      </section>
+      <section className="lh-section lh-block" aria-labelledby="h-activity">
+        <div className="lh-block-head"><h2 id="h-activity" className="text-subtitle-small">Activity</h2><Button variant="ghost" tone="secondary" size="s" href="#/transactions">See all</Button></div>
+        {loading ? <div className="lh-rows-skeleton motion-loop-shimmer" aria-hidden="true">{[0, 1, 2].map((i) => <Skeleton key={i} w={roomy ? 640 : 280} />)}</div>
+          : !recent.length ? <EmptyState icon="inbox" title="No activity yet" description="Money you add and spend shows up here." action={<Button size="m" variant="outlined" tone="secondary" onPress={() => open({ kind: 'add-money' })}>Add money</Button>} />
+          : (
+            <ul className="lh-rows" aria-label="Activity">
+              {recent.map((t) => (
+                <li key={t.id} className="lh-row-item">
+                  <AriaButton onPress={() => openRow(`tx:${t.id}`)} className={({ isFocusVisible, isHovered }) => cx('lh-row', 'motion-feedback-hover', isHovered && 'is-hovered', isFocusVisible && 'effect-focus-inset-neutral')}>
+                    {!roomy && <span className="lh-status-cell"><Badge tone={STATUS_TONE[t.status] || 'neutral'}>{t.status}</Badge></span>}
+                    <TxIcon t={t} />
+                    <span className="lh-row-text"><span className="text-body-large">{t.name}</span><span className="text-body-small lh-muted">{[t.type, t.method || t.account].filter(Boolean).join(' · ')}</span></span>
+                    <span className="lh-row-trailing">{roomy && <Badge tone={STATUS_TONE[t.status] || 'neutral'}>{t.status}</Badge>}<span className={cx('text-body-strong-medium', 'num', t.amount > 0 && 'lh-in')}>{signed(t.amount)}</span></span>
+                  </AriaButton>
+                </li>
+              ))}
+            </ul>
+          )}
+      </section>
+    </>
+  );
 }
 
 // Home (Figma 1.0.a Home, Dec 10, 2026, the simple cards of 1.0.cy AE; 1440 1202:92773, 768 1148:36434, 390 1148:36659;

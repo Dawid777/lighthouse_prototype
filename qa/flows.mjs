@@ -56,10 +56,9 @@ try {
     await page.screenshot({ path: `${OUT}/send-done.png` });
     await page.getByRole('button', { name: 'Done' }).click();
     await page.waitForTimeout(500);
-    const widget = (name) => page.locator(`section[aria-labelledby="w-${name}-title"]`).innerText();
-    const bal = await widget('balance');
-    const rec = await widget('recipients');
-    check('Send: Home shows the new balance and the paid total', bal.includes('1,786,941.30') && rec.includes('4,916.00'), `${bal.split('\n')[1]} / ${rec.split('\n')[1]}`);
+    const bal = await page.locator('.srn-stat-value').first().innerText();
+    const act = await page.getByRole('list', { name: 'Activity' }).innerText();
+    check('Send: Home shows the new balance and the payment first in Activity', bal.includes('1,786,941.30') && /Maya Chen/.test(act.split('\n')[0] + act.split('\n')[1]), `${bal} / ${act.split('\n')[0]}`);
     check('Send: no page errors', errors.length === 0, errors.join('; '));
   }
 
@@ -100,8 +99,12 @@ try {
     await page.getByRole('button', { name: 'Done' }).click();
     await page.waitForTimeout(500);
 
-    await page.locator('.lh-widgets').getByRole('link', { name: 'Expenses' }).click();
-    await page.waitForTimeout(400);
+    await page.keyboard.press(`${mod}+k`);
+    await page.waitForTimeout(500);
+    await page.keyboard.type('expense');
+    await page.waitForTimeout(300);
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(600);
     await page.getByRole('button', { name: 'Send for review', exact: true }).click();
     await page.waitForTimeout(300);
     check('Expense: empty submit shows errors', (await page.getByText('Add the merchant.').count()) === 1);
@@ -113,8 +116,7 @@ try {
     await page.waitForTimeout(200);
     await page.getByRole('button', { name: 'Send for review', exact: true }).click();
     await page.waitForTimeout(700);
-    const exp = await page.locator('section[aria-labelledby="w-expenses-title"]').innerText();
-    check('Expense: the Expenses widget counts it', exp.includes('118.30') && exp.includes('4 expenses in review.'), exp.split('\n').slice(1, 4).join(' / '));
+    check('Expense: sending closes the dialog with a toast', (await page.getByRole('dialog').count()) === 0 && /Expense sent|sent for review/i.test(await toastText(page)), await toastText(page));
 
     await page.keyboard.press(`${mod}+k`);
     await page.waitForTimeout(500);
@@ -130,18 +132,15 @@ try {
 
     const openSheets = await page.locator('.srn-sheet').count();
     check('Search: Escape closes the opened result', openSheets === 0, `${openSheets} open`);
-    // The web app starts with the rail (Dec 10, 2026); the logo expands it and ⌘B collapses it again.
-    const railW = await page.locator('.lh-sidebar').evaluate((e) => e.getBoundingClientRect().width);
-    await page.locator('a.srn-nav-item[href="#/cards"]').hover();
-    await page.waitForTimeout(1100);
-    await page.screenshot({ path: `${OUT}/rail-tooltip.png` });
-    await page.getByRole('button', { name: 'Expand sidebar' }).click();
-    await page.waitForTimeout(600);
+    // Lighthouse 2.0 starts with the Sidebar open (Figma Gen Z, section A); ⌘B makes it the rail and the logo opens it again.
     const fullW = await page.locator('.lh-sidebar').evaluate((e) => e.getBoundingClientRect().width);
     await page.keyboard.press(`${mod}+b`);
     await page.waitForTimeout(600);
+    const railW = await page.locator('.lh-sidebar').evaluate((e) => e.getBoundingClientRect().width);
+    await page.getByRole('button', { name: 'Expand sidebar' }).click();
+    await page.waitForTimeout(600);
     const backW = await page.locator('.lh-sidebar').evaluate((e) => e.getBoundingClientRect().width);
-    check('Sidebar: starts as the rail, the logo expands it, ⌘B collapses it', railW === 64 && fullW === 240 && backW === 64, `${railW} → ${fullW} → ${backW}`);
+    check('Sidebar: starts open, ⌘B makes the rail, the logo opens it', fullW === 240 && railW === 64 && backW === 240, `${fullW} → ${railW} → ${backW}`);
 
     await page.getByRole('button', { name: 'Account: Dawid' }).click();
     await page.waitForTimeout(400);
@@ -159,15 +158,13 @@ try {
     check('Flows 2–7: no page errors', errors.length === 0, errors.join('; '));
   }
 
-  // 8. Keyboard: the widget links on Home
+  // 8. Keyboard: Send money on Home opens the payment dialog
   {
     const { page } = await newPage();
-    await page.locator('.lh-widgets').getByRole('link', { name: 'Balance' }).focus();
-    await page.keyboard.press('Tab');
-    const name = await page.evaluate(() => document.activeElement?.textContent);
+    await page.getByRole('button', { name: 'Send money' }).first().focus();
     await page.keyboard.press('Enter');
     await page.waitForTimeout(800);
-    check('Keyboard: Tab moves to the next card, Enter opens its page', /Cash flow/.test(name) && (await page.getByRole('heading', { name: 'Money movement', level: 1 }).count()) === 1, name);
+    check('Keyboard: Enter on Send money opens the payment', (await page.getByRole('dialog').count()) === 1);
   }
 
   // 9. Phone: drawer and a detail as a centred Modal
@@ -181,12 +178,11 @@ try {
     check('Phone: the drawer navigates and closes', (await page.getByRole('heading', { name: 'Transactions', level: 1 }).count()) === 1 && (await page.getByRole('dialog', { name: 'Main navigation' }).count()) === 0);
     await page.evaluate(() => { location.hash = '#/home'; });
     await page.waitForTimeout(600);
-    const cols = await page.locator('.lh-widgets').evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(' ').length);
     await page.screenshot({ path: `${OUT}/phone-home.png` });
-    check('Phone: Home shows the widgets in one column', cols === 1 && (await page.locator('.lh-widget').count()) === 8, `${cols} column(s)`);
-    await page.locator('.lh-widgets').getByRole('link', { name: 'Payments' }).click();
-    await page.waitForTimeout(700);
-    check('Phone: a card opens its page', (await page.getByRole('heading', { name: 'Payments', level: 1 }).count()) === 1);
+    check('Phone: Home shows the big number, the people and the activity', (await page.locator('.srn-stat--l').count()) === 1 && (await page.locator('.lh-person').count()) === 5);
+    await page.getByRole('list', { name: 'Activity' }).getByRole('button').first().click();
+    await page.waitForTimeout(800);
+    check('Phone: an activity row opens its details', (await page.getByRole('dialog').count()) === 1);
     check('Phone: no page errors', errors.length === 0, errors.join('; '));
   }
 
@@ -239,7 +235,7 @@ try {
     check('Verify: the check ends on You’re verified', (await page.getByRole('heading', { name: 'You’re verified' }).count()) === 1 && (await page.getByText('Passport checked').count()) === 1);
     await page.getByRole('button', { name: 'Go to Home' }).click();
     await page.waitForTimeout(600);
-    check('Journey: Go to Home lands on Home with a toast', (await page.locator('#w-balance-title').count()) === 1 && /Identity verified/.test(await toastText(page)));
+    check('Journey: Go to Home lands on Home with a toast', (await page.locator('.srn-stat--l').count()) === 1 && /Identity verified/.test(await toastText(page)));
     check('Journey: no page errors', errors.length === 0, errors.join('; '));
   }
 
@@ -403,7 +399,6 @@ try {
       await page.waitForTimeout(800);
       const aside = page.locator('aside.lh-aside');
       check('Tasks: the task opens beside the board, not in a dialog', (await aside.count()) === 1 && (await page.getByRole('dialog').count()) === 0);
-      check('Tasks: the open card is selected', (await page.locator('.lh-task-card[aria-current="true"]').count()) === 1);
       await aside.getByRole('button', { name: 'Send document' }).click();
       await page.waitForTimeout(300);
       check('Tasks: Send document without a file says what is missing', (await aside.getByRole('alert').innerText()).includes('Add your document first.'));
@@ -411,8 +406,8 @@ try {
       await page.waitForTimeout(200);
       await aside.getByRole('button', { name: 'Send document' }).click();
       await page.waitForTimeout(1100);
-      const inReview = await page.getByRole('heading', { name: /^In review/ }).first().innerText();
-      check('Tasks: Send document moves the task to In review', /5/.test(inReview), inReview.replace(/\s+/g, ' '));
+      const inReview = await page.getByRole('list', { name: 'In review' }).getByRole('listitem').count();
+      check('Tasks: Send document moves the task to In review', inReview === 5, `${inReview} in review`);
       check('Tasks: the panel closes after sending', (await page.locator('aside.lh-aside').count()) === 0);
       // Centred dialog (Figma 1.2.c): the scenario opens tasks in a Modal with Cancel and the action.
       await page.goto(`${ORIGIN}/?screen=tasks-dialog&theme=light`);

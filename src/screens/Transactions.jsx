@@ -114,19 +114,7 @@ function TransactionList({ open, preset = {} }) {
       <div className="lh-section lh-stack">
         {/* FilterBar (Tag: Filter "Type is Card payments", Clear all, the result count), only while the filter applies. */}
         <FilterTags filters={filters} shown={list.length} />
-        {/* The month in one card after Kevin Dukkon (Dec 10, 2026): the numbers side by side, the label over the number. */}
-        <KpiStrip title={card ? 'Card spend, August 2026' : 'August 2026'} aside={`Aug 1–27, 2026 · USDC`} items={card
-          ? [
-            { label: 'Spent', value: `−${fmt(outSum - pending)}`, desc: `${count((t) => t.amount < 0 && t.status === 'Completed')} card payments` },
-            { label: 'Pending', value: `−${fmt(pending)}`, desc: `${count((t) => t.amount < 0 && t.status === 'Pending')} card payments` },
-            { label: 'Average payment', value: fmt(outSum / Math.max(1, count((t) => t.amount < 0 && t.status !== 'Failed'))), desc: 'Per card payment' },
-          ]
-          : [
-            { label: 'Money in', value: `+${fmt(inSum)}`, desc: `${count((t) => t.amount > 0)} transactions` },
-            { label: 'Money out', value: `−${fmt(outSum)}`, desc: `${count((t) => t.amount < 0)} transactions` },
-            { label: 'Net', value: signed(inSum - outSum), desc: 'In minus out' },
-            { label: 'Pending', value: fmt(pendingAll), desc: `${count((t) => t.status === 'Pending')} not settled yet` },
-          ]} />
+        {/* Lighthouse 2.0 (Figma Gen Z, section A, 3.0 Activity): no numbers strip, the list itself, Status first. */}
         {/* A phone list sorts from the Sort button over it (SR-287); from 768 the column headers sort. */}
         {!roomy && list.length > 0 && <div className="lh-sort-row"><SortButton sorts={TX_SORTS} sort={sort} onSortChange={setSort} /></div>}
         {/* Tables B2: a table from 768 (Status after the merchant, SR-205; below 1024 without the Type column), a list by day on a phone. */}

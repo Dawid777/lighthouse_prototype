@@ -1,0 +1,226 @@
+/* The iOS app prototype (/ios/, <html data-platform="ios">): the iPhone chrome around the web app's 390 screens, as in the
+   Figma page 👷 Design: iOS app. Measurements from the Serenity 2 iOS components: StatusBar 62, Toolbar: Bar size s 54,
+   Tabs: Bar 62 over the HomeIndicator 34, Sheet with Corner radius/Container/Sheet, Alert 300 wide. */
+
+html[data-platform="ios"] {
+  /* Safe area/Top/Phone 62 and Safe area/Bottom/Phone 34 are Serenity primitives that tokens.css does not export yet;
+     Toolbar: Bar size s is Size/44 controls in Gap/4 + Gap/6; Tabs: Bar is a 52 tab (Size/48 + Size/4) in Gap/2 padding. */
+  --ios-status: 62px;
+  --ios-toolbar: calc(var(--size-44) + var(--gap-4) + var(--gap-6));
+  --ios-top: calc(var(--ios-status) + var(--ios-toolbar));
+  --ios-bottom: 34px;
+  --ios-tab-w: calc((var(--size-320) + var(--size-16)) / 5);
+  --ios-tab-h: calc(var(--size-48) + var(--size-4));
+  --ios-tabbar: calc(var(--ios-tab-h) + 2 * var(--gap-2));
+  -webkit-tap-highlight-color: transparent;
+}
+html[data-platform="ios"] body { background: var(--color-surface-default); overflow-x: hidden; }
+/* iOS draws no scrollbar track: hide it so a desktop browser that always shows scrollbars (macOS "Always") keeps the
+   screen at 390 inside the device frame; scrolling still works by touch, trackpad and wheel. */
+html[data-platform="ios"], html[data-platform="ios"] .srn-modal, html[data-platform="ios"] .srn-popover { scrollbar-width: none; }
+html[data-platform="ios"]::-webkit-scrollbar, html[data-platform="ios"] .srn-modal::-webkit-scrollbar { display: none; }
+html.is-framed, html.is-framed body { height: 100%; overflow: hidden; }
+html.is-framed #root { height: 100%; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+html.is-framed #root::-webkit-scrollbar { display: none; width: 0; height: 0; }
+
+.ios-app { min-height: 100dvh; background: var(--color-surface-default); color: var(--color-text-primary); }
+
+/* ---------- Glass: Surface/Frosted, Stroke/Subtle, Elevation/Floating (the effect-elevation-floating class in the JSX) ---------- */
+.ios-capsule, .ios-tabbar-capsule {
+  background: var(--color-surface-frosted);
+  border: var(--stroke-default) solid var(--color-stroke-subtle);
+}
+
+/* ---------- StatusBar ---------- */
+.ios-status {
+  position: fixed; inset: 0 0 auto; height: var(--ios-status); z-index: var(--prim-z-index-sticky);
+  display: grid; grid-template-columns: 1fr 126px 1fr; align-items: center; padding: 0 var(--gap-24) 0 var(--gap-32);
+  color: var(--color-text-primary); pointer-events: none;
+}
+.ios-status-time { justify-self: center; font: 600 17px/22px var(--type-family-body); letter-spacing: -0.4px; padding-top: 2px; }
+.ios-island { width: 126px; height: 37px; border-radius: 20px; background: #000; }
+.ios-status-icons { justify-self: center; display: flex; align-items: center; gap: 6px; padding-top: 2px; }
+.ios-status-icons svg { fill: currentColor; }
+/* The camera steps of identity verification are dark (the app root takes data-theme="dark"), so the bars turn light. */
+
+/* The content scrolls under the bars; the top fades into the surface so the status bar stays readable. */
+.ios-app:not(.ios-app--focus)::before, .ios-app--focus:not(:has(.lh-flow--dark))::before {
+  content: ''; position: fixed; inset: 0 0 auto; height: var(--ios-top); z-index: var(--prim-z-index-sticky); pointer-events: none;
+  background: linear-gradient(to bottom, var(--color-surface-default) 60%, transparent);
+}
+.ios-app--focus:not(:has(.ios-toolbar))::before { height: var(--ios-status); }
+/* The same fade under the Tabs: Bar, so text that scrolls under it does not clash with the tabs and the home indicator. */
+.ios-app:not(.ios-app--focus)::after {
+  content: ''; position: fixed; inset: auto 0 0; height: calc(var(--ios-tabbar) + var(--ios-bottom) + var(--gap-16)); z-index: var(--prim-z-index-sticky); pointer-events: none;
+  background: linear-gradient(to top, var(--color-surface-default) 45%, transparent);
+}
+
+/* ---------- Toolbar: Bar ---------- */
+.ios-toolbar {
+  position: fixed; top: var(--ios-status); left: 0; right: 0; height: var(--ios-toolbar); z-index: var(--prim-z-index-sticky);
+  display: flex; align-items: center; justify-content: space-between; padding: 0 var(--gap-16); pointer-events: none;
+}
+.ios-toolbar > * { pointer-events: auto; display: flex; }
+.ios-capsule { display: inline-flex; align-items: center; gap: var(--gap-0); padding: var(--gap-0); border-radius: var(--radius-control-full); }
+.ios-capsule .srn-button-icon { width: var(--size-44); height: var(--size-44); }
+
+/* The page's own icon actions (Filter, More, Export, Share…) move into the trailing capsule, as the Figma iOS screens draw
+   them; a row with text Buttons (Send money, New invoice) stays in the page. Breadcrumbs give way to the Back button. */
+.ios-app .srn-breadcrumbs { display: none; }
+.ios-page .srn-page-header .srn-page-actions:not(:has(.srn-button)):not(:empty) {
+  position: fixed; top: calc(var(--ios-status) + var(--gap-4)); right: var(--gap-16); z-index: var(--prim-z-index-sticky);
+  display: inline-flex; flex-wrap: nowrap; gap: var(--gap-0); margin: var(--gap-0); padding: var(--gap-0); border-radius: var(--radius-control-full);
+  background: var(--color-surface-frosted); border: var(--stroke-default) solid var(--color-stroke-subtle);
+}
+.ios-page .srn-page-header .srn-page-actions:not(:has(.srn-button)) .srn-button-icon { width: var(--size-44); height: var(--size-44); border-radius: var(--radius-control-full); }
+.ios-page .srn-page-header-row:not(:has(.srn-page-title)):has(.srn-page-actions:not(:has(.srn-button))) { min-height: 0; }
+
+/* ---------- Main, pages ---------- */
+.ios-main { display: block; padding: var(--ios-top) 0 calc(var(--ios-tabbar) + var(--ios-bottom) + var(--gap-40)); outline: none; }
+.ios-page.lh-page { padding: 0 var(--gap-4) var(--gap-40); }
+.ios-page .srn-page-header { padding-top: var(--gap-0); }
+
+/* ---------- Tabs: Bar and HomeIndicator ---------- */
+/* Tabs: Bar: TabList glass with Gap/2 padding, equal 52-high tabs (icon over a 10 px label), the selected tab a flat
+   Fill/Secondary/Default pill that slides (Feedback/Indicator). The bar sits on the Safe area/Bottom line. */
+.ios-tabbar { position: fixed; left: 0; right: 0; bottom: calc(var(--ios-bottom) - var(--gap-12)); z-index: var(--prim-z-index-scrim); display: flex; justify-content: center; pointer-events: none; }
+.ios-tabbar-capsule { pointer-events: auto; display: flex; gap: var(--gap-0); margin: var(--gap-0); padding: var(--gap-2); list-style: none; border-radius: var(--radius-control-full); }
+.ios-tab {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--gap-2); width: var(--ios-tab-w); height: var(--ios-tab-h);
+  border-radius: var(--radius-control-full); color: var(--color-text-primary); text-decoration: none; outline: none;
+}
+.ios-tabbar-capsule { position: relative; }
+.ios-tabbar-capsule > li:not(.ios-tab-indicator) { position: relative; }
+.ios-tab-indicator { position: absolute; top: var(--gap-2); left: var(--gap-2); width: var(--ios-tab-w); height: var(--ios-tab-h); border-radius: var(--radius-control-full); background: var(--color-fill-secondary-default); transform: translateX(calc(var(--ios-tab-index, 0) * var(--ios-tab-w))); pointer-events: none; }
+/* Focus/Neutral comes from the effect-focus-neutral class while focus is visible (Ios.jsx). */
+.ios-home-indicator { position: fixed; left: 0; right: 0; bottom: 0; height: var(--ios-bottom); z-index: var(--prim-z-index-tooltip); display: flex; align-items: flex-end; justify-content: center; padding-bottom: var(--gap-8); pointer-events: none; }
+.ios-home-indicator span { width: 134px; height: 5px; border-radius: 3px; background: var(--color-text-primary); }
+
+/* ---------- Full-screen routes: sign up, Face ID, sign in, verification ---------- */
+.ios-app--focus { padding-top: var(--ios-status); padding-bottom: var(--ios-bottom); }
+.ios-app--focus:has(.ios-toolbar) { padding-top: var(--ios-top); }
+.ios-app--focus .lh-auth, .ios-app--focus .lh-flow { min-height: calc(100dvh - var(--ios-status) - var(--ios-bottom)); }
+.ios-app--focus:has(.ios-toolbar) .lh-auth { min-height: calc(100dvh - var(--ios-top) - var(--ios-bottom)); }
+.ios-app--focus .lh-auth-header { min-height: var(--size-0); padding: var(--gap-24) var(--gap-16) var(--gap-0); }
+.ios-app--focus .lh-auth-main { align-items: flex-start; padding-top: var(--gap-24); }
+.ios-app--focus .lh-flow-header { padding-inline: var(--gap-16); }
+.ios-screen { display: flex; justify-content: center; padding: var(--gap-24) var(--gap-16); outline: none; }
+.ios-screen-column { width: 100%; max-width: var(--size-360); display: flex; flex-direction: column; gap: var(--gap-24); }
+.ios-screen-jewel { display: inline-flex; color: var(--color-icon-primary); }
+.ios-screen-heading { display: flex; flex-direction: column; gap: var(--gap-8); }
+.ios-screen-heading h1 { margin: 0; }
+.ios-screen-actions { display: flex; flex-direction: column; gap: var(--gap-8); }
+.ios-screen-actions .srn-button { width: 100%; }
+.ios-route-map .lh-map { padding-top: var(--gap-16); }
+
+/* ---------- More ---------- */
+.ios-more { display: flex; flex-direction: column; gap: var(--gap-16); padding: 0 var(--gap-12); }
+.ios-more-title { margin: 0; padding: var(--gap-8) var(--gap-4) 0; }
+.ios-more-group { display: flex; flex-direction: column; gap: var(--gap-0); }
+.ios-more-group-title { margin: 0; padding: 0 var(--gap-4) var(--gap-4); }
+.ios-more-list { margin: 0; padding: 0; list-style: none; }
+.ios-row { display: flex; align-items: center; justify-content: space-between; gap: var(--gap-12); min-height: var(--size-44); padding: var(--gap-8) var(--gap-4); border-radius: var(--radius-control-m); color: var(--color-text-primary); text-decoration: none; outline: none; }
+.ios-row > svg, .ios-row-trailing svg { color: var(--color-icon-secondary); flex: none; }
+.ios-row-text { display: flex; flex-direction: column; }
+.ios-row-trailing { display: inline-flex; align-items: center; gap: var(--gap-8); }
+.ios-more-logout { width: 100%; margin-top: var(--gap-8); }
+
+/* ---------- Modal as a bottom Sheet (Sheet position bottom, snapPoint content): the Surface inset by Gap/6, the Grabber
+   (Icon/Tertiary, Size/60 × Size/4, Gap/6 from the top), the close X at the leading edge and the title centred, the main
+   action full width at the bottom. ---------- */
+html[data-platform="ios"] .srn-modal-overlay:not(.ios-alert-overlay) { align-items: flex-end; padding: var(--gap-6); }
+html[data-platform="ios"] .srn-modal {
+  max-width: none; max-height: calc(100dvh - var(--ios-status) - var(--gap-6));
+  border-radius: var(--radius-container-sheet-top) var(--radius-container-sheet-top) var(--radius-container-sheet-bottom) var(--radius-container-sheet-bottom);
+  background: var(--color-surface-floating);
+}
+html[data-platform="ios"] .srn-modal::before { content: ''; display: block; width: var(--size-60); height: var(--size-4); margin: var(--gap-6) auto var(--gap-0); border-radius: var(--radius-control-full); background: var(--color-icon-tertiary); }
+/* Bottom sheets: Enter/Sheet and Exit/Sheet (the full height from the bottom edge, Duration/Enter/M with Easing/Enter,
+   Duration/Exit/M with Easing/Exit). The sheet sits Gap/6 above the edge, so it travels its height plus that gap. */
+html[data-platform="ios"] .srn-modal.motion-enter-dialog { animation: ios-sheet-enter var(--motion-duration-enter-m) var(--motion-easing-enter) both; }
+html[data-platform="ios"] .srn-modal.motion-exit-dialog:is([data-exiting], .is-exiting) { animation: ios-sheet-exit var(--motion-duration-exit-m) var(--motion-easing-exit) forwards; }
+@keyframes ios-sheet-enter { from { transform: translateY(calc(100% + var(--gap-6))); } }
+@keyframes ios-sheet-exit { to { transform: translateY(calc(100% + var(--gap-6))); } }
+/* Enter/Scrim behind a sheet fades the scrim only, so the sheet stays opaque while it travels (the overlay holds both). */
+html[data-platform="ios"] .srn-modal-overlay.motion-enter-scrim:not(.ios-alert-overlay) { animation-name: ios-scrim-enter; }
+html[data-platform="ios"] .srn-modal-overlay.motion-exit-scrim:not(.ios-alert-overlay):is([data-exiting], .is-exiting) { animation-name: ios-scrim-exit; }
+@keyframes ios-scrim-enter { from { background-color: transparent; } }
+@keyframes ios-scrim-exit { to { background-color: transparent; } }
+@media (prefers-reduced-motion: reduce) {
+  html[data-platform="ios"] .srn-modal.motion-enter-dialog { animation-name: motion-enter-fade; }
+  html[data-platform="ios"] .srn-modal.motion-exit-dialog:is([data-exiting], .is-exiting) { animation-name: motion-exit-fade; }
+}
+html[data-platform="ios"] .srn-modal .srn-dialog-head { flex-direction: row-reverse; align-items: center; padding: var(--gap-6) var(--gap-16) var(--gap-0); min-height: var(--size-44); }
+html[data-platform="ios"] .srn-modal .srn-dialog-titles { text-align: center; padding-block-start: var(--gap-0); gap: var(--gap-4); }
+html[data-platform="ios"] .srn-modal .srn-dialog-head:has(.srn-button-icon) .srn-dialog-titles { padding-inline-end: calc(var(--size-44) + var(--gap-12)); }
+html[data-platform="ios"] .srn-modal .srn-dialog-head .srn-button-icon { background: var(--color-surface-frosted); border: var(--stroke-default) solid var(--color-stroke-subtle); width: var(--size-44); height: var(--size-44); }
+html[data-platform="ios"] .srn-modal .srn-dialog-body { padding: var(--gap-16) var(--gap-16) var(--gap-0); }
+/* SheetContent (Serenity, Dec 8, 2026): the header Gap/16 under the top of the sheet (the Grabber takes Gap/6 + Size/4,
+   then Gap/6), the close X Gap/16 from the leading edge, the body Gap/16 under the header, the Footer Gap/24 under the body
+   and Gap/24 above the bottom; the Footer is a vertical ButtonGroup: Buttons size l (Height/Field/L) at full width,
+   Gap/12 apart, the primary first (the markup keeps the web order, Cancel first, so the column is reversed). */
+html[data-platform="ios"] .srn-modal .srn-dialog-foot { padding: var(--gap-24) var(--gap-16) var(--gap-24); }
+/* A sheet taller than the screen scrolls under its Footer: the Footer stays at the bottom on the sheet's own surface, so
+   its Buttons and the Gap/24 under them are always there (as the Figma sheets show them). */
+html[data-platform="ios"] .srn-modal-overlay:not(.ios-alert-overlay) .srn-modal .srn-dialog-foot { position: sticky; bottom: var(--gap-0); background: var(--color-surface-floating); }
+html[data-platform="ios"] .srn-modal .srn-dialog-foot :is(.srn-button-group, .srn-button-row) { display: flex; flex-direction: column; flex-wrap: nowrap; gap: var(--gap-12); }
+html[data-platform="ios"] .srn-modal-overlay:not(.ios-alert-overlay) .srn-modal .srn-dialog-foot :is(.srn-button-group, .srn-button-row) { flex-direction: column-reverse; }
+html[data-platform="ios"] .srn-modal .srn-dialog-foot :is(.srn-button-group, .srn-button-row) > * { flex: 0 0 auto; width: 100%; min-height: var(--component-height-field-l); }
+
+/* Toasts sit under the status bar. */
+html[data-platform="ios"] .srn-toast-region { top: calc(var(--ios-status) + var(--gap-4)); }
+
+/* ---------- BiometricPrompt: the island grows to 152 with the Face ID glyph ---------- */
+.ios-biometric { position: fixed; top: 10px; left: 0; right: 0; z-index: calc(var(--prim-z-index-tooltip) + 1); display: flex; justify-content: center; pointer-events: none; }
+.ios-biometric-island { display: grid; place-items: center; width: 152px; height: 152px; border-radius: 38px; background: #000; color: #fff; transform-origin: top center; }
+.ios-biometric-island svg path { stroke-width: 0.75px; }
+.ios-biometric-shake { display: inline-grid; }
+/* check-circle-draw (BiometricPrompt isComplete=on): the stroke draws over Duration/Enter/M on Easing/Enter. The check is
+   green (the designer's choice, Dec 3, 2026; Serenity draws it Icon/StaticWhite/Default): Icon/OnContrast/Success, 8.98:1 on
+   the black island. */
+.ios-check-draw { color: var(--color-icon-oncontrast-success); }
+.ios-check-draw path { stroke-dasharray: 1; stroke-dashoffset: 1; animation: ios-check-draw var(--motion-duration-enter-m) var(--motion-easing-enter) forwards; }
+@keyframes ios-check-draw { to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) { .ios-check-draw path { animation: none; stroke-dashoffset: 0; } }
+
+/* ---------- Alert ---------- */
+.ios-alert-overlay { padding: var(--gap-16); }
+/* Alert (iOS system alert, Reference in Serenity): Apple's 300-wide card, floating glass (Elevation/Floating class in Ios.jsx). */
+.ios-alert {
+  width: calc(var(--size-320) - var(--size-20)); outline: none; border-radius: var(--radius-container-alert); padding: var(--gap-14);
+  background: var(--color-surface-frosted); border: var(--stroke-default) solid var(--color-stroke-subtle); color: var(--color-text-primary);
+}
+.ios-alert-dialog { outline: none; }
+.ios-alert-content { display: flex; flex-direction: column; gap: var(--gap-4); padding: var(--gap-8) var(--gap-8) 0; }
+.ios-alert-content h2, .ios-alert-content p { margin: 0; }
+.ios-alert-actions { display: flex; gap: var(--gap-8); margin-top: var(--gap-20); }
+.ios-alert-actions > * { flex: 1 1 0; min-width: 0; }
+.ios-alert-actions--vertical { flex-direction: column; }
+.ios-alert-actions--vertical > * { flex: none; }
+
+/* ---------- The device page on a wide screen: the app in an iPhone, with a short note and the map link ---------- */
+.ios-device-page { min-height: 100dvh; display: flex; align-items: center; justify-content: center; gap: var(--gap-64); padding: var(--gap-24); background: var(--color-surface-sunken); color: var(--color-text-primary); }
+.ios-device-note { max-width: var(--size-320); display: flex; flex-direction: column; gap: var(--gap-16); }
+.ios-device-side { display: contents; }
+.ios-device-note { order: 0; }
+.ios-device-holder { order: 1; }
+.ios-device-actions { order: 2; width: var(--size-320); max-height: calc(100dvh - 2 * var(--gap-24)); overflow-y: auto; display: flex; flex-direction: column; gap: var(--gap-16); }
+.ios-device-actions h2, .ios-device-actions p { margin: 0; }
+.ios-actions-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: var(--gap-16); counter-reset: act; }
+.ios-actions-list li { display: grid; grid-template-columns: var(--size-24) 1fr; column-gap: var(--gap-8); counter-increment: act; }
+.ios-actions-list li::before { content: counter(act); grid-row: span 2; color: var(--color-text-secondary); font: inherit; font-variant-numeric: tabular-nums; }
+.ios-actions-list li > span { grid-column: 2; }
+@media (max-width: 1279px) {
+  .ios-device-side { display: flex; flex-direction: column; gap: var(--gap-40); max-width: var(--size-320); max-height: calc(100dvh - 2 * var(--gap-24)); overflow-y: auto; }
+  .ios-device-actions { max-height: none; overflow: visible; }
+}
+.ios-device-note h1, .ios-device-note p { margin: 0; }
+.ios-device-links { display: flex; flex-direction: column; gap: var(--gap-8); margin: 0; padding: 0; list-style: none; }
+.ios-device-holder { flex: none; position: relative; }
+.ios-device { position: absolute; top: 0; left: 0; width: 414px; height: 868px; box-sizing: border-box; transform-origin: top left; padding: 12px; border-radius: 67px; background: #0b0b0c; box-shadow: 0 0 0 2px #2a2a2d, 0 30px 60px -20px rgb(0 0 0 / 0.45); }
+.ios-device iframe { display: block; width: 390px; height: 844px; border: 0; border-radius: 55px; background: var(--color-surface-default); }
+@media (max-width: 900px) { .ios-device-side, .ios-device-note, .ios-device-actions { display: none; } }
+
+/* Page motion (IosApp.jsx): Navigate/Fade between tabs, Navigate/Axis deeper and back, and between the steps of a
+   full-screen flow. Backwards fill only: once it ends, the page keeps no transform, so fixed parts inside stay fixed. */
+.ios-page:is(.motion-navigate-fade, .motion-navigate-axis), .ios-step:is(.motion-navigate-fade, .motion-navigate-axis) { animation-fill-mode: backwards; }
