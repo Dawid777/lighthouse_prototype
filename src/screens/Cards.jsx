@@ -146,7 +146,7 @@ function CardList({ preset = {}, selected: openId }) {
       <Header inline navCentred title="Cards" actions={actions}
         toggles={!IOS && load === 'ready' ? <TableBar part="views" views={CARD_VIEWS} value={saved} onChange={setSaved} /> : undefined} />
       {/* Lighthouse 2.0 (Figma Gen Z page, section A, 2.0 Cards 1290:26208): one big number and the cards themselves. */}
-      {!IOS && load === 'ready' && (
+      {load === 'ready' && (
         <>
           <div className="lh-section lh-hero">
             <Stat size="l" value={fmt(state.cards.filter((c) => c.listed === false).reduce((s, c) => s + c.balance, 0))}
