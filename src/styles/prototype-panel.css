@@ -54,8 +54,8 @@ html.is-prototype-staged, html.is-prototype-staged body { overflow: hidden; }
 .pp-frame.is-dragging .pp-iframe { pointer-events: none; }
 
 /* Web at 390: the phone browser (the iPhone's own status bar, island and home indicator sizes, as in ios.css), StatusBar over the Slot, the BrowserBar and the HomeIndicator over its bottom. */
-.pp-frame--web.pp-frame--mobile .pp-crop { display: flex; flex-direction: column; }
-.pp-frame--web.pp-frame--mobile .pp-iframe { flex: 1; height: auto; min-height: var(--size-0); }
+.pp-crop--phone { display: flex; flex-direction: column; }
+.pp-crop--phone .pp-iframe { flex: 1; height: auto; min-height: var(--size-0); }
 .pp-status {
   flex: none; height: 54px; display: grid; grid-template-columns: 1fr 126px 1fr; align-items: center;
   padding: var(--gap-0) var(--gap-24) var(--gap-0) var(--gap-32); color: var(--color-text-primary); background: var(--color-surface-default);

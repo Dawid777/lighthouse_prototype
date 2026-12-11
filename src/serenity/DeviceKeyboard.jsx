@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { cx } from './Button.jsx';
 
-// The iPhone keyboard of the phone frame (Serenity VirtualKeyboard, a copy of Apple's iOS 27 kit: operating-system chrome, never
+// The iPhone keyboard of the phone frame (the web at 390 and the iPhone app) (Serenity VirtualKeyboard, a copy of Apple's iOS 27 kit: operating-system chrome, never
 // product UI). It comes up when a field in the prototype takes focus, the way the phone does: content=numberPad (with the
 // decimal point) for a number field, letters for text, numbers after 123. The keys type into the focused field; return
 // closes it, as Done. The frame shrinks the page above it, so the focused field and the page's bottom bar stay in view
@@ -49,8 +49,10 @@ export function useFrameKeyboard(iframeRef, enabled) {
     frame.addEventListener('load', attach);
     return () => { frame.removeEventListener('load', attach); if (doc) { doc.removeEventListener('focusin', onIn); doc.removeEventListener('focusout', onOut); } };
   }, [iframeRef, enabled]);
-  // Keep the focused field in view once the page above the keyboard has shrunk.
+  // The page knows the keyboard is up (html[data-keyboard="open"]): the iPhone app hides its Tabs: Bar and HomeIndicator,
+  // which the keyboard covers on a phone. Then keep the focused field in view once the page above it has shrunk.
   useEffect(() => {
+    try { const root = iframeRef.current?.contentDocument?.documentElement; if (root) { if (kb) root.dataset.keyboard = 'open'; else delete root.dataset.keyboard; } } catch { /* cross-origin */ }
     if (!kb) return;
     const id = requestAnimationFrame(() => { try { iframeRef.current.contentDocument.activeElement?.scrollIntoView({ block: 'nearest' }); } catch { /* cross-origin */ } });
     return () => cancelAnimationFrame(id);

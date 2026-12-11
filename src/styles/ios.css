@@ -224,3 +224,7 @@ html[data-platform="ios"] .srn-toast-region { top: calc(var(--ios-status) + var(
 /* Page motion (IosApp.jsx): Navigate/Fade between tabs, Navigate/Axis deeper and back, and between the steps of a
    full-screen flow. Backwards fill only: once it ends, the page keeps no transform, so fixed parts inside stay fixed. */
 .ios-page:is(.motion-navigate-fade, .motion-navigate-axis), .ios-step:is(.motion-navigate-fade, .motion-navigate-axis) { animation-fill-mode: backwards; }
+
+/* The keyboard of the phone frame is up (PrototypePanel sets html[data-keyboard="open"]): on an iPhone it covers the Tabs: Bar
+   and the HomeIndicator, and the frame draws the HomeIndicator on top of it (VirtualKeyboard). A sheet rests on the keyboard. */
+html[data-keyboard="open"] :is(.ios-tabbar, .ios-home-indicator) { display: none; }
