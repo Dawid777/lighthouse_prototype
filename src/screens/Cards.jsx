@@ -20,7 +20,8 @@ const CARD_VIEWS = [{ id: 'all', label: 'All cards' }, { id: 'Physical', label: 
 const CARD_FIELDS = [{ id: 'status', label: 'Status', options: ['Active', 'Frozen', 'Suspended'], get: (c) => (c.frozen ? 'Frozen' : c.status) }];
 const CARD_SORTS = [{ id: 'Card', label: 'Card', kind: 'text', get: (c) => c.name }, { id: 'Spent', label: 'Spent this month', kind: 'number', get: (c) => c.spent }];
 import { CARD_DESIGNS } from '../seed.js';
-import { fmt, signed } from '../format.js';
+import { fmt, signed, compactK } from '../format.js';
+import { Chart, BarPlot } from '../serenity/Chart.jsx';
 import { PageActions } from '../serenity/PageActions.jsx';
 import { useFilters, FilterButton, FiltersDialog, FilterTags, NoMatches, SortButton, sortItems } from '../serenity/Filters.jsx';
 import { IOS, stepUp } from '../platform.js';
@@ -322,6 +323,52 @@ function useCardActions(c, preset = {}, page = (x) => `#/cards/${x}`) {
   return { dialog, setDialog, reveal, freeze, copyAddress, dialogs };
 }
 
+// What a card's page shows beyond its numbers (Dec 11, 2026, "the page is too empty"): where this month's spending went, the
+// last six months, where the card works and what happened to it. The Main card (c3) has its own content; the others take
+// the same shape from their own numbers (categories by the card's kind, months from the card's creation on).
+const MONTHS6 = ['May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct'];
+const C3_MONTHS = [640.1, 1102.45, 978.3, 1346.75, 1190.6, 1284.2];
+const CATS = {
+  Physical: [['Meals and coffee', 486.3, 24], ['Groceries', 318.4, 9], ['Transport', 214.7, 11], ['Office supplies', 172.8, 4], ['Other', 92.0, 3]],
+  Virtual: [['Software', 0.42], ['Cloud and hosting', 0.28], ['Advertising', 0.18], ['Other', 0.12]],
+};
+function cardInsights(c) {
+  const round = (v) => Math.round(v * 100) / 100;
+  let cats;
+  if (c.type === 'Physical') {
+    const scale = c.spent / 1284.2;
+    cats = CATS.Physical.map(([name, v, n]) => ({ name, amount: round(v * scale), count: Math.max(1, Math.round(n * scale)) }));
+  } else {
+    cats = CATS.Virtual.map(([name, share]) => ({ name, amount: round(c.spent * share), count: Math.max(1, Math.round((c.spent * share) / 60)) }));
+  }
+  if (cats.length) { const rest = round(c.spent - cats.slice(0, -1).reduce((a, x) => a + x.amount, 0)); cats[cats.length - 1].amount = rest; }
+  cats = c.spent > 0 ? cats.filter((x) => x.amount > 0) : [];
+  const from = Math.max(0, ['May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct'].indexOf((c.created || 'May').slice(0, 3)));
+  const months = MONTHS6.map((label, i) => ({ label, value: i < from ? 0 : i === 5 ? c.spent : round(C3_MONTHS[i] * (c.spent / 1284.2)) }));
+  const shown = months.filter((m, i) => i >= from && m.value > 0);
+  const avg = shown.length ? round(shown.reduce((a, m) => a + m.value, 0) / shown.length) : 0;
+  const max = Math.max(400, Math.ceil(Math.max(...months.map((m) => m.value)) / 400) * 400);
+  const physical = c.type === 'Physical';
+  const usage = [
+    ['Online payments', 'On'],
+    physical ? ['In shops and contactless', 'On'] : ['Apple Pay and Google Pay', 'On'],
+    ['Apple Pay', c.id === 'c3' ? 'On, iPhone 16 Pro, added May 5, 2026' : 'Not added'],
+    physical && ['ATM withdrawals', 'Off. Turn on Cash withdrawals in Spend controls'],
+    ['Payments abroad', 'On, no foreign transaction fee'],
+  ].filter(Boolean);
+  const activity = c.id === 'c3' ? [
+    ['Oct 2, 2026', 'Monthly limit raised to 2,000.00 USDC', 'by Dawid'],
+    ['Sep 14, 2026', 'Frozen for 2 hours, then unfrozen', 'by Dawid, from the iPhone app'],
+    ['Jun 18, 2026', 'Gambling and Cash withdrawals turned off', 'by Dawid'],
+    ['May 5, 2026', 'Activated and added to Apple Pay', 'iPhone 16 Pro'],
+    ['May 3, 2026', 'Ordered, sent to 21 Duxton Hill', 'Arrived May 5, 2026'],
+  ] : [
+    ...(c.frozen ? [[c.frozenAt || 'Today', 'Frozen', 'by Dawid']] : []),
+    [c.created, physical ? 'Ordered and activated' : 'Created', `by Dawid, on ${c.account}`],
+  ];
+  return { cats, months, avg, max, from, usage, activity };
+}
+
 function CardDetail({ id, tab, preset, open }) {
   const { state, dispatch } = useStore();
   const wide = useWide();
@@ -412,6 +459,60 @@ function CardDetail({ id, tab, preset, open }) {
       <div><Button size="s" variant="ghost" tone="secondary" onPress={() => go(`#/cards/${id}/transactions`)}>All transactions on this card</Button></div>
     </section>
   );
+  const ins = cardInsights(c);
+  const topCat = ins.cats.length ? Math.max(...ins.cats.map((x) => x.amount)) : 1;
+  const categoriesCard = (
+    <section className="lh-kpi-card lh-card-recent" aria-labelledby="card-cats">
+      <div className="lh-card-block-head">
+        <h2 id="card-cats" className="text-subtitle-small lh-card-recent-title">Where it went this month</h2>
+        <p className="text-body-small lh-secondary">{`${fmt(c.spent)} USDC in ${ins.cats.reduce((a, x) => a + x.count, 0)} payments`}</p>
+      </div>
+      {ins.cats.length ? (
+        <ul className="lh-card-cats">
+          {ins.cats.map((x) => (
+            <li key={x.name} className="lh-card-cat">
+              <div className="lh-card-cat-row">
+                <span className="text-body-medium">{x.name}</span>
+                <span className="text-body-small lh-secondary">{`${x.count} ${x.count === 1 ? 'payment' : 'payments'}`}</span>
+                <span className="text-body-medium num lh-card-cat-amount">{fmt(x.amount)}</span>
+              </div>
+              <span className="lh-card-cat-track" aria-hidden="true"><span className="lh-card-cat-fill" style={{ width: `${Math.max(2, (x.amount / topCat) * 100)}%` }} /></span>
+            </li>
+          ))}
+        </ul>
+      ) : <p className="text-body-medium lh-secondary">No payments on this card this month.</p>}
+    </section>
+  );
+  const monthsCard = (
+    <section className="lh-kpi-card lh-card-recent">
+      <Chart id="card-months" label="Spent by month" value={`${fmt(ins.avg)} USDC`} description="Average a month since the card was made, May–Oct 2026">
+        <BarPlot series={ins.months} max={ins.max} slots={6} format={(v, full) => (full ? `${fmt(v)} USDC` : v ? `${compactK(v)}` : '0')}
+          ariaLabel={`Spent by month on this card, ${ins.months.map((m) => `${m.label} ${m.value ? fmt(m.value) : 'none'}`).join(', ')}`} />
+      </Chart>
+    </section>
+  );
+  const usageCard = (
+    <section className="lh-kpi-card lh-card-recent" aria-labelledby="card-usage">
+      <h2 id="card-usage" className="text-subtitle-small lh-card-recent-title">Where it works</h2>
+      <DescriptionList columns items={ins.usage} />
+    </section>
+  );
+  const activityCard = (
+    <section className="lh-kpi-card lh-card-recent" aria-labelledby="card-activity">
+      <h2 id="card-activity" className="text-subtitle-small lh-card-recent-title">Card activity</h2>
+      <ol className="lh-card-activity">
+        {ins.activity.map(([date, what, who]) => (
+          <li key={date + what} className="lh-card-activity-item">
+            <span className="lh-card-activity-dot" aria-hidden="true" />
+            <div className="lh-card-activity-text">
+              <span className="text-body-medium">{what}</span>
+              <span className="text-body-small lh-secondary">{`${date} · ${who}`}</span>
+            </div>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
   const banners = (
     <>
       {unavailable && <Banner tone="neutral" title="This card is unavailable" action={<Link href="#/help">Contact support</Link>}>It can’t be used right now, and you can’t unfreeze it from here. Contact support to find out more.</Banner>}
@@ -464,11 +565,11 @@ function CardDetail({ id, tab, preset, open }) {
       <TabPanelOf name="card"><div className="lh-section lh-card-detail">
         {wide ? (
           <>
-            <div className="lh-card-detail-main">{banners}{cardBlock}{controls}</div>
-            <div className="lh-card-detail-side">{kpis}{recentCard}{facts}</div>
+            <div className="lh-card-detail-main">{banners}{cardBlock}{controls}{usageCard}{activityCard}</div>
+            <div className="lh-card-detail-side">{kpis}{recentCard}{categoriesCard}{monthsCard}{facts}</div>
           </>
         ) : (
-          <div className="lh-card-detail-main">{banners}{cardBlock}{kpis}{recentCard}{controls}{facts}</div>
+          <div className="lh-card-detail-main">{banners}{cardBlock}{kpis}{recentCard}{categoriesCard}{monthsCard}{controls}{usageCard}{activityCard}{facts}</div>
         )}
       </div></TabPanelOf>
       {dialogs}
