@@ -1,0 +1,617 @@
+/* Lighthouse app shell and the Home layout (Figma 1.0.a Home). Every value is a token.
+   Shell (SR-012, chapter 04 § App shell styles, inset): the page and the Sidebar on Surface/Sunken, the main column in one
+   white Pane (Corner radius/Container/M) Gap/8 from the frame edges. Below 1024 (SR-276): the TopBar over the page,
+   the Sidebar in a Sheet from the start edge, overlays as centred Modals. */
+
+.lh-skip { position: absolute; left: var(--gap-8); top: calc(var(--size-64) * -1); z-index: var(--prim-z-index-toast); padding: var(--gap-8) var(--gap-12); border-radius: var(--radius-control-xl); background: var(--color-fill-inverse-default); color: var(--color-text-oninverse-default); }
+.lh-skip:focus { top: var(--gap-8); box-shadow: 0 0 0 var(--size-4) var(--color-stroke-focus-neutral), 0 0 0 var(--size-2) var(--color-surface-default); }
+.lh-visually-hidden { position: absolute; width: var(--size-2); height: var(--size-2); overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.lh-app { display: flex; min-height: 100dvh; }
+.lh-sidebar {
+  position: sticky;
+  top: 0;
+  flex: none;
+  width: calc(var(--size-160) + var(--size-80));
+  height: 100dvh;
+  z-index: var(--prim-z-index-sticky);
+}
+.lh-app.is-rail .lh-sidebar { width: var(--size-64); }
+.lh-main { flex: 1 1 0; min-width: var(--size-0); padding: var(--gap-8) var(--gap-8) var(--gap-8) var(--gap-0); outline: none; }
+.lh-pane { min-height: calc(100dvh - var(--gap-8) * 2); background: var(--color-surface-default); border-radius: var(--radius-container-m); display: flex; flex-direction: column; }
+.lh-pane > .lh-page { flex: 1 1 auto; }
+/* A table page ends with its bottom bar Gap/16 above the bottom edge, at the bottom of the viewport when the content is
+   shorter (SR-203). */
+.lh-page:has(> .lh-table-bar) { padding-bottom: var(--gap-16); }
+.lh-table-bar { margin-top: auto; }
+.lh-page { display: flex; flex-direction: column; gap: var(--gap-40); padding: var(--gap-8) var(--gap-16) var(--gap-128); }
+.lh-drawer { height: 100%; outline: none; }
+
+/* Home */
+.lh-columns { display: flex; gap: var(--gap-40); align-items: flex-start; }
+.lh-column { flex: 1 1 0; min-width: var(--size-0); display: flex; flex-direction: column; gap: var(--gap-40); }
+.lh-section { padding-inline: var(--gap-16); }
+/* SR-285, one left edge under the PageHeader (decision 1B, Dec 8, 2026). A section's text starts where the title does
+   (Gap/16 in). A list with no surface at rest runs past that edge by its row inset (Gap/12), so its text keeps the edge
+   and only its hover fill reaches past it. A list straight in the page column starts Gap/4 in, the title's inset less
+   the row inset. */
+:is(.lh-section, .lh-settings) :is(.srn-gridlist-wrap, .srn-item.is-action):not(.srn-card *, .ios-app *, .lh-console *) { margin-inline: calc(var(--gap-12) * -1); }
+:is(.lh-home-column, .lh-column, .lh-page) > :is(.srn-gridlist-wrap, .lh-list-block):not(.ios-app *, .lh-console *), .lh-home-accounts:not(.ios-app *) { margin-inline: var(--gap-4); }
+/* The iPhone app and the consoles keep their own insets (Figma iOS and the consoles unchanged). */
+:is(.ios-app, .lh-console) .lh-section { padding-inline: var(--gap-12); }
+:is(.ios-app, .lh-console) .srn-gridlist-header { padding-inline: var(--gap-8); }
+.lh-stack { display: flex; flex-direction: column; gap: var(--gap-12); }
+.lh-stack--tight { gap: var(--gap-8); }
+.lh-stack h2 { margin: var(--gap-0); }
+.lh-actions { display: flex; gap: var(--gap-12); padding-inline: var(--gap-12); }
+.lh-stat-row { display: flex; gap: var(--gap-16); }
+.lh-stat-row > * { flex: 1 1 0; }
+.lh-list-block { display: flex; flex-direction: column; gap: var(--gap-8); }
+.lh-list-more { padding-inline: var(--gap-12); }
+
+/* Flows */
+.lh-step { display: contents; }
+.lh-muted { color: var(--color-text-tertiary); }
+.lh-amount-code { color: var(--color-text-tertiary); }
+.lh-break { overflow-wrap: anywhere; }
+.lh-copy-row { display: flex; align-items: center; gap: var(--gap-8); padding: var(--gap-10) var(--gap-12); border-radius: var(--radius-height-field-s); background: var(--color-surface-sunken); }
+.lh-copy-text { flex: 1 1 0; min-width: var(--size-0); }
+/* Send money › Payment sent: Feedback/Result with the success mark (Assets § Result animations). The ring draws over
+   Duration/Page with Easing/Enter; the check draws over Duration/Enter/L from Duration/Enter/L in, so it closes with the ring;
+   as it lands the mark settles by 4% (Easing/Default) and the rays draw out and leave (Easing/Exit). The copy comes in at
+   Duration/Enter/S + Stagger, what was sent after it, Done when the mark rests (Duration/Enter/L × 3 = 1.2 s). */
+.lh-sent {
+  --lh-sent-ring: var(--motion-duration-page);
+  --lh-sent-tick: var(--motion-duration-enter-l);
+  --lh-sent-land: calc(var(--motion-duration-enter-l) * 2);
+  --motion-result-copy: calc(var(--motion-duration-enter-s) + var(--motion-duration-stagger));
+  --motion-result-mark: calc(var(--lh-sent-land) + var(--motion-duration-enter-l));
+}
+.lh-sent-hero { display: flex; flex-direction: column; align-items: center; gap: var(--gap-24); padding-block: var(--gap-16) var(--gap-8); text-align: center; }
+.lh-sent-copy { display: flex; flex-direction: column; align-items: center; gap: var(--gap-4); }
+.lh-sent-copy .lh-amount { margin: var(--gap-0); }
+.lh-sent-copy strong { color: var(--color-text-primary); }
+.lh-sent-receipt { --motion-result-copy: calc(var(--motion-duration-enter-s) + var(--motion-duration-enter-m)); }
+.lh-sent .srn-dialog-foot { animation: motion-enter-fade var(--motion-duration-enter-m) var(--motion-easing-enter) var(--motion-result-mark) both; }
+.lh-sent-mark { width: var(--size-64); height: var(--size-64); overflow: visible; color: var(--color-icon-green-strong); }
+.lh-sent-mark path { fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; }
+.lh-sent-check { transform-box: view-box; transform-origin: center; animation: lh-sent-settle var(--motion-duration-enter-l) var(--motion-easing-default) var(--lh-sent-land) both; }
+.lh-sent-ring { animation: lh-sent-draw var(--lh-sent-ring) var(--motion-easing-enter) both; }
+.lh-sent-tick { animation: lh-sent-draw var(--lh-sent-tick) var(--motion-easing-enter) var(--motion-duration-enter-l) both; }
+.lh-sent-rays path { opacity: 0; animation: lh-sent-ray var(--motion-duration-enter-l) var(--motion-easing-exit) var(--lh-sent-land) both; }
+@keyframes lh-sent-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes lh-sent-settle { 40% { transform: scale(1.04); } }
+@keyframes lh-sent-ray { 0% { opacity: 1; stroke-dashoffset: 1; } 50% { opacity: 1; stroke-dashoffset: 0; } 100% { opacity: 0; stroke-dashoffset: -1; } }
+@media (prefers-reduced-motion: reduce) {
+  .lh-sent { --motion-result-copy: 0s; --motion-result-mark: 0s; }
+  .lh-sent-check, .lh-sent-ring, .lh-sent-tick { animation: none; }
+  .lh-sent-rays { display: none; }
+  .lh-sent-mark { animation: motion-enter-fade var(--motion-duration-enter-m) var(--motion-easing-enter) both; }
+}
+
+/* Desktop, narrow: one column */
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .lh-columns { flex-direction: column; }
+  .lh-column { width: 100%; }
+}
+
+/* Tablet and phone */
+@media (max-width: 1023px) {
+  body { background: var(--color-surface-default); }
+  .lh-app { display: block; }
+  .lh-main { padding: var(--gap-0); }
+  .lh-pane { border-radius: var(--radius-container-none); min-height: calc(100dvh - var(--size-60)); }
+  .lh-page { padding: var(--gap-8) var(--gap-4) var(--gap-128); }
+  .lh-columns { flex-direction: column; }
+  .lh-column { width: 100%; }
+  .lh-actions > * { flex: 1 1 0; min-width: var(--size-0); }
+  .srn-sidebar--drawer { padding-top: calc(var(--gap-16) + env(safe-area-inset-top)); padding-bottom: calc(var(--gap-12) + env(safe-area-inset-bottom)); }
+}
+@media (max-width: 767px) {
+  .srn-donut-row { gap: var(--gap-24); }
+  .srn-legend { width: auto; flex: 1 1 var(--size-128); }
+}
+
+/* The rail's Tooltips sit outside the Sidebar: Expand/Width clips only while the width changes, so the rail lets them out. */
+.lh-app.is-rail .lh-sidebar { overflow: visible; }
+
+/* ---------- Sign up: the split layout (template 3.0 Start: split; Figma 8:2971) ---------- */
+.lh-secondary { color: var(--color-text-secondary); margin: var(--gap-0); }
+.lh-auth { display: flex; min-height: 100dvh; background: var(--color-surface-default); }
+.lh-auth-form { flex: 1 1 0; min-width: var(--size-0); display: flex; flex-direction: column; }
+.lh-auth-header { display: flex; align-items: center; min-height: var(--size-72); padding-inline: var(--gap-32); }
+.lh-auth-logo { display: inline-flex; color: var(--color-icon-primary); border-radius: var(--radius-control-s); }
+.lh-auth-logo:focus-visible { box-shadow: 0 0 0 var(--size-2) var(--color-surface-default), 0 0 0 var(--size-4) var(--color-stroke-focus-neutral); outline: none; }
+.lh-auth-logo-inline { display: none; color: var(--color-icon-primary); align-items: center; gap: var(--gap-8); }
+.lh-auth-header { gap: var(--gap-8); }
+.lh-auth-product { color: var(--color-text-primary); }
+.lh-auth-main { flex: 1 1 auto; display: flex; align-items: center; justify-content: center; padding: var(--gap-24) var(--gap-16); outline: none; }
+.lh-auth-content { width: 100%; max-width: var(--size-360); display: flex; flex-direction: column; gap: var(--gap-24); }
+.lh-auth-heading { display: flex; flex-direction: column; gap: var(--gap-8); padding-block-end: var(--gap-8); }
+.lh-auth-heading h1 { margin: var(--gap-0); color: var(--color-text-primary); }
+.lh-auth-form-fields { display: flex; flex-direction: column; gap: var(--gap-24); }
+.lh-auth-footer { display: flex; justify-content: center; padding: var(--gap-24) var(--gap-16); }
+.lh-auth-brand { flex: 0 0 51%; padding: var(--gap-16); }
+.lh-auth-brand .srn-media-frame { position: sticky; top: var(--gap-16); height: calc(100dvh - var(--gap-16) * 2); }
+.lh-auth-media-below { display: none; }
+.lh-or { display: flex; align-items: center; gap: var(--gap-16); color: var(--color-text-secondary); }
+.lh-or::before, .lh-or::after { content: ''; flex: 1 1 0; height: var(--stroke-default); background: var(--color-stroke-subtle); }
+.lh-switch { display: flex; flex-wrap: wrap; gap: var(--gap-4); align-items: baseline; }
+.lh-inline-link { display: inline; padding: var(--gap-0); border: none; background: none; color: var(--color-text-primary); font: inherit; text-decoration: underline; text-underline-offset: var(--size-4); cursor: pointer; border-radius: var(--radius-control-s); }
+.lh-proto-note { margin: var(--gap-0); padding: var(--gap-8) var(--gap-12); border-radius: var(--radius-container-xs); background: var(--color-surface-sunken); color: var(--color-text-secondary); }
+.lh-country { display: inline-flex; align-items: center; gap: var(--gap-6); padding: var(--gap-0) var(--gap-4); margin-inline-start: calc(var(--gap-4) * -1); border: none; border-radius: var(--radius-control-s); background: transparent; color: var(--color-text-primary); cursor: pointer; }
+.lh-country-popover { width: var(--size-320); }
+.lh-country-dialog { display: flex; flex-direction: column; gap: var(--gap-8); padding: var(--gap-8); outline: none; }
+
+@media (max-width: 1023px) {
+  .lh-auth { flex-direction: column; }
+  .lh-auth-header, .lh-auth-brand { display: none; }
+  .lh-auth-logo-inline { display: inline-flex; }
+  .lh-auth-main { align-items: flex-start; padding: var(--gap-40) var(--gap-16) var(--gap-24); flex: 0 0 auto; }
+  .lh-auth-form { flex: 1 0 auto; }
+  .lh-auth.has-media-below .lh-auth-media-below { display: block; padding: var(--gap-16) var(--gap-24) var(--gap-24); }
+  .lh-auth-footer { margin-block-start: auto; }
+}
+@media (max-width: 767px) {
+  .lh-auth.has-media-below .lh-auth-media-below { display: none; }
+  .lh-auth-content { max-width: none; }
+}
+
+/* ---------- Identity verification: the full-focus flow (SR-150; Figma 17:6445) ---------- */
+.lh-flow { display: flex; flex-direction: column; min-height: 100dvh; background: var(--color-surface-default); color: var(--color-text-primary); }
+.lh-flow-header { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; min-height: var(--size-56); padding: var(--gap-8) var(--gap-32); }
+.lh-flow-leading { display: flex; justify-content: flex-start; }
+.lh-flow-center { display: flex; justify-content: center; }
+.lh-flow-center p { margin: var(--gap-0); }
+.lh-flow-trailing { display: flex; justify-content: flex-end; }
+.lh-flow-main { flex: 1 1 auto; display: flex; align-items: center; justify-content: center; padding: var(--gap-24) var(--gap-16) var(--gap-48); outline: none; }
+.lh-flow-column { width: 100%; max-width: var(--size-480); display: flex; flex-direction: column; gap: var(--gap-24); }
+.lh-flow-heading { display: flex; flex-direction: column; gap: var(--gap-8); padding-block-end: var(--gap-8); }
+.lh-flow-heading h1 { margin: var(--gap-0); }
+.lh-flow-jewel { display: inline-flex; margin-block-end: var(--gap-16); color: var(--color-icon-primary); }
+.lh-flow-form { display: flex; flex-direction: column; gap: var(--gap-24); }
+.lh-flow-steps { display: flex; flex-direction: column; gap: var(--gap-16); margin: var(--gap-0); padding: var(--gap-0); list-style: none; }
+.lh-flow-steps li { display: flex; gap: var(--gap-12); }
+.lh-flow-steps li > span:last-child { display: flex; flex-direction: column; gap: var(--gap-2); }
+.lh-flow-step-icon { display: inline-flex; flex: none; color: var(--color-icon-secondary); padding-block-start: var(--gap-2); }
+.lh-flow-trust { display: flex; align-items: center; gap: var(--gap-8); }
+.lh-flow-trust svg { flex: none; color: var(--color-icon-secondary); }
+.lh-flow--dark .lh-flow-column { align-items: center; text-align: center; }
+.lh-flow-caption { margin: var(--gap-0); color: var(--color-text-secondary); }
+.lh-viewfinder { display: grid; place-items: center; width: min(var(--size-320), 80vw); aspect-ratio: 1; color: var(--color-icon-primary); transition: opacity var(--motion-duration-feedback) var(--motion-easing-default); }
+.lh-viewfinder svg { width: 100%; height: 100%; }
+.lh-viewfinder.is-flash { opacity: 0.2; }
+.lh-viewfinder--face svg { width: 60%; height: 60%; }
+.lh-viewfinder--face path { stroke-width: 0.35; }
+.lh-shutter.srn-size-l { width: var(--size-64); height: var(--size-64); }
+@media (max-width: 1023px) {
+  .lh-flow-header { padding-inline: var(--gap-16); }
+  .lh-flow-main { align-items: flex-start; padding-block-start: var(--gap-40); }
+  .lh-flow--dark .lh-flow-main { align-items: center; padding-block-start: var(--gap-24); }
+}
+
+/* ---------- Prototype map ---------- */
+.lh-map { max-width: var(--layout-container-reading); margin-inline: auto; padding: var(--gap-48) var(--gap-16) var(--gap-96); display: flex; flex-direction: column; gap: var(--gap-32); outline: none; color: var(--color-text-primary); }
+.lh-map-head { display: flex; flex-direction: column; gap: var(--gap-8); color: var(--color-icon-primary); }
+.lh-map-head h1, .lh-map-group h2 { margin: var(--gap-0); color: var(--color-text-primary); }
+.lh-map-group { display: flex; flex-direction: column; gap: var(--gap-12); }
+.lh-map-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(var(--size-160) + var(--size-80)), 1fr)); gap: var(--gap-8) var(--gap-24); margin: var(--gap-0); padding: var(--gap-0); list-style: none; }
+
+/* ---------- App pages: detail layout, forms, filters ---------- */
+.lh-h2 { margin: var(--gap-0); }
+.lh-detail { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--gap-40); align-items: start; }
+.lh-detail-main, .lh-detail-side { display: flex; flex-direction: column; gap: var(--gap-24); min-width: var(--size-0); }
+.lh-form { display: flex; flex-direction: column; gap: var(--gap-24); max-width: var(--size-480); }
+.lh-form--wide { max-width: calc(var(--size-480) + var(--size-160)); }
+.lh-form-actions { margin-block-start: var(--gap-8); }
+.lh-field-row { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap-16); }
+.lh-row-between { display: flex; justify-content: space-between; align-items: center; gap: var(--gap-12); }
+.lh-row-start { display: flex; align-items: center; gap: var(--gap-16); }
+.lh-actions--flush { padding-inline: var(--gap-0); }
+/* Payments summary (Figma 1.0 Inbox): To pay, the Overdue Meter with its note, Due this week. */
+.lh-month-step { display: flex; align-items: center; gap: var(--gap-8); }
+.lh-month-label { margin: var(--gap-0); color: var(--color-text-secondary); min-width: var(--size-96); text-align: center; }
+.lh-pay-summary { display: flex; flex-direction: column; gap: var(--gap-16); }
+.lh-filter-select { width: calc(var(--size-160) + var(--size-80)); }
+/* PaymentCard (Figma component): 400 × 252 at most, Corner radius 16 (Container/L), the design as its background (set inline). */
+.lh-payment-card { position: relative; display: flex; flex-direction: column; justify-content: space-between; width: 100%; max-width: calc(var(--size-360) + var(--size-40)); aspect-ratio: 400 / 252; padding: var(--gap-24); border-radius: var(--radius-container-l); color: var(--color-text-staticwhite-default); box-shadow: inset 0 0 0 var(--stroke-default) rgb(255 255 255 / 0.16); overflow: hidden; }
+.lh-payment-card.is-light { color: var(--color-text-staticblack-default); box-shadow: inset 0 0 0 var(--stroke-default) rgb(255 255 255 / 0.6); }
+.lh-payment-card-top, .lh-payment-card-bottom { display: flex; align-items: center; justify-content: space-between; gap: var(--gap-8); }
+.lh-payment-card-owner { display: inline-flex; align-items: center; gap: var(--gap-6); }
+/* The type is a Badge subtle, size s: staticColor=white on the dark designs, staticColor=black on the light ones (as the
+   Figma component). The edge strokes and the artwork stay the card's own image. */
+.lh-payment-card-type { padding: 0 var(--gap-4); border-radius: var(--radius-control-s); background: var(--color-fill-staticwhite-secondary-default); color: var(--color-text-staticwhite-default); line-height: var(--size-16); }
+.lh-payment-card.is-light .lh-payment-card-type { background: var(--color-fill-staticblack-secondary-default); color: var(--color-text-staticblack-default); }
+.lh-payment-card-number { font-size: var(--type-size-20); line-height: var(--size-24); letter-spacing: 0.04em; white-space: pre; }
+.lh-payment-card-expiry { color: var(--color-text-staticwhite-subtle); }
+.lh-payment-card.is-light .lh-payment-card-expiry { color: var(--color-text-staticblack-subtle); }
+.lh-payment-card svg { flex: none; }
+
+/* Cards 1.1: the card column (400) and the details column, Gap/64 between. */
+.lh-card-detail { display: grid; grid-template-columns: minmax(0, calc(var(--size-360) + var(--size-40))) minmax(0, 1fr); gap: var(--gap-64); align-items: start; }
+.lh-card-detail-main { display: flex; flex-direction: column; gap: var(--gap-24); min-width: var(--size-0); }
+.lh-card-detail-side { display: flex; flex-direction: column; gap: var(--gap-40); min-width: var(--size-0); }
+.lh-split-actions { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap-16); }
+/* Cards 1.1 Recent transactions on this card (Dec 10, 2026): the KPI card's box (Stroke/Subtle, Container/M), Gap/24 inside, the
+   title, a short Table and the link to the card's Transactions; the first text 24 from the box edge, like the KPI cells. */
+.lh-card-recent { display: flex; flex-direction: column; gap: var(--gap-16); padding: var(--gap-24); }
+.lh-card-recent-title { margin: var(--gap-0); }
+.lh-card-recent > div:last-child { margin-inline-start: calc(-1 * var(--gap-12)); }
+/* Its table as drawn in Figma 1.1 (Home/Table row): the header on a Surface/Sunken band, rows without lines, the columns over the
+   whole width and the amount at the end; a departure from SR-273 the designer chose with the screen (Dec 10, 2026). */
+.lh-card-recent-table { margin-inline: var(--gap-0); overflow-x: visible; }
+.lh-card-recent-table .srn-table { min-width: var(--size-0); }
+.lh-card-recent-table :is(.srn-table-col, .srn-table-cell) { width: auto; padding: var(--gap-10) var(--gap-12); border-bottom: none; }
+.lh-card-recent-table :is(.srn-table-col, .srn-table-cell).is-end { width: 1%; }
+.lh-card-recent-table .srn-table-col { background: var(--color-surface-sunken); }
+.lh-card-recent-table .srn-table-col:first-child { border-start-start-radius: var(--radius-container-xs); border-end-start-radius: var(--radius-container-xs); }
+.lh-card-recent-table .srn-table-col:last-child { border-start-end-radius: var(--radius-container-xs); border-end-end-radius: var(--radius-container-xs); }
+.lh-card-recent-table :is(.srn-table-head > tr, .srn-table-row)::after { display: none; }
+@media (max-width: 1023px) { .lh-card-detail-main { gap: var(--gap-32); } }
+@media (max-width: 767px) {
+  .lh-card-recent { padding: var(--gap-16); }
+  /* Below 768 the three numbers of a card stack, one per row with a line between (Figma 1.1 Default 390). */
+  .lh-card-kpis .lh-kpi-strip { grid-template-columns: minmax(0, 1fr); }
+  .lh-card-kpis .lh-kpi-strip .lh-kpi-cell { grid-column: auto; border-inline-start: none; border-top: none; }
+  .lh-card-kpis .lh-kpi-strip .lh-kpi-cell + .lh-kpi-cell { border-top: var(--stroke-default) solid var(--color-stroke-subtle); }
+}
+.lh-card-cancel { display: flex; }
+/* 1.1.g: the card details can't be selected or copied (in the product they sit in the card partner's frame). */
+.lh-no-copy { user-select: none; -webkit-user-select: none; }
+.lh-card-tx { gap: var(--gap-24); }
+.lh-table-foot { display: flex; justify-content: flex-end; padding-block: var(--gap-12); }
+.lh-search-row { padding-block-end: var(--gap-0); max-width: var(--size-480); }
+.lh-grouped + .lh-grouped { margin-block-start: var(--gap-8); }
+.lh-grouped .srn-gridlist-value { color: var(--color-text-primary); }
+
+/* Cards 1.2 – 1.4: one centred column, 480 wide, the card visual centred over it. */
+.lh-form--centred { margin-inline: auto; width: 100%; padding-block-start: var(--gap-40); }
+.lh-card-visual { display: flex; justify-content: center; }
+.lh-wide-button { width: 100%; }
+/* 1.3 New card from 1024 (Figma 1.3 Default, 1.3.a): the Pane split exactly in half. The split takes back the page's
+   padding, so the grey half (Surface/Sunken) runs from the top of the Pane to its bottom and to its end edge; the white
+   half keeps the page's padding and Gap/40 between the header and the form. The card sits in the middle of the viewport
+   while the form scrolls, and its look cross-fades (new-card-art). */
+.lh-new-card { display: grid; grid-template-columns: 1fr 1fr; flex: 1 1 auto; margin: calc(var(--gap-8) * -1) calc(var(--gap-16) * -1) calc(var(--gap-128) * -1); }
+.lh-new-card-left { display: flex; flex-direction: column; gap: var(--gap-40); min-width: var(--size-0); padding: var(--gap-8) var(--gap-16) var(--gap-40); }
+.lh-new-card-form { max-width: none; }
+.lh-new-card-preview { background: var(--color-surface-sunken); border-start-end-radius: var(--radius-container-m); border-end-end-radius: var(--radius-container-m); }
+.lh-new-card-stage { position: sticky; top: var(--gap-8); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--gap-24); height: calc(100dvh - var(--gap-8) * 2); padding: var(--gap-40); }
+.lh-new-card-art { width: 100%; max-width: calc(var(--size-360) + var(--size-40)); view-transition-name: new-card-art; }
+.lh-new-card-caption { display: flex; flex-direction: column; align-items: center; gap: var(--gap-4); text-align: center; }
+:root.lh-vt-card::view-transition-old(root), :root.lh-vt-card::view-transition-new(root) { animation: none; }
+::view-transition-old(new-card-art), ::view-transition-new(new-card-art) { animation-duration: var(--motion-duration-toggle); animation-timing-function: var(--motion-easing-default); }
+.lh-card-ready { padding-block-start: var(--gap-24); }
+.lh-card-ready-art .lh-payment-card { max-width: none; }
+@media (max-width: 1023px) {
+  .lh-card-detail { grid-template-columns: minmax(0, 1fr); gap: var(--gap-32); }
+  .lh-card-cancel { justify-content: center; }
+  .lh-form--centred { padding-block-start: var(--gap-24); }
+}
+@media (max-width: 767px) {
+  /* Below 768 the form takes the whole width; from 768 it stays the 480 column of the desktop (comments #52 to #55, Dec 8, 2026). */
+  .lh-form--centred { max-width: none; padding-block-start: var(--gap-16); }
+  .lh-card-visual { justify-content: flex-start; }
+  .lh-card-detail-main .lh-payment-card, .lh-card-visual .lh-payment-card { max-width: none; }
+}
+.lh-invoice-paper { display: flex; flex-direction: column; gap: var(--gap-16); padding: var(--gap-24); border: var(--stroke-default) solid var(--color-stroke-subtle); border-radius: var(--radius-container-m); }
+.lh-invoice-paper h2 { margin: var(--gap-0); }
+.lh-qr { display: grid; grid-template-columns: repeat(9, 1fr); width: var(--size-160); aspect-ratio: 1; margin-inline: auto; padding: var(--gap-8); border-radius: var(--radius-container-s); background: var(--color-surface-staticwhite-default); }
+.lh-qr span.on { background: var(--color-fill-inverse-default); }
+[data-theme="dark"] .lh-qr span.on { background: var(--color-surface-inverse); }
+/* Settings (Figma 1.0 Settings): one narrow column, the avatar centred over Change photo, Email with Change beside it. */
+.lh-settings { gap: var(--gap-24); }
+.lh-avatar-edit { display: flex; flex-direction: column; align-items: center; gap: var(--gap-8); }
+.srn-avatar--xl { width: var(--size-128); height: var(--size-128); }
+.lh-email-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: var(--gap-8); }
+.lh-settings-security { padding-block-start: var(--gap-24); }
+.lh-full { width: 100%; }
+@media (max-width: 767px) { .lh-full-phone { width: 100%; } }
+@media (max-width: 1023px) {
+  .lh-detail { grid-template-columns: minmax(0, 1fr); gap: var(--gap-24); }
+  .lh-field-row { grid-template-columns: 1fr; }
+}
+
+/* ---------- Internal consoles ---------- */
+.lh-console-grid { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: var(--gap-16); align-items: start; }
+/* Case header of the consoles: Badges, the note and the actions on one row under the title (Figma Case meta). */
+.lh-case-meta { display: flex; align-items: center; flex-wrap: wrap; gap: var(--gap-8); margin-top: calc(var(--gap-24) * -1); }
+.lh-case-note { margin: var(--gap-0); }
+.lh-case-actions { display: flex; gap: var(--gap-8); margin-inline-start: auto; }
+.lh-stack--16 { gap: var(--gap-16); }
+.lh-card-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--gap-8); padding-top: var(--gap-8); }
+.lh-group-head { display: flex; align-items: center; gap: var(--gap-8); margin: var(--gap-0); }
+.lh-case-meta-inline { display: flex; align-items: center; gap: var(--gap-8); margin: var(--gap-0); }
+.lh-stat-row--4 { flex-wrap: wrap; }
+.lh-stat-row--4 > * { flex: 1 1 calc(var(--size-160) + var(--size-20)); }
+.lh-thread { display: flex; flex-direction: column; gap: var(--gap-12); margin: var(--gap-0); padding: var(--gap-0); list-style: none; }
+.srn-message { display: flex; flex-direction: column; gap: var(--gap-4); align-items: flex-start; }
+.srn-message p { margin: var(--gap-0); }
+.srn-message-author { color: var(--color-text-secondary); }
+.srn-message-bubble { display: flex; flex-direction: column; gap: var(--gap-4); padding: var(--gap-10) var(--gap-14); border-radius: var(--radius-container-l); max-width: calc(var(--size-160) * 2); }
+.srn-message-bubble.is-subtle { background: var(--color-surface-sunken); color: var(--color-text-primary); }
+.srn-message-bubble.is-solid { background: var(--color-fill-inverse-default); color: var(--color-text-oninverse-default); }
+.srn-message-time { opacity: 0.72; }
+.lh-app-frame { max-width: calc(var(--size-320) * 2 + var(--size-80)); }
+.lh-card-foot { display: flex; align-items: center; gap: var(--gap-12); flex-wrap: wrap; padding-top: var(--gap-8); }
+.lh-card-foot > p { flex: 1 1 calc(var(--size-160) + var(--size-80)); margin: var(--gap-0); }
+.lh-card-foot > :last-child { margin-inline-start: auto; }
+.lh-signin-body { display: flex; flex-direction: column; gap: var(--gap-24); }
+.lh-signin-body > p { margin: var(--gap-0); }
+.lh-signin-title { margin: var(--gap-0); }
+.lh-signin-links { display: flex; flex-direction: column; align-items: center; }
+.lh-danger-text { color: var(--color-text-danger); }
+@media (max-width: 1023px) {
+  .lh-console-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+.lh-draft-actions { align-items: flex-start; }
+.lh-push-end { margin-inline-start: auto; }
+
+.lh-narrow { display: flex; flex-direction: column; gap: inherit; width: 100%; max-width: calc(var(--size-320) * 2 + var(--size-48)); margin-inline: auto; }
+.lh-form--wide { max-width: none; }
+.lh-inv-detail { gap: var(--gap-40); }
+.lh-inv-detail > .lh-detail-main, .lh-inv-detail > .lh-detail-side { width: 100%; }
+.lh-settings > .srn-page-header { padding-inline: var(--gap-0); }
+.lh-settings .lh-section-label { margin: var(--gap-0); color: var(--color-text-secondary); }
+.lh-settings .lh-form { max-width: none; }
+@media (max-width: 767px) { .lh-settings { padding-inline: var(--gap-12); } }
+/* Consoles after the Serenity review (Dec 2, 2026): record pages and the queue table page. */
+.lh-stack--40 { gap: var(--gap-40); }
+.lh-stack--24 { gap: var(--gap-24); }
+.lh-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap-40); align-items: start; }
+.lh-form-col { max-width: calc(var(--size-480) + var(--size-80)); gap: var(--gap-24); }
+.lh-console-actions { display: flex; flex-wrap: wrap; gap: var(--gap-8); padding-block-start: var(--gap-16); }
+.lh-table-bar { display: flex; justify-content: space-between; align-items: center; gap: var(--gap-12); padding-block: var(--gap-12); }
+.lh-table-views { display: flex; align-items: center; gap: var(--gap-8); }
+@media (max-width: 1023px) { .lh-pair { grid-template-columns: minmax(0, 1fr); } }
+.lh-who { display: inline-flex; align-items: center; gap: var(--gap-8); }
+.lh-who-mark { display: inline-flex; color: var(--color-icon-primary); }
+.lh-who-icon { display: inline-grid; place-items: center; color: var(--color-icon-secondary); }
+.srn-avatar--xs { width: var(--size-24); height: var(--size-24); }
+
+/* Consoles, desktop-only (Dec 2, 2026): 1728, 1440 and 1024. Below 1280 the page tabs take their own row under the title,
+   as the Sections row of the 1024 frames (the Dashboard template's detail page). Tables (SR-207): no column grows into
+   spare width, which stays at the end of the table; cells keep one line, and a table wider than its Pane scrolls. */
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .lh-console .srn-page-header--inline .srn-page-bar { flex-wrap: wrap; row-gap: var(--gap-8); }
+  .lh-console .srn-page-header--inline .srn-page-toggles { order: 3; flex: 1 1 100%; justify-content: flex-start; }
+}
+/* Console tables fit their columns by SR-207, as every Table (components.css). */
+
+/* ---------- Home on the iPhone (Figma iOS 1.0 Home, variant K) ---------- */
+.lh-home-ios { display: flex; flex-direction: column; gap: var(--gap-40); padding-block-end: var(--gap-24); }
+.lh-home-ios--error { flex: 1 0 auto; justify-content: center; min-height: 60dvh; }
+.lh-home-actions { display: flex; flex-wrap: wrap; gap: var(--gap-8); padding-inline: var(--gap-12); }
+.lh-home-actions .srn-button-label { display: inline-flex; align-items: center; gap: var(--gap-8); }
+.lh-home-accounts { display: flex; flex-direction: column; gap: var(--gap-8); }
+.lh-home-accounts .srn-gridlist-header { padding-block: var(--gap-0); }
+.lh-account-carousel { display: flex; align-items: stretch; gap: var(--gap-12); overflow-x: auto; padding-inline: var(--gap-12); scroll-snap-type: x mandatory; scroll-padding-inline: var(--gap-12); scrollbar-width: none; }
+.lh-account-carousel::-webkit-scrollbar { display: none; }
+.lh-account-tile { flex: none; width: calc(var(--size-160) + var(--size-80)); display: flex; flex-direction: column; gap: var(--gap-16); padding: var(--gap-16); border: none; border-radius: var(--radius-container-l); background: var(--color-surface-sunken); color: var(--color-text-primary); text-align: start; font: inherit; scroll-snap-align: start; cursor: pointer; outline: none; }
+.lh-account-tile--new { align-items: center; justify-content: center; gap: var(--gap-12); background: transparent; border: var(--stroke-default) dashed var(--color-stroke-default); text-align: center; }
+.lh-account-head { display: flex; align-items: center; justify-content: space-between; gap: var(--gap-8); }
+.lh-account-plate { display: inline-flex; align-items: center; justify-content: center; width: var(--size-40); height: var(--size-40); border-radius: var(--radius-control-full); background: var(--color-surface-default); color: var(--color-icon-primary); }
+.lh-account-plate--sunken { background: var(--color-surface-sunken); }
+.lh-account-name, .lh-account-new-text { display: flex; flex-direction: column; gap: var(--gap-4); }
+.lh-account-amount { display: flex; flex-direction: column; gap: var(--gap-8); }
+.lh-account-caption { color: var(--color-text-secondary); }
+.lh-account-meter { display: block; }
+.srn-avatar--m { width: var(--size-40); height: var(--size-40); }
+.srn-avatar--icon { display: inline-flex; align-items: center; justify-content: center; box-shadow: none; color: var(--color-icon-secondary); }
+.srn-gridlist-leading { display: inline-flex; flex: none; }
+.srn-skeleton { display: block; height: var(--component-height-control-xs); border-radius: var(--radius-control-s); background-color: var(--color-fill-foreground); }
+.srn-skeleton--avatar { width: var(--size-40); height: var(--size-40); }
+.lh-skeletons { display: flex; flex-direction: column; gap: var(--gap-12); }
+.lh-skeleton-rows { display: flex; flex-direction: column; }
+.lh-skeleton-row { display: flex; align-items: center; gap: var(--gap-12); padding: var(--gap-12); }
+.lh-skeleton-text { flex: 1 1 0; display: flex; flex-direction: column; gap: var(--gap-8); }
+.lh-contents { display: contents; }
+
+/* PaymentCard: Thumbnail next to a card name (Figma 920:143406): Size/32 × Size/20, Corner radius/Control/S, Stroke/Subtle edge. */
+.lh-card-thumb { flex: none; display: inline-block; width: var(--size-32); height: var(--size-20); border-radius: var(--radius-control-s); box-shadow: inset 0 0 0 var(--stroke-default) var(--color-stroke-subtle); }
+.lh-card-name { display: flex; align-items: center; gap: var(--gap-8); }
+
+/* Tasks as cards (Figma Tasks 1.0, Dec 8, 2026, board 885:13514; TaskCard 883:8954). From 1024 a board of three columns
+   (Surface/Sunken, Corner radius/Container/M, Gap/8) with Surface/Default cards; below 1024 the groups one under another,
+   cards two in a row from 768 and one on a phone, on Surface/Sunken. */
+.lh-task-board { display: flex; flex-direction: column; gap: var(--gap-32); }
+.lh-task-col { display: flex; flex-direction: column; gap: var(--gap-12); min-width: var(--size-0); }
+.lh-task-col-head { display: flex; align-items: center; gap: var(--gap-8); margin: var(--gap-0); font: inherit; }
+.lh-task-cards { display: grid; grid-template-columns: 1fr; gap: var(--gap-12); }
+@media (min-width: 768px) { .lh-task-cards { grid-template-columns: 1fr 1fr; } }
+.lh-task-board--columns { display: grid; grid-template-columns: repeat(var(--lh-task-cols, 3), minmax(0, 1fr)); gap: var(--gap-16); align-items: start; }
+.lh-task-board--columns .lh-task-col { gap: var(--gap-8); padding: var(--gap-8); border-radius: var(--radius-container-m); background: var(--color-surface-sunken); }
+.lh-task-board--columns .lh-task-col-head { padding: var(--gap-4) var(--gap-8); }
+.lh-task-board--columns .lh-task-cards { grid-template-columns: 1fr; gap: var(--gap-8); }
+.lh-task-card { display: flex; flex-direction: column; align-items: stretch; gap: var(--gap-12); padding: var(--gap-16); border: none; border-radius: var(--radius-container-l); background: var(--color-surface-sunken); color: var(--color-text-primary); text-align: start; font: inherit; outline: none; }
+button.lh-task-card { cursor: pointer; }
+.lh-task-board--columns .lh-task-card { background: var(--color-surface-default); }
+.lh-task-icon { flex: none; display: flex; align-items: center; justify-content: center; width: var(--size-32); height: var(--size-32); border-radius: var(--radius-control-full); background: var(--color-surface-default); color: var(--color-icon-primary); }
+.lh-task-board--columns .lh-task-icon { background: var(--color-surface-sunken); }
+.lh-task-text { display: flex; flex-direction: column; gap: var(--gap-2); min-width: var(--size-0); }
+.lh-task-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--gap-8); }
+.lh-task-person { display: flex; align-items: center; gap: var(--gap-8); min-width: var(--size-0); }
+.lh-warning { color: var(--color-text-warning); margin: var(--gap-0); }
+.lh-sheet-form { display: flex; flex-direction: column; flex: 1 1 auto; }
+
+/* Home, one column (Figma 1.0 Home: one column, Dec 8, 2026): Layout/Container/Reading wide, at the start of the Pane so
+   it shares the PageHeader's left edge (SR-019 a dashboard is not centred, SR-285; decision 1A 2A, Dec 8, 2026); Send
+   and Add money at the end of the PageHeader. */
+.lh-home-column { width: 100%; max-width: var(--layout-container-reading); margin-inline: 0; display: flex; flex-direction: column; gap: var(--gap-40); }
+.lh-header-actions { margin-inline-start: auto; display: flex; align-items: center; gap: var(--gap-8); }
+/* In the 720 column the three tiles share the width from 768 up (Figma: 232 each, Gap/12); on a phone they scroll. */
+@media (min-width: 768px) {
+  .lh-home-column .lh-account-carousel { overflow-x: visible; }
+  .lh-home-column .lh-account-tile { flex: 1 1 0; width: auto; min-width: var(--size-0); }
+}
+
+/* Home cards (Figma 1.0.cy AE Simple cards, Dec 10, 2026, after the designer's card 1181:413669): four columns from 1024,
+   two from 768, one on a phone; the card edge on the title's edge (SR-285). Each card: Surface/Raised, Stroke/Subtle,
+   Corner radius/Container/M, Gap/20 padding, Gap/8 between the name and the number, the sentence at the bottom. The name's
+   link covers the card; hover and the focus ring belong to the card. */
+.lh-widgets { display: grid; grid-template-columns: 1fr; gap: var(--gap-16); padding-block-end: var(--gap-128); }
+@media (min-width: 768px) { .lh-widgets { grid-template-columns: repeat(2, minmax(var(--size-0), 1fr)); } }
+@media (min-width: 1024px) { .lh-widgets { grid-template-columns: repeat(4, minmax(var(--size-0), 1fr)); } }
+.lh-widget { position: relative; display: flex; flex-direction: column; gap: var(--gap-8); min-width: var(--size-0); min-height: calc(var(--size-160) + var(--size-64));
+  padding: var(--gap-20); background: var(--color-surface-raised); border: var(--stroke-default) solid var(--color-stroke-subtle); border-radius: var(--radius-container-m);
+  color: var(--color-text-primary); transition-property: border-color; transition-duration: var(--motion-duration-feedback); transition-timing-function: var(--motion-easing-default); }
+.lh-widget:has(.lh-widget-cover[data-hovered]) { border-color: var(--color-stroke-default); }
+.lh-widget-ring { position: absolute; inset: var(--size-0); border-radius: var(--radius-container-m); pointer-events: none; }
+.lh-widget-cover[data-focus-visible] + .lh-widget-ring { box-shadow: 0 0 0 var(--size-4) var(--color-stroke-focus-neutral), 0 0 0 var(--size-2) var(--color-surface-default); }
+.lh-widget-title { margin: var(--gap-0); min-width: var(--size-0); color: var(--color-text-secondary); }
+.lh-widget-cover { color: inherit; text-decoration: none; outline: none; cursor: pointer; }
+.lh-widget-cover::after { content: ''; position: absolute; inset: var(--size-0); border-radius: inherit; }
+.lh-widget-number { font-weight: var(--type-weight-semibold); }
+.lh-widget-desc { margin: var(--gap-0); margin-block-start: auto; color: var(--color-text-secondary); }
+/* The link with an arrow, also used by the reminder banner. */
+.lh-widget-link { display: inline-flex; align-items: center; gap: var(--gap-6); }
+/* Home loading (Figma 1.0.c): each Skeleton sits in a line as tall as the text it stands for, so a widget keeps its size. */
+.lh-skeleton-line { display: flex; align-items: center; height: 1lh; }
+
+/* Tasks: the task beside the board (Figma Tasks 1.2.b Docked panel, Dec 10, 2026; Sheet § Docked panel). The shell's second
+   Pane, Size/360, Gap/8 from the first; it stays in view while the board scrolls. The open TaskCard is selected
+   (Fill/Selected/Default, Stroke/Selected/Default). */
+.lh-main { display: flex; align-items: flex-start; gap: var(--gap-8); }
+.lh-main > .lh-pane { flex: 1 1 0; min-width: var(--size-0); }
+.lh-aside-slot:empty { display: none; }
+.lh-aside-slot { flex: 0 0 var(--size-360); position: sticky; top: var(--gap-8); }
+.lh-aside { display: flex; flex-direction: column; width: var(--size-360); max-height: calc(100dvh - var(--gap-8) * 2); min-height: calc(100dvh - var(--gap-8) * 2); overflow-y: auto; background: var(--color-surface-default); border-radius: var(--radius-container-m); view-transition-name: task-aside; }
+.lh-task-board--docked.lh-task-board--columns { grid-template-columns: repeat(auto-fit, minmax(var(--size-320), 1fr)); }
+.lh-task-card.is-selected, .lh-task-board--columns .lh-task-card.is-selected { background: var(--color-fill-selected-default); box-shadow: inset 0 0 0 var(--stroke-default) var(--color-stroke-selected-default); }
+.lh-flush { margin: var(--gap-0); }
+/* Cards 1.0.j: the docked card panel (card, actions, spent this month, facts), Gap/24 between blocks as on the Figma panel. */
+.lh-card-aside { display: flex; flex-direction: column; gap: var(--gap-24); }
+.lh-card-aside-actions { display: flex; gap: var(--gap-8); align-items: center; }
+.lh-card-aside-actions > .srn-button { flex: 1 1 0; }
+.lh-pane:has(.lh-task-board--columns) { view-transition-name: task-board; view-transition-class: motion-expand-morph; }
+/* Cards list after Mercury (Figma Cards 1.0, 1.0.j): rows l (Gap/12 above and below the two lines). Dec 10, 2026: the columns
+   hug their content again (SR-207), so Status, Account, Type and Spent this month sit close to each other; the spare width
+   stays empty after the last column. */
+.lh-cards-table .srn-table-cell { padding-block: var(--gap-6); }
+.lh-cell-two { display: flex; flex-direction: column; min-width: var(--size-0); }
+.lh-cell-two--end { align-items: flex-end; }
+.lh-pane:has(.lh-cards-table) { view-transition-name: cards-list; view-transition-class: motion-expand-morph; }
+/* The docked panel (Cards and Tasks) slides in from the end edge when it opens and back out when it closes (Enter/Sheet and
+   Exit/Sheet, Duration/Enter/L and Exit/L); the list beside it morphs to its new width (Expand/Morph). Swapping one card or
+   task for another keeps the cross-fade. */
+::view-transition-new(task-aside):only-child { animation: lh-aside-in var(--motion-duration-enter-l) var(--motion-easing-enter) both; }
+::view-transition-old(task-aside):only-child { animation: lh-aside-out var(--motion-duration-exit-l) var(--motion-easing-exit) both; }
+@keyframes lh-aside-in { from { transform: translateX(calc(100% + var(--gap-8))); } }
+@keyframes lh-aside-out { to { transform: translateX(calc(100% + var(--gap-8))); } }
+/* The list keeps its natural size while its Pane narrows or widens: the snapshots are not stretched, they stay anchored to
+   the start and the top, and the Pane clips them. */
+::view-transition-group(cards-list), ::view-transition-group(task-board) { overflow: clip; border-radius: var(--radius-container-m); }
+::view-transition-old(cards-list), ::view-transition-new(cards-list), ::view-transition-old(task-board), ::view-transition-new(task-board) { width: auto; height: auto; object-fit: none; object-position: left top; }
+/* The task's action sits right under its content in the Sheet too (Figma 1.2.b), not at the bottom of the screen. */
+.srn-sheet .lh-task-dialog .srn-dialog-body { flex: 0 0 auto; }
+
+/* List-page summary after Kevin Dukkon (Dec 10, 2026; local, like Home/KPI): one bordered card, the numbers side by side
+   with vertical Separators, the label over the number; stacked with horizontal Separators below 768. */
+.lh-kpi-card { border: var(--stroke-default) solid var(--color-stroke-subtle); border-radius: var(--radius-container-m); background: var(--color-surface-default);
+  display: flex; flex-direction: column; min-width: var(--size-0); }
+/* On a list page (Invoices, Payments, Transactions) the card stands apart from the table under it: Gap/40 in all, as in
+   Figma (Body itemSpacing Gap/40 between Summary card and Table), not the Gap/12 the stack keeps between its other parts. */
+.lh-stack > .lh-kpi-card:not(:last-child) { margin-block-end: calc(var(--gap-40) - var(--gap-12)); }
+.lh-kpi-head { display: flex; flex-direction: column; gap: var(--gap-2); padding: var(--gap-16); border-bottom: var(--stroke-default) solid var(--color-stroke-subtle); }
+@media (min-width: 768px) { .lh-kpi-head { padding: var(--gap-20) var(--gap-24); } }
+.lh-kpi-head h2 { margin: var(--gap-0); }
+.lh-kpi-strip { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.lh-kpi-cell { padding: var(--gap-16); min-width: var(--size-0); }
+.lh-kpi-cell:nth-child(even) { border-inline-start: var(--stroke-default) solid var(--color-stroke-subtle); }
+.lh-kpi-cell:nth-child(n+3) { border-top: var(--stroke-default) solid var(--color-stroke-subtle); }
+.lh-kpi-strip[style*="--lh-kpi-count: 3"] .lh-kpi-cell:last-child { grid-column: 1 / -1; border-inline-start: none; }
+@media (min-width: 768px) {
+  .lh-kpi-strip { grid-template-columns: repeat(var(--lh-kpi-count), minmax(0, 1fr)); padding-block: var(--gap-20); }
+  .lh-kpi-cell { padding: var(--gap-4) var(--gap-24); border-top: none; }
+  .lh-kpi-cell + .lh-kpi-cell { border-top: none; border-inline-start: var(--stroke-default) solid var(--color-stroke-subtle); }
+  .lh-kpi-strip[style*="--lh-kpi-count: 3"] .lh-kpi-cell:last-child { grid-column: auto; border-inline-start: var(--stroke-default) solid var(--color-stroke-subtle); }
+}
+@media (min-width: 768px) and (max-width: 1023px) {
+  .lh-kpi-strip[style*="--lh-kpi-count: 4"] { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: var(--gap-20); }
+  .lh-kpi-strip[style*="--lh-kpi-count: 4"] .lh-kpi-cell:nth-child(3) { border-inline-start: none; }
+  .lh-kpi-strip[style*="--lh-kpi-count: 4"] .lh-kpi-cell:nth-child(n+3) { border-top: none; }
+}
+.lh-kpi { display: flex; flex-direction: column; gap: var(--gap-4); min-width: var(--size-0); }
+.lh-kpi p { margin: var(--gap-0); }
+.lh-kpi-label { color: var(--color-text-secondary); }
+.lh-kpi-value { font-family: var(--type-family-body); font-weight: var(--type-weight-semibold); font-size: var(--type-size-24); line-height: var(--type-line-height-32);
+  letter-spacing: calc(var(--type-letter-spacing-snug) * 1px); color: var(--color-text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lh-kpi-value--danger { color: var(--color-text-danger); }
+.lh-kpi-value--success { color: var(--color-text-success); }
+.lh-kpi-desc { color: var(--color-text-secondary); }
+.lh-kpi-foot { padding: var(--gap-4) var(--gap-24) var(--gap-20); }
+@media (max-width: 767px) { .lh-kpi-foot { padding: var(--gap-16); border-top: var(--stroke-default) solid var(--color-stroke-subtle); } }
+
+/* SplitBar: the parts of a total in one bar (Size/8, Corner radius/Control/Full, Gap/2 between parts) and the legend under it. */
+.lh-split { display: flex; flex-direction: column; gap: var(--gap-12); }
+.lh-split-bar { display: flex; gap: var(--gap-2); height: var(--size-8); border-radius: var(--radius-control-full); overflow: hidden; background: var(--color-surface-sunken); }
+.lh-split-part { flex-basis: 0; min-width: var(--size-4); }
+.lh-split-legend { list-style: none; margin: var(--gap-0); padding: var(--gap-0); display: flex; flex-wrap: wrap; gap: var(--gap-8) var(--gap-24); }
+.lh-split-legend li { display: flex; align-items: center; gap: var(--gap-6); }
+.lh-split-dot { width: var(--size-8); height: var(--size-8); border-radius: var(--radius-control-full); flex: none; }
+.lh-split-value { color: var(--color-text-primary); }
+/* A table cell that leads with an Entity Avatar (SR-291): the Avatar xs and the name, Gap/8. */
+.lh-cell-entity { display: inline-flex; align-items: center; gap: var(--gap-8); }
+/* Invoices, visual row (Dec 10, 2026): Who owes you and Paid by month side by side from 1024, one under another below. */
+.lh-kpi-card--pad { padding: var(--gap-20) var(--gap-24); gap: var(--gap-16); }
+
+/* Tasks, one card anatomy (Dec 10, 2026): the icon beside two lines of text, then the footer with the date and the amount. */
+.lh-task-top { display: flex; align-items: center; gap: var(--gap-12); min-width: var(--size-0); }
+.lh-task-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lh-task-foot { min-height: var(--size-20); }
+.lh-task-none { margin: var(--gap-0); padding: var(--gap-8); }
+/* Tasks filters: the count on the filters Button: Icon (SR-194), the Disclosures of Dialog: Filters and their checkboxes. */
+.lh-filter-trigger { position: relative; }
+.lh-filter-count { position: absolute; inset-block-start: calc(var(--gap-4) * -1); inset-inline-end: calc(var(--gap-4) * -1); min-width: var(--size-16); height: var(--size-16);
+  padding-inline: var(--gap-4); border-radius: var(--radius-control-full); background: var(--color-fill-inverse-default); color: var(--color-text-oninverse-default);
+  display: grid; place-items: center; }
+.lh-filters { display: flex; flex-direction: column; }
+.lh-check-group { display: flex; flex-direction: column; gap: var(--gap-12); padding-block: var(--gap-4) var(--gap-12); }
+
+/* Tasks filters: Status as selectable Tags (Tag, selectionMode multiple): Stroke/Default, Corner radius/Control/M, selected
+   Fill/Selected and Stroke/Selected, as Tag in Dialog: Filters of the Filters template. */
+.lh-choice-group { padding-block: var(--gap-4) var(--gap-12); }
+.lh-choice-list { display: flex; flex-wrap: wrap; gap: var(--gap-8); }
+.lh-choice-tag { display: inline-flex; align-items: center; min-height: var(--size-32); padding-inline: var(--gap-12); border: var(--stroke-default) solid var(--color-stroke-default);
+  border-radius: var(--radius-control-m); color: var(--color-text-primary); background: var(--color-surface-default); cursor: default; outline: none; }
+.lh-choice-tag[data-hovered] { background: var(--color-fill-tertiary-hover); }
+.lh-choice-tag[data-selected] { background: var(--color-fill-selected-default); border-color: var(--color-stroke-selected-default); }
+.lh-kpi-aside { margin: var(--gap-0); }
+/* Dialog: Filters on a phone (Figma Tasks 1.0.f at 390): Cancel as wide as its label, Apply fills the rest. */
+.lh-filters-foot--phone > :last-child { flex: 1 1 auto; }
+
+/* The Sort button row of a phone list and of the Tasks board (Dec 10, 2026; SR-287): the button at the start. */
+.lh-sort-row { display: flex; align-items: center; justify-content: space-between; gap: var(--gap-8); }
+
+/* Home reminder card (Figma 1.0.b, version J): Surface/Default, a Stroke/Subtle line, Corner radius/Container/M; padding
+   Gap/16 and Gap/20 at the start, Gap/16 between the text, the Button and the dismiss. The title row wraps (Gap/8), the
+   description is Body/Small in Text/Secondary, Gap/4 under it. Stacked (phone): Gap/12 down the card, the Button hugs. */
+.lh-reminder { display: flex; align-items: center; gap: var(--gap-16); padding: var(--gap-16) var(--gap-16) var(--gap-16) var(--gap-20);
+  background: var(--color-surface-default); border: var(--stroke-default) solid var(--color-stroke-subtle); border-radius: var(--radius-container-m); }
+.lh-reminder-text { flex: 1 1 auto; min-width: var(--size-0); display: flex; flex-direction: column; align-items: flex-start; gap: var(--gap-4); }
+.lh-reminder-title { display: flex; flex-wrap: wrap; align-items: center; gap: var(--gap-8); }
+.lh-reminder-title h2, .lh-reminder-desc { margin: var(--gap-0); }
+.lh-reminder-desc { color: var(--color-text-secondary); }
+.lh-reminder-action, .lh-reminder-close { flex: none; }
+.lh-reminder-close { color: var(--color-icon-secondary); }
+.lh-reminder.is-stacked { align-items: flex-start; gap: var(--gap-8); padding: var(--gap-16) var(--gap-12) var(--gap-16) var(--gap-16); }
+.lh-reminder.is-stacked .lh-reminder-action { margin-top: var(--gap-8); }
+
+/* Card page, more cards (Dec 11, 2026): Where it went this month (a row per category with a Chart/Brand/Bold bar on a
+   Surface/Sunken track, Size/6 high, the longest at full width), Spent by month (Chart with BarPlot), Where it works
+   (DescriptionList) and Card activity (a dot per event on a Stroke/Subtle line). Same card as Recent transactions. */
+.lh-card-block-head { display: flex; flex-direction: column; gap: var(--gap-4); }
+.lh-card-block-head p { margin: var(--gap-0); }
+.lh-card-cats { list-style: none; margin: var(--gap-0); padding: var(--gap-0); display: flex; flex-direction: column; gap: var(--gap-16); }
+.lh-card-cat { display: flex; flex-direction: column; gap: var(--gap-8); }
+.lh-card-cat-row { display: flex; align-items: baseline; gap: var(--gap-8); }
+.lh-card-cat-amount { margin-inline-start: auto; }
+.lh-card-cat-track { display: block; height: var(--size-6); border-radius: var(--radius-control-full); background: var(--color-surface-sunken); overflow: hidden; }
+.lh-card-cat-fill { display: block; height: 100%; border-radius: var(--radius-control-full); background: var(--color-chart-brand-bold); }
+.lh-card-activity { list-style: none; margin: var(--gap-0); padding: var(--gap-0); display: flex; flex-direction: column; }
+.lh-card-activity-item { position: relative; display: flex; gap: var(--gap-12); padding-block-end: var(--gap-16); }
+.lh-card-activity-item:last-child { padding-block-end: var(--gap-0); }
+.lh-card-activity-item:not(:last-child)::before { content: ''; position: absolute; inset-inline-start: calc(var(--size-8) / 2 - var(--stroke-default) / 2); top: var(--gap-16); bottom: var(--gap-0); border-inline-start: var(--stroke-default) solid var(--color-stroke-subtle); }
+.lh-card-activity-dot { flex: none; width: var(--size-8); height: var(--size-8); margin-top: var(--gap-6); border-radius: var(--radius-control-full); background: var(--color-icon-tertiary); }
+.lh-card-activity-text { display: flex; flex-direction: column; gap: var(--gap-2); }
