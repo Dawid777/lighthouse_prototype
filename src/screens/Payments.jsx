@@ -6,6 +6,7 @@ import { KpiStrip } from '../serenity/Summary.jsx';
 import { DescriptionList } from '../serenity/Content.jsx';
 import { Icon } from '../icons.jsx';
 import { useWide, usePreset, useMedia } from '../hooks.js';
+import { DockedAside, navAside } from '../serenity/Aside.jsx';
 import { TableBar } from '../serenity/TableBar.jsx';
 import { RowList, Named } from '../serenity/RowList.jsx';
 import { Stat, EmptyState } from '../serenity/Content.jsx';
@@ -49,18 +50,22 @@ const BILL_SORTS = [
   { id: 'Amount', label: 'Amount', kind: 'number', get: (b) => b.amount },
 ];
 
-// Dec 10, 2026: a bill opens in a panel over the list (Sheet from the end edge from 768, a centred Modal below it, SR-276),
-// with Pay now and Put on auto-pay; the list stays. Route #/payments/<bill>.
+// Dec 10, 2026: a bill opens in a panel with Pay now and Put on auto-pay; the list stays. Route #/payments/<bill>. Dec 11,
+// 2026: from 1024 it slides in beside the list as the docked panel, as Cards and Tasks do (Sheet § Docked panel); 768–1023 a
+// Sheet from the end edge, below 768 a centred Modal (SR-276).
+const dockedNow = () => !IOS && window.matchMedia('(min-width: 1024px)').matches;
 export function Payments({ preset: initial, parts = [] }) {
+  const docked = useWide() && !IOS;
+  const id = parts[0];
   return (
     <>
-      <PaymentList preset={initial} />
-      {!IOS && <BillPanel key={parts[0] || 'none'} id={parts[0]} />}
+      <PaymentList preset={initial} openId={docked ? id : undefined} />
+      {!IOS && (docked ? <BillAside id={id} /> : <BillPanel key={id || 'none'} id={id} />)}
     </>
   );
 }
 
-function PaymentList({ preset: initial }) {
+function PaymentList({ preset: initial, openId }) {
   const preset = usePreset('payments', initial);
   const { state } = useStore();
   const wide = useMedia('(min-width: 768px)') && !IOS;
@@ -82,7 +87,7 @@ function PaymentList({ preset: initial }) {
   const soon = unpaid.filter((b) => /^Due (tomorrow|in)/.test(b.status));
   const auto = unpaid.filter((b) => b.group === 'scheduled');
   const oldest = late.reduce((m, b) => Math.max(m, parseInt(b.status, 10) || 0), 0);
-  const openBill = (k) => (IOS ? toast(`${state.bills.find((x) => x.id === k).vendor}: bill details open here in the product`) : go(`#/payments/${k}`));
+  const openBill = (k) => (IOS ? toast(`${state.bills.find((x) => x.id === k).vendor}: bill details open here in the product`) : (dockedNow() ? navAside : go)(`#/payments/${k}`));
   const rows = bills.map((b) => ({ id: b.id, Vendor: <Named icon="file">{b.vendor}</Named>, VendorText: b.vendor, Invoice: b.invoice, Due: b.due, Amount: fmt(b.amount), Status: <Tone tone={b.tone}>{b.status}</Tone> }));
   const viewEmpty = { approval: 'No bills to pay', scheduled: 'Nothing scheduled', paid: 'No bills paid yet', inbox: 'Nothing to pay' }[view];
   // Page actions at the top right in the PageHeader on every width (comment #47, Dec 8, 2026); below 768 Upload bill moves into More.
@@ -108,7 +113,7 @@ function PaymentList({ preset: initial }) {
       {/* Web: the views in the PageHeader title row, right of the title, from 1280 up (Dec 9, 2026), in a row under the PageHeader below 1280; Pagination at the end of the page; iPhone keeps them under the title. */}
       <Header inline togglesCentred navCentred title="Payments" actions={tools}
         toggles={IOS ? <SegmentedControl label="View" items={VIEWS} value={view} onChange={setView} /> : undefined} />
-      <div className="lh-section lh-stack">
+      <div className="lh-section lh-stack" data-open-item={openId || ''}>
         {nothing || (
           <>
             <FilterTags filters={filters} shown={bills.length} noun={['bill', 'bills']} />
@@ -121,7 +126,7 @@ function PaymentList({ preset: initial }) {
               ? <NoMatches filters={filters} what="bills" />
               : wide
               ? <Table variant="lh2" label={`Bills: ${VIEWS.find((v) => v.id === view).label}`} sorts={BILL_SORTS} sort={sort} onSortChange={setSort} columns={[{ label: 'Vendor', strong: true, width: wide1024 ? '29.5%' : '36%' }, { label: 'Status', width: wide1024 ? '16%' : '18%' }, wide1024 && { label: 'Invoice', muted: true, width: '18%' }, { id: 'Due', label: view === 'paid' ? 'Paid on' : 'Due', muted: true, width: wide1024 ? '16%' : '22%' }, { label: 'Amount', align: 'end', strong: true }].filter(Boolean)} rows={rows}
-                  onAction={openBill} empty={<EmptyState title={viewEmpty} description="Bills you upload or forward to bills@firefly.lighthouse.co land here." />} />
+                  onAction={openBill} currentKey={openId} empty={<EmptyState title={viewEmpty} description="Bills you upload or forward to bills@firefly.lighthouse.co land here." />} />
               : bills.length
                 // Lighthouse 2.0 (Figma 2.0 Payments 390): one list, Status first, in the order of the groups (or of the sort).
                 ? <RowList id="bills" label={`Bills: ${VIEWS.find((v) => v.id === view).label}`} onAction={openBill}
@@ -138,13 +143,11 @@ function PaymentList({ preset: initial }) {
   );
 }
 
-// The bill in a panel (Dialog isDismissible): status, amount, the facts and the bill's one or two actions in the footer.
-function BillPanel({ id }) {
+// The bill's one or two actions and its facts, shared by the docked panel, the Sheet and the Modal.
+function useBill(id, close) {
   const { state, dispatch } = useStore();
-  const wide = useMedia('(min-width: 768px)');
   const [pending, setPending] = useState(false);
   const b = id && state.bills.find((x) => x.id === id);
-  const close = () => go('#/payments');
   const pay = () => { setPending(true); setTimeout(() => { dispatch({ type: 'bill-pay', id: b.id }); toast(`Paid ${b.vendor}`, 'success', { description: `${fmt(b.amount)} USDC from Operating ••4417` }); close(); }, 600); };
   const schedule = () => { dispatch({ type: 'bill-schedule', id: b.id }); toast(`${b.vendor} is on auto-pay`, 'success', { description: `Pays on ${b.due}` }); close(); };
   let footer;
@@ -152,8 +155,8 @@ function BillPanel({ id }) {
   else if (b && b.status === 'Draft') footer = <Button size="m" onPress={() => toast('The bill opens for editing in the product')}>Finish bill</Button>;
   else if (b && b.group === 'scheduled') footer = <><Button size="m" variant="outlined" tone="secondary" onPress={() => toast('Auto-pay turned off in the product')}>Turn off auto-pay</Button><Button size="m" onPress={pay} isPending={pending} pendingLabel="Paying">Pay now</Button></>;
   else if (b) footer = <>{!/late/.test(b.status) && <Button size="m" variant="outlined" tone="secondary" onPress={schedule}>Pay on due date</Button>}<Button size="m" onPress={pay} isPending={pending} pendingLabel="Paying">{`Pay ${fmt(b.amount)} USDC`}</Button></>;
-  const body = b && (
-    <Dialog isDismissible title={b.vendor} footer={<ButtonGroup>{footer}</ButtonGroup>}>
+  const facts = b && (
+    <>
       <div><Tone tone={b.tone}>{b.status}</Tone></div>
       <Stat size="m" value={fmt(b.amount)}>Amount, USDC</Stat>
       <DescriptionList items={[
@@ -163,8 +166,28 @@ function BillPanel({ id }) {
         ['Method', 'Bank transfer, no fee'],
         ['Added', b.status === 'Draft' ? 'Uploaded by you' : 'Forwarded to bills@firefly.lighthouse.co'],
       ]} />
-    </Dialog>
+    </>
   );
+  return { b, footer, facts };
+}
+
+// From 1024: the docked panel beside the list (Cards and Tasks open the same way).
+function BillAside({ id }) {
+  const close = () => navAside('#/payments');
+  const { b, footer, facts } = useBill(id, close);
+  return (
+    <DockedAside id={b ? b.id : undefined} title={b && b.vendor} titleId="bill-aside-title" onClose={close} footer={b && <ButtonGroup>{footer}</ButtonGroup>}>
+      {facts}
+    </DockedAside>
+  );
+}
+
+// 768–1023 a Sheet from the end edge, below 768 a centred Modal (Dialog isDismissible).
+function BillPanel({ id }) {
+  const wide = useMedia('(min-width: 768px)');
+  const close = () => go('#/payments');
+  const { b, footer, facts } = useBill(id, close);
+  const body = b && <Dialog isDismissible title={b.vendor} footer={<ButtonGroup>{footer}</ButtonGroup>}>{facts}</Dialog>;
   if (wide) return <Sheet position="end" isOpen={!!b} onOpenChange={(o) => !o && close()}>{body}</Sheet>;
   return <Modal width="m" isOpen={!!b} onOpenChange={(o) => !o && close()}>{body}</Modal>;
 }
