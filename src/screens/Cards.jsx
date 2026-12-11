@@ -212,8 +212,8 @@ function CardList({ preset = {}, selected: openId }) {
                     what was spent this month. Account moved to the card itself. A card with no limit says so. */}
                 <Table variant="lh2" label="Cards" className="lh-cards-table" sorts={CARD_SORTS} sort={sort} onSortChange={setSort}
                   columns={slim
-                    ? [{ label: 'Status', width: '27%' }, { label: 'Card', width: '43%' }, { id: 'Limit', label: 'Limit used' }]
-                    : [{ label: 'Status', width: '16%' }, { label: 'Card', width: full ? '32%' : '40%' }, ...(full ? [{ label: 'Type', muted: true, width: '13%' }] : []), { id: 'Limit', label: 'Limit used', width: '20%' }, { id: 'Spent', label: 'Spent this month', align: 'end', strong: true }]}
+                    ? [{ label: 'Status', width: '27%' }, { label: 'Card', strong: true, width: '43%' }, { id: 'Limit', label: 'Limit used' }]
+                    : [{ label: 'Status', width: '16%' }, { label: 'Card', strong: true, width: full ? '32%' : '40%' }, ...(full ? [{ label: 'Type', muted: true, width: '13%' }] : []), { id: 'Limit', label: 'Limit used', width: '20%' }, { id: 'Spent', label: 'Spent this month', align: 'end', strong: true }]}
                   rows={cards.map((c) => {
                     const used = limitUsed(c);
                     return {
@@ -236,10 +236,10 @@ function CardList({ preset = {}, selected: openId }) {
             : cards.length
               ? (
                 // Lighthouse 2.0 (Figma 2.0 Cards 390, “All cards”): Status first, the thumbnail, the name with the last 4 digits,
-                // the type and what the card can still spend.
+                // the type and how much of its limit is used (Dec 11, 2026, as Limit used in the table).
                 <RowList id="cards-list" heading={IOS ? 'All cards' : undefined} label="Cards" onAction={(k) => go(`#/cards/${k}`)}
                   items={cards.map((c) => { const status = c.frozen ? 'Frozen' : c.status; return { id: c.id, status, tone: statusTone[status] || 'neutral', leading: <CardThumb design={c.design} frozen={c.frozen} />, title: `${c.name} ••${c.last4}`,
-                    sub: `${c.type} · ${status === 'Not active' ? 'arrived, activate it' : `${fmt(Math.max(0, (c.limit || 0) - (c.spent || 0)))} available`}` }; })} />
+                    sub: `${c.type} · ${status === 'Not active' ? 'arrived, activate it' : limitUsed(c) == null ? 'No limit' : `${Math.round(limitUsed(c))}% of limit used`}` }; })} />
               )
               : empty}
       </div>
