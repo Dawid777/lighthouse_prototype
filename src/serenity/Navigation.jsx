@@ -14,6 +14,7 @@ export const NAV = [
   { id: 'transactions', label: 'Transactions', icon: 'switch-horizontal' },
   { id: 'payments', label: 'Payments', icon: 'send' },
   { id: 'invoices', label: 'Invoices', icon: 'file' },
+  { id: 'contacts', label: 'Contacts', icon: 'contacts' },
   { id: 'tasks', label: 'Tasks', icon: 'check-circle' },
 ];
 

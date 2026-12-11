@@ -6,6 +6,7 @@ import { Dialog, Modal, Sheet, toast, Popover, Menu, MenuItem, MenuSection } fro
 import { KpiStrip } from '../serenity/Summary.jsx';
 import { Stat, DescriptionList, EmptyState, Avatar } from '../serenity/Content.jsx';
 import { PEOPLE } from './Home.jsx';
+import { useContacts } from './Contacts.jsx';
 import { Header, Table, Tone, Switch, DropZone, H2, Item } from '../serenity/Data.jsx';
 import { SearchField, Input, Group, Button as AriaButton, NumberField as AriaNumberField } from 'react-aria-components';
 import { Icon } from '../icons.jsx';
@@ -221,14 +222,9 @@ function TransactionDetail({ id }) {
 // Review checks what is missing and says it in place (1.1.e) instead of a greyed-out button. New opens 1.1.f: search a
 // name, email or wallet address, or send to what you typed. A person opens the page with them picked
 // (#/transactions/send/<person>).
-const CONTACTS = [
-  { id: 'northwind', full: 'Northwind Ltd', sub: 'Supplier · billing@northwind.com' },
-  { id: 'northwind-traders', full: 'Northwind Traders', sub: 'Paid Aug 24, 2026' },
-  { id: 'acme', full: 'Acme Corp', sub: 'Supplier · finance@acme.com' },
-  { id: 'orion', full: 'Orion Labs', sub: 'Supplier · ap@orionlabs.io' },
-  { id: 'maya', full: 'Maya Chen', sub: 'maya@chen.studio' },
-];
+// The people and companies in Contacts (Dec 11, 2026) other than the Lighthouse people already in the row.
 function NewRecipient({ isOpen, onClose, onPick, initialQuery = '' }) {
+  const CONTACTS = useContacts().filter((c) => !c.personId).map((c) => ({ id: c.id, full: c.name, short: c.short, icon: c.icon, sub: [c.type === 'Both' ? 'Customer and recipient' : c.type, c.email || (c.pay && c.pay.short)].filter(Boolean).join(' · ') }));
   const [q, setQ] = useState(initialQuery);
   const t = q.trim().toLowerCase();
   const matches = t ? CONTACTS.filter((c) => `${c.full} ${c.sub}`.toLowerCase().includes(t)) : CONTACTS.slice(0, 3);
@@ -237,7 +233,7 @@ function NewRecipient({ isOpen, onClose, onPick, initialQuery = '' }) {
     <Modal width="m" isOpen={isOpen} onOpenChange={(o) => !o && onClose()}>
       <Dialog title="Send to someone new" isDismissible>
         <TextField label="Name, email or wallet address" size="l" autoFocus value={q} onChange={setQ} autoComplete="off" />
-        <GridList id="send-new" label="People you can send to" onAction={(k) => { const c = items.find((i) => i.id === k); onPick({ id: k === 'typed' ? `new-${t}` : c.id, full: c.full, name: c.full.split(' ')[0] }); }}>
+        <GridList id="send-new" label="People you can send to" onAction={(k) => { const c = items.find((i) => i.id === k); onPick({ id: k === 'typed' ? `new-${t}` : c.id, full: c.full, name: c.short || c.full.split(' ')[0], icon: c.icon }); }}>
           {items.map((c) => <GridListItem key={c.id} id={c.id} description={c.sub}>{c.full}</GridListItem>)}
         </GridList>
       </Dialog>
@@ -247,9 +243,11 @@ function NewRecipient({ isOpen, onClose, onPick, initialQuery = '' }) {
 function SendMoney({ open, to: initialTo, preset = {} }) {
   const { state } = useStore();
   const from = state.accounts.find((a) => a.id === 'operating');
-  const [extra, setExtra] = useState([]);
+  // A contact page opens Send money with that contact picked (#/transactions/send/<contact>, Contacts 1.1).
+  const contact = useContacts().find((c) => c.id === initialTo && !c.personId);
+  const [extra, setExtra] = useState(contact ? [{ id: contact.id, full: contact.name, name: contact.short, icon: contact.icon }] : []);
   const people = [...extra, ...PEOPLE];
-  const [who, setWho] = useState(PEOPLE.some((p) => p.id === initialTo) ? initialTo : null);
+  const [who, setWho] = useState(PEOPLE.some((p) => p.id === initialTo) ? initialTo : contact ? contact.id : null);
   const [amount, setAmount] = useState(preset.amount ?? NaN);
   const [note, setNote] = useState(preset.note ?? '');
   const [tried, setTried] = useState(!!preset.showErrors);
@@ -292,7 +290,7 @@ function SendMoney({ open, to: initialTo, preset = {} }) {
               <li key={p.id}>
                 <AriaButton ref={i === 0 ? peopleRef : undefined} onPress={() => setWho(p.id)} aria-pressed={who === p.id} aria-label={p.full}
                   className={({ isFocusVisible }) => cx('lh-person', 'motion-feedback-press', who === p.id && 'is-picked', isFocusVisible && 'effect-focus-neutral')}>
-                  {p.photo ? <Avatar src={p.photo} size="m" /> : <Avatar icon="user" size="m" />}
+                  {p.photo ? <Avatar src={p.photo} size="m" /> : <Avatar icon={p.icon || 'user'} size="m" />}
                   <span className="text-caption-medium lh-person-name">{p.name}</span>
                 </AriaButton>
               </li>
@@ -303,7 +301,7 @@ function SendMoney({ open, to: initialTo, preset = {} }) {
         <TextField className="lh-send-note" label="Note" size="l" placeholder="What’s it for?" value={note} onChange={setNote} autoComplete="off" />
         {person && amount > 0 && (
           <ul className="lh-soft-card lh-send-summary motion-enter-fade" aria-label="What leaves your account">
-            <li className="lh-send-row">{person.photo ? <Avatar src={person.photo} size="m" /> : <Avatar icon="user" size="m" />}<span className="lh-send-text"><span className="text-label-strong-medium">{person.full}</span><span className="text-body-small lh-secondary">Arrives in about a minute</span></span><span className="text-label-strong-medium num">{fmt(amount)}</span></li>
+            <li className="lh-send-row">{person.photo ? <Avatar src={person.photo} size="m" /> : <Avatar icon={person.icon || 'user'} size="m" />}<span className="lh-send-text"><span className="text-label-strong-medium">{person.full}</span><span className="text-body-small lh-secondary">Arrives in about a minute</span></span><span className="text-label-strong-medium num">{fmt(amount)}</span></li>
             <li className="lh-send-row"><span className="lh-send-icon"><Icon name="switch-horizontal" size={20} /></span><span className="lh-send-text"><span className="text-label-strong-medium">Fee</span><span className="text-body-small lh-secondary">Free between Lighthouse accounts</span></span><span className="text-label-strong-medium num">0.00</span></li>
           </ul>
         )}

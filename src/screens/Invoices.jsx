@@ -21,6 +21,7 @@ import { Avatar } from '../serenity/Content.jsx';
 import { PageActions } from '../serenity/PageActions.jsx';
 import { useFilters, FilterButton, FiltersDialog, FilterTags, NoMatches, SortButton, sortItems, orderName } from '../serenity/Filters.jsx';
 import { usePreset } from '../hooks.js';
+import { useContacts, NewContactDialog } from './Contacts.jsx';
 
 // Filters and sorting, the same on every list (Filters.jsx, Dec 10, 2026). Invoices: Status and Customer in Dialog: Filters;
 // Customer, Invoice, Due and Amount sort. Customers: Type and Balance; Customer and Owes you sort.
@@ -35,8 +36,9 @@ const LIST_VIEWS = [{ id: 'all', label: 'All' }, { id: 'unpaid', label: 'Unpaid'
 
 // Invoices (Figma 55:12505): 1.0 the list (All · Unpaid · Paid · Drafts) and its empty states, 1.1 New invoice (customer,
 // items, preview, sent, errors), 1.2 invoice details (unpaid, paid, overdue, draft, cancelled; More menu, payment link,
-// mark as paid, cancel, reminders), 1.3 Customers, 1.4 Reminders. Routes: #/invoices, #/invoices/new,
-// #/invoices/<id>, #/invoices/customers, #/invoices/customers/<id>, #/invoices/reminders.
+// mark as paid, cancel, reminders), 1.4 Reminders. Routes: #/invoices, #/invoices/new, #/invoices/new/<contact>,
+// #/invoices/<id>, #/invoices/reminders. 1.3 Customers moved to Contacts (decision 2A, Dec 11, 2026): #/invoices/customers
+// and #/invoices/customers/<id> now open Contacts › Customers and the contact.
 const go = (h) => { location.hash = h; };
 export const totalOf = (inv) => inv.items.reduce((s, [, q, p]) => s + q * p, 0);
 const STATUS = {
@@ -53,8 +55,8 @@ const st = (i) => STATUS[i.status](i);
 export function Invoices({ parts = [], preset: initial }) {
   const preset = usePreset('invoices', initial) || {};
   const [a, b] = parts;
-  if (a === 'new') return <NewInvoice />;
-  if (a === 'customers') return b ? <Customer id={b} /> : <Customers preset={preset} />;
+  if (a === 'new') return <NewInvoice to={b} />;
+  if (a === 'customers') return <ToContacts id={b} />;
   if (a === 'reminders') return <Reminders />;
   if (a) return <InvoiceDetail id={a} />;
   return <InvoiceList preset={preset} />;
@@ -98,7 +100,7 @@ function InvoiceList({ preset = {} }) {
     <>
       <Header inline togglesCentred navCentred title="Invoices" actions={<PageActions tools={<FilterButton filters={filters} />}
           more={[
-            { id: 'customers', label: 'Customers', icon: 'users', onPress: () => go('#/invoices/customers') },
+            { id: 'customers', label: 'Contacts', icon: 'contacts', onPress: () => go('#/contacts/customers') },
             { id: 'reminders', label: 'Reminder settings', icon: 'notifications', onPress: () => go('#/invoices/reminders') },
             { id: 'export', label: 'Export as CSV', icon: 'download', onPress: () => toast('Invoices exported', 'success', { description: `${list.length} rows as CSV` }) },
           ]}
@@ -136,10 +138,11 @@ function InvoiceList({ preset = {} }) {
 }
 
 let nextNo = 14;
-function NewInvoice() {
+function NewInvoice({ to }) {
   const { state, dispatch } = useStore();
+  const contacts = useContacts();
   const [step, setStep] = useState('form');
-  const [inv, setInv] = useState({ customer: 'Alex Smith', due: 'Nov 7, 2026', account: 'Operating ••4417', items: [['Brand identity', 1, 2400], ['Website design', 1, 3200]] });
+  const [inv, setInv] = useState({ customer: contacts.find((x) => x.id === to)?.name || 'Alex Smith', due: 'Nov 7, 2026', account: 'Operating ••4417', items: [['Brand identity', 1, 2400], ['Website design', 1, 3200]] });
   const [errors, setErrors] = useState({});
   const [itemOpen, setItemOpen] = useState(false);
   const [item, setItem] = useState({ d: '', q: 1, p: NaN });
@@ -148,10 +151,11 @@ function NewInvoice() {
   // The next free number (the list holds INV-0015 to INV-0034 since Dec 10, 2026).
   const [no] = useState(() => { let n; do { n = `INV-${String(nextNo++).padStart(4, '0')}`; } while (state.invoices.some((i) => i.id === n)); return n; });
   const total = totalOf(inv);
-  const c = state.customers.find((x) => x.name === inv.customer);
+  // Bill to lists every contact (Figma 👷 Design: Contacts, 1.3): customers first by name, then the rest; New contact last.
+  const c = contacts.find((x) => x.name === inv.customer);
   const check = () => {
     const e = {};
-    if (!c) e.customer = 'Choose a customer or add a new one.';
+    if (!c) e.customer = 'Choose a contact or add a new one.';
     if (!inv.items.length) e.items = 'Add at least one item';
     setErrors(e); return !e.customer && !e.items;
   };
@@ -195,17 +199,18 @@ function NewInvoice() {
   };
   const removeItem = () => { setInv({ ...inv, items: inv.items.filter((_, j) => j !== item.i) }); setItem({ d: '', q: 1, p: NaN }); setItemOpen(false); };
   const typed = inv.customer.trim();
-  const custItems = [...state.customers.filter((x) => !typed || c || x.name.toLowerCase().includes(typed.toLowerCase())).map((x) => ({ id: x.name, label: x.name, description: x.email })),
-    ...(!c && typed ? [{ id: '__new', label: `New customer “${typed}”`, leading: <Icon name="plus" size={16} /> }] : [])];
+  const about = (x) => `${x.type === 'Both' ? 'Customer and recipient' : x.type === 'New' ? 'Contact' : x.type} · ${x.email || (x.pay ? x.pay.short : 'no email yet')}`;
+  const custItems = [...contacts.filter((x) => !typed || c || x.name.toLowerCase().includes(typed.toLowerCase())).map((x) => ({ id: x.name, label: x.name, description: about(x) })),
+    ...(!c && typed ? [{ id: '__new', label: `New contact “${typed}”`, leading: <Icon name="plus" size={16} /> }] : [])];
   return (
     <div className="lh-narrow">
       <Header title="New invoice" crumbs={[{ label: 'Invoices', href: '#/invoices' }, { label: 'New invoice' }]} />
       <Form onSubmit={(e) => { e.preventDefault(); if (check()) setStep('preview'); }} validationBehavior="aria" className="lh-section lh-form lh-form--wide">
         <Stat size="l" value={fmt(total)}>Total, USDC</Stat>
-        <ComboBox label="Bill to" placeholder="Search customers" items={custItems} allowsCustomValue
-          selectedKey={c ? c.name : null} defaultInputValue={inv.customer} description={c ? c.email : undefined}
+        <ComboBox label="Bill to" placeholder="Search contacts" items={custItems} allowsCustomValue
+          selectedKey={c ? c.name : null} defaultInputValue={inv.customer} description={c ? (c.email || about(c)) : undefined}
           onSelectionChange={(k) => { if (k === '__new') { setCust({ ...cust, name: typed }); setCustOpen(true); } else if (k) { setInv({ ...inv, customer: k }); setErrors({ ...errors, customer: undefined }); } }}
-          onInputChange={(t) => { if (!state.customers.some((x) => x.name === t)) setInv((x) => ({ ...x, customer: t })); }} isInvalid={!!errors.customer} errorMessage={errors.customer} />
+          onInputChange={(t) => { if (!contacts.some((x) => x.name === t)) setInv((x) => ({ ...x, customer: t })); }} isInvalid={!!errors.customer} errorMessage={errors.customer} />
         <Select label="Due date" items={['Oct 22, 2026', 'Nov 7, 2026', 'Nov 22, 2026', 'Dec 7, 2026']} selectedKey={inv.due} onSelectionChange={(x) => setInv({ ...inv, due: x })} size="l"
           description={{ 'Oct 22, 2026': 'In 14 days', 'Nov 7, 2026': 'In 30 days', 'Nov 22, 2026': 'In 45 days', 'Dec 7, 2026': 'In 60 days' }[inv.due]} />
         <div className="lh-stack lh-stack--tight">
@@ -233,7 +238,7 @@ function NewInvoice() {
           </Dialog>
         </Form>
       </Modal>
-      <NewCustomerDialog isOpen={custOpen} onOpenChange={setCustOpen} initialName={cust.name} onAdded={(name) => { setInv({ ...inv, customer: name }); setErrors({ ...errors, customer: undefined }); }} />
+      <NewContactDialog isOpen={custOpen} onOpenChange={setCustOpen} initialName={cust.name} onAdded={(name) => { setInv({ ...inv, customer: name }); setErrors({ ...errors, customer: undefined }); }} />
     </div>
   );
 }
@@ -323,114 +328,12 @@ function InvoiceDetail({ id }) {
   );
 }
 
-// Figma 1.1.e New customer: Business or Individual, the name, email, country, and the optional address and tax ID.
-function NewCustomerDialog({ isOpen, onOpenChange, initialName = '', onAdded }) {
-  const { dispatch } = useStore();
-  const [cust, setCust] = useState({ kind: 'Business', name: initialName, email: '', country: 'United Kingdom', address: '', tax: '' });
-  React.useEffect(() => { if (isOpen) setCust((x) => ({ ...x, name: initialName })); }, [isOpen, initialName]);
-  const add = (e) => { e.preventDefault(); if (!cust.name.trim() || !/@/.test(cust.email)) return; dispatch({ type: 'customer-create', customer: { name: cust.name.trim(), email: cust.email.trim(), place: cust.country } }); onAdded && onAdded(cust.name.trim()); onOpenChange(false); toast('Customer added', 'success'); };
-  return (
-    <Modal isOpen={isOpen} onOpenChange={onOpenChange} width="m">
-      <Form onSubmit={add}>
-        <Dialog title="New customer" footer={<ButtonGroup><Button slot="close" variant="outlined" tone="secondary" size="m">Cancel</Button><Button type="submit" size="m">Add customer</Button></ButtonGroup>}>
-          <SegmentedControl label="Customer type" items={['Business', 'Individual']} value={cust.kind} onChange={(x) => setCust({ ...cust, kind: x })} />
-          <TextField label={cust.kind === 'Business' ? 'Business name' : 'Full name'} autoFocus value={cust.name} onChange={(x) => setCust({ ...cust, name: x })} isRequired />
-          <TextField label="Email" type="email" value={cust.email} onChange={(x) => setCust({ ...cust, email: x })} isRequired />
-          <Select label="Country" items={['United Kingdom', 'United States', 'Singapore', 'Germany', 'Portugal', 'Poland']} selectedKey={cust.country} onSelectionChange={(x) => setCust({ ...cust, country: x })} />
-          <TextField label="Address" optional placeholder="e.g. 10 King Street, London" value={cust.address} onChange={(x) => setCust({ ...cust, address: x })} />
-          {cust.kind === 'Business' && <TextField label="Tax ID" optional placeholder="e.g. GB123456789" value={cust.tax} onChange={(x) => setCust({ ...cust, tax: x })} />}
-        </Dialog>
-      </Form>
-    </Modal>
-  );
-}
-
-// 1.3.a Customers: New customer, the search, the count and the Table.
-const CUSTOMER_FIELDS = [
-  { id: 'type', label: 'Type', options: ['Organization', 'Person'], get: (c) => (c.company ? 'Person' : 'Organization') },
-  { id: 'balance', label: 'Balance', options: ['Owes you', 'All paid', 'New'], get: (c) => c.balance },
-];
-const CUSTOMER_SORTS = [
-  { id: 'Customer', label: 'Customer', kind: 'text', get: (c) => c.name },
-  { id: 'Owes', label: 'Owes you', kind: 'number', get: (c) => c.owes },
-];
-
-function Customers({ preset = {} }) {
-  const roomy = useMedia('(min-width: 768px)');
-  const wide1024 = useMedia('(min-width: 1024px)');
+// Contacts › Customers replaced Invoices › Customers (decision 2A, Dec 11, 2026): the old addresses open their new place.
+function ToContacts({ id }) {
   const { state } = useStore();
-  const [q, setQ] = useState('');
-  const filters = useFilters(CUSTOMER_FIELDS, preset.filters, preset.filtersOpen);
-  const [sort, setSort] = useState(preset.sort || null);
-  const [adding, setAdding] = useState(false);
-  const owes = (name) => state.invoices.filter((i) => i.customer === name && (i.status === 'unpaid' || i.status === 'overdue')).reduce((s, i) => s + totalOf(i), 0);
-  const last = (name) => state.invoices.find((i) => i.customer === name);
-  // Every customer with what the filters and sorting read: what they owe and whether they are new.
-  const all = state.customers.map((c) => ({ ...c, owes: owes(c.name), balance: !last(c.name) ? 'New' : owes(c.name) ? 'Owes you' : 'All paid' }));
-  const list = sortItems(all.filter((c) => filters.test(c) && `${c.name} ${c.email}`.toLowerCase().includes(q.toLowerCase())), CUSTOMER_SORTS, sort);
-  const label = (l) => (l.status === 'overdue' ? 'Overdue' : st(l).label);
-  const rows = list.map((c) => { const l = last(c.name); return { id: c.id, Customer: <Named icon={c.company ? 'user' : 'buildings'}>{c.name}</Named>, CustomerText: c.name, Email: c.email, Last: l ? l.id : '—', Owes: fmt(owes(c.name)), Status: l ? <Tone tone={owes(c.name) ? st(l).tone : 'green'}>{owes(c.name) ? label(l) : 'All paid'}</Tone> : <Tone>New</Tone> }; });
-  return (
-    <>
-      <Header title="Customers" crumbs={[{ label: 'Invoices', href: '#/invoices' }, { label: 'Customers' }]}
-        actions={<PageActions tools={<FilterButton filters={filters} />} more={[{ id: 'export', label: 'Export as CSV', icon: 'download', onPress: () => toast('Customers exported', 'success', { description: `${list.length} rows as CSV` }) }]}
-            secondary={{ id: 'invoice', label: 'New invoice', onPress: () => go('#/invoices/new') }}
-            primary={{ id: 'new', label: 'New customer', icon: 'plus', onPress: () => setAdding(true) }} />} />
-      <div className="lh-section lh-stack">
-        <TextField aria-label="Search customers" size="l" placeholder="Search by name or email" value={q} onChange={setQ} />
-        {filters.applied
-          ? <FilterTags filters={filters} shown={list.length} noun={['customer', 'customers']} />
-          : <p className="text-body-small lh-secondary" aria-live="polite">{list.length} customers</p>}
-        {(IOS || !roomy) && all.length > 0 && <div className="lh-sort-row"><SortButton sorts={CUSTOMER_SORTS} sort={sort} onSortChange={setSort} /></div>}
-        {filters.applied && !list.length
-          ? <NoMatches filters={filters} what="customers" />
-          : IOS || !roomy
-          // Lighthouse 2.0 (Dec 11, 2026): on a phone the 2.0 rows, a short Status first (Overdue, Unpaid, Paid, New), the last
-          // invoice and what it says under the name, what they owe without USDC.
-          ? (list.length ? (
-              <RowList id="customers" heading="Owes you" onAction={(k) => go(`#/invoices/customers/${k}`)}
-                items={list.map((c) => { const l = last(c.name); const o = owes(c.name);
-                  const [status, tone] = !l ? ['New', 'neutral'] : !o ? ['Paid', 'green'] : l.status === 'overdue' ? ['Overdue', 'red'] : ['Unpaid', 'amber'];
-                  return { id: c.id, status, tone, icon: c.company ? 'user' : 'buildings', title: c.name, sub: l ? `${l.id} · ${(o ? label(l) : 'All paid').toLowerCase()}` : 'No invoices yet', value: fmt(o) }; })} />
-            ) : <EmptyState title={q ? 'No customer matches' : 'No customers yet'} description="Add a customer once and pick them on every new invoice." />)
-          : <Table variant="lh2" label="Customers" columns={[{ label: 'Customer', strong: true, width: wide1024 ? '23%' : '34%' }, wide1024 && { label: 'Email', muted: true, width: '26%' }, { id: 'Last', label: 'Last invoice', muted: true, width: wide1024 ? '15%' : '20%' }, { id: 'Owes', label: 'Owes you', align: 'end', strong: true }, { label: 'Status', width: wide1024 ? '17%' : '22%' }].filter(Boolean)} rows={rows} onAction={(k) => go(`#/invoices/customers/${k}`)}
-              sorts={CUSTOMER_SORTS} sort={sort} onSortChange={setSort}
-              empty={<EmptyState title={q ? 'No customer matches' : 'No customers yet'} description="Add a customer once and pick them on every new invoice." />} />}
-      </div>
-      <NewCustomerDialog isOpen={adding} onOpenChange={setAdding} />
-      <FiltersDialog filters={filters} />
-    </>
-  );
-}
-
-// 1.3.b Customer: what they owe, New invoice and Email, the Summary and their invoices.
-function Customer({ id }) {
-  const roomy = useMedia('(min-width: 768px)');
-  const { state } = useStore();
-  const c = state.customers.find((x) => x.id === id);
-  if (!c) return null;
-  const list = state.invoices.filter((i) => i.customer === c.name && i.status !== 'draft');
-  const invoiced = list.filter((i) => i.status !== 'cancelled').reduce((s, i) => s + totalOf(i), 0);
-  const paid = list.filter((i) => i.status === 'paid').reduce((s, i) => s + totalOf(i), 0);
-  const desc = (i) => (i.status === 'paid' ? `Paid ${i.paidOn}` : i.status === 'overdue' ? `${i.dueNote} · due ${i.due}` : i.status === 'cancelled' ? 'Cancelled' : `Due ${i.due}`);
-  const copyEmail = () => { try { navigator.clipboard.writeText(c.email); } catch { /* */ } toast('Email copied', 'success', { description: c.email }); };
-  const more = [
-    { id: 'copy', label: 'Copy email', icon: 'copy', onPress: copyEmail },
-    { id: 'delete', label: 'Delete customer', icon: 'close-circle', danger: true, description: 'Their invoices stay', onPress: () => toast('Customer deleted') },
-  ];
-  return (
-    <>
-      <Header title={c.name} crumbs={[{ label: 'Customers', href: '#/invoices/customers' }, { label: c.name }]}
-        actions={<PageActions more={more} secondary={{ id: 'edit', label: 'Edit', onPress: () => toast('Customer details open here') }} primary={{ id: 'new', label: 'New invoice', icon: 'plus', onPress: () => go('#/invoices/new') }} />} />
-      <div className="lh-section lh-stack">
-        <Stat size="l" value={fmt(invoiced - paid)} description={`${c.email} · ${c.place}`}>Owes you, USDC</Stat>
-      </div>
-      <section className="lh-section lh-stack" aria-labelledby="cs"><H2 id="cs">Summary</H2><DescriptionList items={[['Invoiced', `${fmt(invoiced)} USDC`], ['Paid', `${fmt(paid)} USDC`], ['Owes you', `${fmt(invoiced - paid)} USDC`]]} /></section>
-      <GridList id="cust-invoices" header="Invoices" onAction={(k) => go(`#/invoices/${k}`)}>
-        {list.map((i) => <GridListItem key={i.id} id={i.id} description={desc(i)} value={`${fmt(totalOf(i))} USDC`}>{i.id}</GridListItem>)}
-      </GridList>
-    </>
-  );
+  const c = id && state.customers.find((x) => x.id === id);
+  React.useEffect(() => { location.replace(c ? `#/contacts/${c.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}` : '#/contacts/customers'); }, [c]);
+  return null;
 }
 
 function Reminders() {

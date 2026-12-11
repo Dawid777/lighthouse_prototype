@@ -12,6 +12,8 @@ export const initialState = {
   cardTransactions: seed.cardTransactions,
   bills: seed.bills,
   customers: seed.customers,
+  // Contacts added from Contacts › New contact (Dec 11, 2026); the rest of Contacts is built from customers, bills and recipients.
+  contacts: [],
   invoices: seed.invoices,
   tasks: seed.tasks,
   completedTasks: seed.completedTasks,
@@ -116,6 +118,8 @@ export function reducer(state, action) {
       return { ...state, invoices: state.invoices.map((i) => i.id === action.id ? { ...i, ...action.patch, activity: action.log ? [action.log, ...i.activity] : i.activity } : i) };
     case 'invoice-delete':
       return { ...state, invoices: state.invoices.filter((i) => i.id !== action.id) };
+    case 'contact-create':
+      return { ...state, contacts: [...(state.contacts || []), action.contact] };
     case 'customer-create':
       return { ...state, customers: [...state.customers, { ...action.customer, id: id('cu') }] };
     case 'task-resolve': {
