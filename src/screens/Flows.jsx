@@ -14,10 +14,6 @@ import { fmt } from '../format.js';
 
 const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-function BigAmount({ value }) {
-  return <p className="text-web-display-small num lh-amount">{value} <span className="text-subtitle-small lh-amount-code">USDC</span></p>;
-}
-
 // The success result mark (Assets § Result animations, success): the library check-circle drawn as one thin line in
 // Icon/Green/Strong, no plate or fill. The circle draws from the top, clockwise; the check draws in as it closes, the mark
 // settles by 4% as the check lands and 8 short rays leave it (good news). The rays draw outside the box, so nothing moves.
@@ -42,7 +38,7 @@ function SentMark() {
 
 // Send money: form → review → sent, in one Modal (width s). The steps change with Navigate/Axis (back plays it backwards);
 // a failed submit plays Feedback/Error once on the field and moves focus to it; the sent step is Feedback/Result.
-export function SendDialog({ isOpen, onClose, from: fromId = 'operating', initialStep = 'form', initialDraft }) {
+export function SendDialog({ isOpen, onClose, from: fromId = 'operating', initialStep = 'form', initialDraft, onBack, onDone }) {
   const { state, dispatch } = useStore();
   const [step, setStep] = useState(initialStep);
   const [dir, setDir] = useState('forward');
@@ -98,9 +94,9 @@ export function SendDialog({ isOpen, onClose, from: fromId = 'operating', initia
   } else if (step === 'review') {
     body = (
       <Dialog title="Review payment"
-        footer={<ButtonGroup><Button variant="outlined" tone="secondary" size="m" onPress={() => go('form', 'back')} isDisabled={pending}>Back</Button><Button size="m" autoFocus onPress={confirm} isPending={pending} pendingLabel="Sending" leading={IOS ? <Icon name="face-id" size={16} /> : null}>{`Send ${fmt(draft.amount)}`}</Button></ButtonGroup>}>
-        <div><p className="text-body-small lh-muted">You send</p><BigAmount value={fmt(draft.amount)} /></div>
-        <DescriptionList items={[['To', draft.to], ['From', `${from.name} account`], ['Fee', '0.00 USDC'], ['Arrives', 'In about a minute'], draft.note && ['Note', draft.note]]} />
+        footer={<ButtonGroup><Button variant="outlined" tone="secondary" size="m" onPress={() => (onBack ? onClose() : go('form', 'back'))} isDisabled={pending}>Back</Button><Button size="m" autoFocus onPress={confirm} isPending={pending} pendingLabel="Sending" leading={IOS ? <Icon name="face-id" size={16} /> : null}>{`Send ${fmt(draft.amount)} USDC`}</Button></ButtonGroup>}>
+        <Stat value={fmt(draft.amount)}>You send, USDC</Stat>
+        <DescriptionList items={[['To', draft.to], ['From', from.last4 ? `${from.name} ••${from.last4}` : from.name], ['Fee', '0.00 USDC'], ['Arrives', 'In about a minute'], draft.note && ['Note', draft.note]]} />
       </Dialog>
     );
   } else {
@@ -109,21 +105,15 @@ export function SendDialog({ isOpen, onClose, from: fromId = 'operating', initia
     // marker, then what was sent, and Done once the mark rests. No Toast: this screen is the result.
     body = (
       <Dialog title="Payment sent" className="motion-feedback-result lh-sent" footer={<ButtonGroup><Button slot="close" size="m" autoFocus>Done</Button></ButtonGroup>}>
-        <div className="lh-sent-hero">
-          <SentMark />
-          <div className="lh-sent-copy" data-motion-part="copy">
-            <BigAmount value={fmt(draft.amount)} />
-            <p className="text-body-large lh-secondary">On its way to <strong className="text-body-strong-large">{draft.to}</strong>. It arrives in about a minute.</p>
-          </div>
-        </div>
-        <div className="lh-sent-receipt" data-motion-part="copy">
-          <DescriptionList items={[['To', draft.to], ['From', `${from.name} account`], ['Fee', '0.00 USDC'], draft.note && ['Note', draft.note]].filter(Boolean)} />
+        <SentMark />
+        <div className="lh-sent-copy" data-motion-part="copy">
+          <Stat value={fmt(draft.amount)} description="Arrives in about a minute">{`Sent to ${draft.to}, USDC`}</Stat>
         </div>
       </Dialog>
     );
   }
   return (
-    <Modal width="m" isOpen={isOpen} onOpenChange={(o) => !o && onClose()} isDismissable={step !== 'review' || !pending}>
+    <Modal width="m" isOpen={isOpen} onOpenChange={(o) => !o && (step === 'done' && onDone ? onDone() : onClose())} isDismissable={step !== 'review' || !pending}>
       <div key={step} className="motion-navigate-axis lh-step" data-motion-direction={dir === 'back' ? 'back' : undefined}>{body}</div>
     </Modal>
   );
@@ -191,19 +181,16 @@ export function AddMoneyDialog({ isOpen, onClose, initialStep = 'method', preset
 
   let body;
   if (step === 'method') {
-    const submit = (e) => { e.preventDefault(); if (!method) { setErrors({ method: 'Choose how to add money.' }); return; } if (method === 'bank') bank(); else go('wallet'); };
+    // 1.0 (Lighthouse 2.0, decision 3A of Dec 11, 2026): one tap per way to add money, a GridList with the chevron; no
+    // Continue, the X closes.
     body = (
-      <Form onSubmit={submit} validationBehavior="aria">
-        <Dialog title="Add money" subtitle={`Available now: ${fmt(available)} USDC`}
-          footer={<ButtonGroup><Button slot="close" variant="outlined" tone="secondary" size="m">Cancel</Button><Button type="submit" size="m">Continue</Button></ButtonGroup>}>
-          <SelectBoxGroup aria-label="How to add money" orientation="vertical" value={method} onChange={(v) => { setMethod(v); setErrors({}); }}
-            isInvalid={!!errors.method} errorMessage={errors.method}
-            options={[
-              { id: 'bank', label: 'Bank transfer', description: '1–2 business days · Fee shown before you confirm', icon: 'bank' },
-              { id: 'wallet', label: 'USDC from a wallet', description: 'Within an hour · No Lighthouse fee', icon: 'wallet' },
-            ]} />
-        </Dialog>
-      </Form>
+      <Dialog title="Add money" isDismissible>
+        <Stat value={fmt(available)}>Available now, USDC</Stat>
+        <GridList id="add-method" className="lh-gridlist-wrap" label="How to add money" onAction={(k) => { setMethod(k); if (k === 'bank') bank(); else go('wallet'); }}>
+          <GridListItem id="bank" leading={<Icon name="bank" size={20} />} description="1–2 business days · Fee shown before you confirm">Bank transfer</GridListItem>
+          <GridListItem id="wallet" leading={<Icon name="wallet" size={20} />} description="Within an hour · No Lighthouse fee">USDC from a wallet</GridListItem>
+        </GridList>
+      </Dialog>
     );
   } else if (step === 'wallet') {
     const submit = (e) => {
@@ -331,8 +318,9 @@ export function AddMoneyDialog({ isOpen, onClose, initialStep = 'method', preset
     const q = quoteOf(amount, cur);
     const from = `From ${fmt(amount)} ${currency}`;
     body = stage === 'added' ? (
-      <Dialog title="Money added" footer={<ButtonGroup><Button slot="close" size="m" autoFocus>Done</Button></ButtonGroup>}>
-        <Stat value={fmt(q.get)} description={from}>Added, USDC</Stat>
+      <Dialog title="Money added" className="motion-feedback-result lh-sent" footer={<ButtonGroup><Button slot="close" size="m" autoFocus>Done</Button></ButtonGroup>}>
+        <SentMark />
+        <div className="lh-sent-copy" data-motion-part="copy"><Stat value={fmt(q.get)} description={from}>Added, USDC</Stat></div>
         <DescriptionList items={[['Sent from your bank', `${fmt(amount)} ${currency}`], ['Exchange fee', `${fmt(cur.fee)} ${currency}`], ['Our rate', `1 USDC = ${rate4(cur.rate)} ${currency}`], ['Added', '9:20am Dec 2, 2026']]} />
       </Dialog>
     ) : stage === 'converting' ? (
@@ -351,8 +339,8 @@ export function AddMoneyDialog({ isOpen, onClose, initialStep = 'method', preset
     );
   } else if (step === 'expired') {
     body = (
-      <Dialog title="These transfer details have expired"
-        footer={<ButtonGroup><Button slot="close" variant="outlined" tone="secondary" size="m">Close</Button><Button size="m" autoFocus onPress={() => go('bank')}>Start a new transfer</Button></ButtonGroup>}>
+      <Dialog title="These transfer details have expired" isDismissible
+        footer={<ButtonGroup><Button size="m" autoFocus onPress={() => go('bank')}>Start a new transfer</Button></ButtonGroup>}>
         <p className="text-body-medium">{`You didn’t send the transfer by ${DETAILS_UNTIL}, so we closed it. No money left your account.`}</p>
         <p className="text-body-medium lh-muted">Start a new transfer to get a new price and new details.</p>
       </Dialog>

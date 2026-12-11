@@ -4,9 +4,10 @@ import { Button, ButtonGroup, ButtonIcon, cx } from '../serenity/Button.jsx';
 import { TextField, NumberField, Select } from '../serenity/Fields.jsx';
 import { Dialog, Modal, Sheet, toast, Popover, Menu, MenuItem, MenuSection } from '../serenity/Overlays.jsx';
 import { KpiStrip } from '../serenity/Summary.jsx';
-import { Stat, DescriptionList, EmptyState } from '../serenity/Content.jsx';
+import { Stat, DescriptionList, EmptyState, Avatar } from '../serenity/Content.jsx';
+import { PEOPLE } from './Home.jsx';
 import { Header, Table, Tone, Switch, DropZone, H2, Item } from '../serenity/Data.jsx';
-import { SearchField, Input, Group } from 'react-aria-components';
+import { SearchField, Input, Group, Button as AriaButton, NumberField as AriaNumberField } from 'react-aria-components';
 import { Icon } from '../icons.jsx';
 import { useStore } from '../data.js';
 import { IOS, stepUp } from '../platform.js';
@@ -55,7 +56,7 @@ const describe = (t, card) => {
 export function Transactions({ parts = [], open, preset: initial }) {
   const preset = usePreset('transactions', initial);
   const [id] = parts;
-  if (id === 'send') return <SendMoney open={open} />;
+  if (id === 'send') return <SendMoney open={open} to={parts[1]} initialAmount={initial?.amount} />;
   if (id && IOS) return <TransactionDetail id={id} />;
   return (
     <>
@@ -89,7 +90,6 @@ function TransactionList({ open, preset = {} }) {
   const bank = (state.bankPending || preset.bankPending) && !filters.applied && dir !== 'out' ? BANK_PENDING : null;
   const shown = bank ? [bank, ...list] : list;
   const openRow = (k) => (k === BANK_PENDING.id ? open({ kind: 'add-money', step: 'status', preset: { method: 'bank', stage: 'waiting' } }) : go(`#/transactions/${k}`));
-  const rows = shown.map((t) => ({ id: t.id, Merchant: <Named icon={txIcon(t)}>{t.name}</Named>, MerchantText: t.name, Type: card ? (t.card || '—') : t.type, Date: dayOf(t), DateText: t.date, Amount: signed(t.amount), Status: <Tone tone={statusTone[t.status] || 'neutral'}>{t.status}</Tone> }));
   const days = [...new Set(shown.map(dayOf))];
   return (
     <>
@@ -128,8 +128,7 @@ function TransactionList({ open, preset = {} }) {
         {filters.applied && !list.length
           ? <NoMatches filters={filters} what="transactions" />
           : roomy
-          ? <Table variant="lh2" label="Transactions" columns={[{ id: 'Merchant', label: 'Who', strong: true, width: (card || desktop) ? '29.5%' : '36%' }, { label: 'Status', width: (card || desktop) ? '16%' : '18%' }, (card || desktop) && { label: card ? 'Card' : 'Type', id: 'Type', muted: true, width: '18%' }, { label: 'Date', muted: true, width: (card || desktop) ? '16%' : '22%' }, { label: 'Amount', align: 'end', strong: true }].filter(Boolean)} rows={rows} onAction={openRow}
-              sorts={TX_SORTS} sort={sort} onSortChange={setSort} />
+          ? <TxTable items={shown} card={card} desktop={desktop} onAction={openRow} sorts={TX_SORTS} sort={sort} onSortChange={setSort} />
           : sort && sort.column !== 'Date'
           // Sorted by merchant or amount, the phone list drops the days and becomes one list in that order.
           ? (
@@ -149,6 +148,19 @@ function TransactionList({ open, preset = {} }) {
 }
 
 // What a transaction shows, in the panel and on the iPhone page: the amount, its details and, for a card payment, the receipt.
+// The Lighthouse 2.0 transactions table (Figma 2.0 tables, Dec 11, 2026), shared by Transactions and Home's Activity so the
+// two read the same: Status, Who (icon and name), Type (Card when the list is card payments; from 1024), Date, Amount.
+export function TxTable({ items, onAction, label = 'Transactions', card = false, desktop = true, sorts, sort, onSortChange }) {
+  const wideCols = card || desktop;
+  const rows = items.map((t) => ({ id: t.id, Merchant: <Named icon={txIcon(t)}>{t.name}</Named>, MerchantText: t.name, Type: card ? (t.card || '—') : t.type, Date: dayOf(t), DateText: t.date, Amount: signed(t.amount), Status: <Tone tone={statusTone[t.status] || 'neutral'}>{t.status}</Tone> }));
+  return (
+    <Table variant="lh2" label={label} rows={rows} onAction={onAction} sorts={sorts} sort={sort} onSortChange={onSortChange}
+      columns={[{ id: 'Merchant', label: 'Who', strong: true, width: wideCols ? '29.5%' : '36%' }, { label: 'Status', width: wideCols ? '16%' : '18%' }, wideCols && { label: card ? 'Card' : 'Type', id: 'Type', muted: true, width: '18%' }, { label: 'Date', muted: true, width: wideCols ? '16%' : '22%' }, { label: 'Amount', align: 'end', strong: true }].filter(Boolean)} />
+  );
+}
+// A transaction as a 2.0 list row on a phone (Home's Activity, a sorted Transactions list): the type and the day under it.
+export const txRowItem = (t) => ({ id: t.id, status: t.status, tone: statusTone[t.status], icon: txIcon(t), title: t.name, sub: `${t.type} · ${dayOf(t)}`, value: signed(t.amount), positive: t.amount > 0 });
+
 function TxFacts({ t, size = 'm', heading }) {
   const { dispatch } = useStore();
   const rows = [['Type', t.type], t.card && ['Card', t.method], !t.card && t.method && ['Method', t.method], ['Account', t.account], ['Date', t.date], ['Category', t.category], ['Reference', t.ref]];
@@ -203,32 +215,52 @@ function TransactionDetail({ id }) {
   );
 }
 
-function SendMoney({ open }) {
-  const [q, setQ] = useState('');
-  const [bill, setBill] = useState(null);
-  const people = [['Northwind Ltd', 'Supplier · billing@northwind.com'], ['Kristin Watson', 'Contractor · kristin@watson.dev'], ['Acme Corp', 'Supplier · finance@acme.com'], ['Orion Labs', 'Supplier · ap@orionlabs.io']];
-  const list = people.filter(([n, d]) => `${n} ${d}`.toLowerCase().includes(q.toLowerCase()));
+// Send money (Figma "👷 Design: Payments", 1. Payments (Lighthouse 2.0): 1.1 Send money 1314:3381/3437/3673, 1.1.c start,
+// 1.1.d more than available, 1.1.a review and 1.1.b sent as Modals): the title, who gets it (the Send again people), the
+// amount as the page's one big number (Stat l, typed in place), what leaves your account (the soft card) and Review (size l).
+// Home's Send money and its people open it; a person opens it with them picked (#/transactions/send/<person>).
+function SendMoney({ open, to: initialTo, initialAmount = NaN }) {
+  const { state } = useStore();
+  const from = state.accounts.find((a) => a.id === 'operating');
+  const [who, setWho] = useState(PEOPLE.some((p) => p.id === initialTo) ? initialTo : null);
+  const [amount, setAmount] = useState(initialAmount);
+  const person = PEOPLE.find((p) => p.id === who);
+  const over = amount > from.available;
+  const ready = !!person && amount > 0 && !over;
+  const review = () => open({ kind: 'send', step: 'review', draft: { to: person.full, amount, from: 'operating', note: '' }, page: true });
   return (
     <>
-      <Header title="Send money" crumbs={[{ label: 'Transactions', href: '#/transactions' }, { label: 'Send money' }]} />
-      <div className="lh-section lh-form lh-form--wide">
-        <DropZone label="Upload a bill" description="We read the file and pre-fill the recipient and amount." button="Choose a bill" file={bill}
-          onFile={(f) => { setBill(f); toast('Bill read: Northwind Ltd, 3,480.00 USDC'); open({ kind: 'send', draft: { to: 'Northwind Ltd', amount: 3480, from: 'operating', note: f } }); }} />
-        <H2>Select a recipient</H2>
-        <SearchField aria-label="Search name or email" value={q} onChange={setQ} className="srn-field">
-          <Group className={({ isFocusWithin }) => cx('srn-field-group', 'srn-size-l', isFocusWithin ? 'effect-focus-neutral' : 'effect-field-default')}>
-            <span className="lh-muted" aria-hidden="true"><Icon name="search-s" size={16} /></span>
-            <Input placeholder="Search name or email" className="srn-input text-body-large" />
-          </Group>
-        </SearchField>
-        <div className="lh-actions lh-actions--flush">
-          <Button size="m" variant="outlined" tone="secondary" onPress={() => open({ kind: 'send', draft: { to: q, amount: NaN, from: 'operating', note: '' } })}>Create recipient</Button>
-          <Button size="m" variant="outlined" tone="secondary" onPress={() => toast('Invite sent')}>Invite recipient</Button>
-        </div>
-        <section className="lh-stack lh-stack--tight" aria-labelledby="recent"><h3 id="recent" className="text-caption-strong-small lh-secondary">Recently paid</h3>
-          {list.map(([n, d]) => <Item key={n} label={n} description={d} onPress={() => open({ kind: 'send', draft: { to: n, amount: NaN, from: 'operating', note: '' } })} />)}
-          {!list.length && <p className="text-body-medium lh-secondary">No one matches. Create a recipient instead.</p>}
+      <Header title="Send money" />
+      <div className="lh-section lh-send">
+        <section className="lh-block" aria-labelledby="h-send-to">
+          <h2 id="h-send-to" className="text-subtitle-small">Who gets it</h2>
+          <ul className="lh-people" aria-label="Who gets it">
+            {PEOPLE.map((p) => (
+              <li key={p.id}>
+                <AriaButton onPress={() => setWho(p.id)} aria-pressed={who === p.id} aria-label={p.full}
+                  className={({ isFocusVisible }) => cx('lh-person', 'motion-feedback-press', who === p.id && 'is-picked', isFocusVisible && 'effect-focus-neutral')}>
+                  <Avatar src={p.photo} size="m" />
+                  <span className="text-caption-medium">{p.name}</span>
+                </AriaButton>
+              </li>
+            ))}
+          </ul>
         </section>
+        <AriaNumberField className="srn-stat srn-stat--l lh-send-amount" aria-label="Amount, USDC" value={amount} onChange={setAmount} minValue={0}
+          formatOptions={{ minimumFractionDigits: 2, maximumFractionDigits: 2 }}>
+          <Input placeholder="0.00" className={({ isFocusVisible }) => cx('text-web-display-large srn-stat-value num lh-send-input', isFocusVisible && 'effect-focus-neutral')} aria-describedby="send-amount-label send-amount-desc" />
+          <p id="send-amount-label" className="text-web-body-large srn-stat-label">Amount, USDC</p>
+          <p id="send-amount-desc" className={cx('text-web-label-small srn-stat-desc num', over && 'lh-danger-text')} role={over ? 'alert' : undefined}>
+            {over ? `More than the ${fmt(from.available)} available in ${from.name} ••${from.last4}` : `From ${from.name} ••${from.last4} · ${fmt(from.available)} available`}
+          </p>
+        </AriaNumberField>
+        {person && amount > 0 && (
+          <ul className="lh-soft-card lh-send-summary motion-enter-fade" aria-label="What leaves your account">
+            <li className="lh-send-row"><Avatar src={person.photo} size="m" /><span className="lh-send-text"><span className="text-label-strong-medium">{person.full}</span><span className="text-body-small lh-secondary">Arrives in about a minute</span></span><span className="text-label-strong-medium num">{fmt(amount)}</span></li>
+            <li className="lh-send-row"><span className="lh-send-icon"><Icon name="switch-horizontal" size={20} /></span><span className="lh-send-text"><span className="text-label-strong-medium">Fee</span><span className="text-body-small lh-secondary">Free between Lighthouse accounts</span></span><span className="text-label-strong-medium num">0.00</span></li>
+          </ul>
+        )}
+        <div className="lh-send-actions"><Button size="l" isDisabled={!ready} onPress={review}>Review</Button></div>
       </div>
     </>
   );

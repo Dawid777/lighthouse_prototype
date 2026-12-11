@@ -68,12 +68,12 @@
   --motion-result-mark: calc(var(--lh-sent-land) + var(--motion-duration-enter-l));
 }
 .lh-sent-hero { display: flex; flex-direction: column; align-items: center; gap: var(--gap-24); padding-block: var(--gap-16) var(--gap-8); text-align: center; }
-.lh-sent-copy { display: flex; flex-direction: column; align-items: center; gap: var(--gap-4); }
+.lh-sent-copy { display: flex; flex-direction: column; align-items: flex-start; gap: var(--gap-4); }
 .lh-sent-copy .lh-amount { margin: var(--gap-0); }
 .lh-sent-copy strong { color: var(--color-text-primary); }
 .lh-sent-receipt { --motion-result-copy: calc(var(--motion-duration-enter-s) + var(--motion-duration-enter-m)); }
 .lh-sent .srn-dialog-foot { animation: motion-enter-fade var(--motion-duration-enter-m) var(--motion-easing-enter) var(--motion-result-mark) both; }
-.lh-sent-mark { width: var(--size-64); height: var(--size-64); overflow: visible; color: var(--color-icon-green-strong); }
+.lh-sent-mark { width: var(--size-48); height: var(--size-48); flex: none; overflow: visible; color: var(--color-icon-green-strong); }
 .lh-sent-mark path { fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; }
 .lh-sent-check { transform-box: view-box; transform-origin: center; animation: lh-sent-settle var(--motion-duration-enter-l) var(--motion-easing-default) var(--lh-sent-land) both; }
 .lh-sent-ring { animation: lh-sent-draw var(--lh-sent-ring) var(--motion-easing-enter) both; }
@@ -680,3 +680,43 @@ button.lh-task-card { cursor: pointer; }
 .srn-table--lh2 .srn-table-col:last-child { border-start-end-radius: var(--radius-container-xs); border-end-end-radius: var(--radius-container-xs); }
 .srn-table--lh2 .srn-table-sort { padding: var(--gap-0); border-radius: var(--radius-control-s); }
 .srn-table--lh2 .lh-named { display: flex; }
+
+/* Send money (Lighthouse 2.0, Figma Payments 1.1 Send money, Dec 11, 2026): who gets it, the amount as the page's one big
+   number typed in place (Stat l), what leaves the account (soft card of rows) and Review (Button l). */
+.lh-send { display: flex; flex-direction: column; gap: var(--gap-40); }
+.lh-send .lh-block { gap: var(--gap-16); }
+.lh-send .lh-block h2 { margin: var(--gap-0); }
+.lh-person.is-picked .srn-avatar { box-shadow: 0 0 0 var(--stroke-strong) var(--color-stroke-selected-default); }
+.lh-send-input { width: 100%; min-width: var(--size-0); padding: var(--gap-0); border: none; background: transparent; font-variant-numeric: tabular-nums; }
+/* The ring is Focus/Neutral (effect-focus-neutral) on keyboard focus; a click shows none. */
+.lh-send-input:focus:not(:focus-visible) { outline: none; }
+.lh-send-input::placeholder { color: var(--color-text-tertiary); }
+.lh-send-input { border-radius: var(--radius-control-s); }
+.lh-send-summary { list-style: none; margin: var(--gap-0); padding: var(--gap-16); gap: var(--gap-0); }
+.lh-send-row { display: flex; align-items: center; gap: var(--gap-12); min-height: var(--size-64); }
+.lh-send-icon { display: inline-flex; justify-content: center; width: var(--size-40); color: var(--color-icon-secondary); }
+.lh-send-text { display: flex; flex-direction: column; flex: 1 1 auto; min-width: var(--size-0); }
+.lh-send-actions { display: flex; }
+@media (max-width: 767px) { .lh-send-actions > * { flex: 1 1 auto; } .lh-send-summary { padding: var(--gap-8) var(--gap-16); } }
+/* Tasks board, Lighthouse 2.0 (Dec 11, 2026; Figma Tasks 1.0 Tasks 1440, 768, 390): three columns from 1024 (Gap/16), one
+   under another below it (Gap/40); white cards with a Stroke/Subtle edge, Corner radius/Container/M, Gap/16 inside. */
+.lh-board { display: flex; flex-direction: column; gap: var(--gap-40); }
+.lh-board--columns { display: grid; grid-template-columns: repeat(var(--lh-task-cols, 3), minmax(var(--size-0), 1fr)); gap: var(--gap-16); align-items: start; }
+.lh-board--docked.lh-board--columns { grid-template-columns: repeat(auto-fit, minmax(var(--size-160), 1fr)); }
+.lh-board-col { display: flex; flex-direction: column; gap: var(--gap-12); min-width: var(--size-0); }
+.lh-board-head { display: flex; align-items: baseline; gap: var(--gap-8); margin: var(--gap-0); font: inherit; }
+.lh-board-cards { list-style: none; margin: var(--gap-0); padding: var(--gap-0); display: flex; flex-direction: column; gap: var(--gap-12); }
+.lh-board-card { position: relative; display: flex; flex-direction: column; gap: var(--gap-12); padding: var(--gap-16); border: var(--stroke-default) solid var(--color-stroke-subtle); border-radius: var(--radius-container-m); background: var(--color-surface-default); color: var(--color-text-primary); }
+.lh-board-card.is-action:hover { background: var(--color-fill-tertiary-hover); }
+.lh-board-card.is-selected { background: var(--color-fill-selected-default); border-color: var(--color-stroke-selected-default); }
+.lh-board-card:has(.lh-board-hit[data-focus-visible]) { box-shadow: 0 0 0 2px var(--color-surface-default), 0 0 0 4px var(--color-stroke-focus-neutral); }
+.lh-board-top { display: flex; align-items: flex-start; gap: var(--gap-12); min-width: var(--size-0); }
+.lh-board-hit { padding: var(--gap-0); border: none; background: transparent; color: inherit; font: inherit; text-align: start; outline: none; cursor: pointer; }
+.lh-board-hit::after { content: ''; position: absolute; inset: var(--gap-0); border-radius: inherit; }
+.lh-board-foot { position: relative; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: var(--gap-8); min-height: var(--size-20); pointer-events: none; }
+.lh-board-foot > * { pointer-events: auto; }
+.lh-board-foot > span { pointer-events: none; white-space: nowrap; }
+.lh-board-foot > span:first-child { min-width: var(--size-0); overflow: hidden; text-overflow: ellipsis; }
+.lh-board-foot > :last-child { flex: none; }
+/* Add money 1.0 (Figma 1314:15749): the method's line wraps on the phone instead of ending in an ellipsis. */
+.lh-gridlist-wrap .srn-gridlist-desc { white-space: normal; }

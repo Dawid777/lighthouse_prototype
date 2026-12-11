@@ -59,8 +59,8 @@ export const SCREENS = {
   'home-error': { route: 'home', preset: { load: 'error' } },
   'home-after-actions': { route: 'home', seed: [{ type: 'send', from: 'operating', to: 'Maya Chen', value: 420, note: 'Design review' }, { type: 'expense', merchant: 'Uber', value: 32.4, category: 'Travel', note: '' }] },
   'send-form': { route: 'home', overlay: { kind: 'send' } },
-  'send-review': { route: 'home', overlay: { kind: 'send', step: 'review', draft: { to: 'Maya Chen', amount: 420, from: 'operating', note: 'Design review' } } },
-  'send-done': { route: 'home', overlay: { kind: 'send', step: 'done', draft: { to: 'Maya Chen', amount: 420, from: 'operating', note: '' } } },
+  'send-review': { route: 'transactions', step: 'send/alan', preset: { amount: 250 }, overlay: { kind: 'send', step: 'review', page: true, draft: { to: 'Alan Rutledge', amount: 250, from: 'operating', note: '' } } },
+  'send-done': { route: 'transactions', step: 'send/alan', preset: { amount: 250 }, overlay: { kind: 'send', step: 'done', page: true, draft: { to: 'Alan Rutledge', amount: 250, from: 'operating', note: '' } } },
   // Add money (Figma 545:21868)
   'add-money': { route: 'home', overlay: { kind: 'add-money' } },
   'add-money-wallet': { route: 'home', overlay: { kind: 'add-money', step: 'wallet', preset: { method: 'wallet', address: '0x91C4e2A7b5D03f8C61aE97d02B54c3F1aD8e7B20', wallet: 'Coinbase' } } },
@@ -130,6 +130,8 @@ export const SCREENS = {
   'transaction-detail': { route: 'transactions', step: 't3' },
   'transaction-failed': { route: 'transactions', step: 't5' },
   'send-money': { route: 'transactions', step: 'send' },
+  'send-money-person': { route: 'transactions', step: 'send/alan', preset: { amount: 250 } },
+  'send-money-over': { route: 'transactions', step: 'send/alan', preset: { amount: 400000 } },
   transfer: { route: 'transactions', overlay: { kind: 'transfer' } },
   'transfer-review': { route: 'transactions', overlay: { kind: 'transfer', step: 'review' } },
   payments: { route: 'payments' },
@@ -314,7 +316,7 @@ export function App({ initial, initialTheme, lab = false }) {
   const searchGroups = [
     { name: 'Go to', items: NAV.map((n) => ({ id: `go-${n.id}`, label: n.label, run: () => { location.hash = `#/${n.id}`; } })) },
     { name: 'Actions', items: [
-      { id: 'act-send', label: 'Send money', run: () => open({ kind: 'send' }) },
+      { id: 'act-send', label: 'Send money', run: () => { location.hash = '#/transactions/send'; } },
       { id: 'act-add', label: 'Add money', run: () => open({ kind: 'add-money' }) },
       { id: 'act-expense', label: 'Submit an expense', run: () => open({ kind: 'expense' }) },
       { id: 'act-transfer', label: 'Move money', run: () => open({ kind: 'transfer' }) },
@@ -362,7 +364,7 @@ export function App({ initial, initialTheme, lab = false }) {
   );
   const notifications = <EmptyState size="s" icon="inbox" title="You're all caught up" description="New activity will show up here." />;
 
-  const sidebarProps = { route, onSearch: () => open({ kind: 'search' }), isSearchOpen: overlay?.kind === 'search', currentHref: route === 'help' ? '#/none' : undefined };
+  const sidebarProps = { route, onSearch: () => open({ kind: 'search' }), isSearchOpen: overlay?.kind === 'search', currentHref: route === 'help' ? '#/none' : route === 'transactions' && rest[0] === 'send' ? '#/payments' : undefined };
 
   // Full-focus routes (SR-150): Sign up, Sign in, Identity verification and the prototype map draw no Sidebar and no TopBar.
   if (FOCUS_ROUTES[route]) {
@@ -424,7 +426,8 @@ export function App({ initial, initialTheme, lab = false }) {
       </Sheet>
 
       <GlobalSearch isOpen={isOpen('search')} onOpenChange={(o) => !o && close()} groups={searchGroups} />
-      {last.send && <SendDialog key={`send-${last.send.n}`} isOpen={isOpen('send')} onClose={close} from={last.send.from} initialStep={last.send.step} initialDraft={last.send.draft} />}
+      {last.send && <SendDialog key={`send-${last.send.n}`} isOpen={isOpen('send')} onClose={close} from={last.send.from} initialStep={last.send.step} initialDraft={last.send.draft}
+        onBack={last.send.page ? close : undefined} onDone={last.send.page ? () => { close(); location.hash = '#/home'; } : undefined} />}
       {last['add-money'] && <AddMoneyDialog key={`add-${last['add-money'].n}`} isOpen={isOpen('add-money')} onClose={close} initialStep={last['add-money'].step} preset={last['add-money'].preset} />}
       {last.transfer && <TransferDialog key={`tr-${last.transfer.n}`} isOpen={isOpen('transfer')} onClose={close} initialStep={last.transfer.step} />}
       {last.expense && <ExpenseDialog key={`exp-${last.expense.n}`} isOpen={isOpen('expense')} onClose={close} />}

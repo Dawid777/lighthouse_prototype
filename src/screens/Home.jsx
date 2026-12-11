@@ -8,10 +8,12 @@ import { IOS } from '../platform.js';
 import { cx } from '../serenity/Button.jsx';
 import { GridList, GridListItem } from '../serenity/GridList.jsx';
 import { useStore, total } from '../data.js';
-import { usePreset, useMedia } from '../hooks.js';
+import { usePreset, useMedia, useWide } from '../hooks.js';
 import { ReminderCard } from '../serenity/Status.jsx';
 import { PageActions } from '../serenity/PageActions.jsx';
 import { fmt, signed, compactK, pct } from '../format.js';
+import { RowList } from '../serenity/RowList.jsx';
+import { TxTable, txRowItem } from './Transactions.jsx';
 
 // Home: the widget dashboard on the web (HomeWidgets), the iPhone Home on iOS (HomeIos). The only Home of the prototype
 // (Dec 10, 2026: Home: simple removed; the web app opens it with the Sidebar as the rail).
@@ -27,6 +29,9 @@ export function Home({ open, preset: initial }) {
 // section A, 1.0 Home 1290:34259 / 1290:34681): the greeting, one big number (Stat l), Send money and Add money (size l),
 // the one thing Lighthouse needs from the owner, the people to send to again (portraits, SR-291) and the latest activity
 // with its status. States: load = loading (Skeleton in place of the number and the rows), empty, error.
+// Send money (Lighthouse 2.0, Dec 11, 2026): on the web it is a page (Figma Payments 1.1), opened with the person picked
+// when one is tapped; the iPhone keeps its sheet.
+export const sendTo = (open, p) => (IOS ? open({ kind: 'send', draft: p ? { to: p.full, amount: NaN, from: 'operating', note: '' } : undefined }) : (location.hash = `#/transactions/send${p ? `/${p.id}` : ''}`));
 export const PEOPLE = [
   { id: 'kristin', name: 'Kristin', full: 'Kristin Watson', photo: '/assets/portrait-kristin.jpg' },
   { id: 'alan', name: 'Alan', full: 'Alan Rutledge', photo: '/assets/portrait-alice.jpg' },
@@ -43,6 +48,7 @@ export function TxIcon({ t }) {
 function HomeGenZ({ open, openRow, load: initialLoad, noReminder }) {
   const { state } = useStore();
   const roomy = useMedia('(min-width: 768px)');
+  const wide = useWide();
   const [load, setLoad] = useState(initialLoad || 'ready');
   const loading = load === 'loading';
   const empty = load === 'empty';
@@ -69,7 +75,7 @@ function HomeGenZ({ open, openRow, load: initialLoad, noReminder }) {
           : <Stat size="l" value={fmt(empty ? 0 : total(state))} description={empty ? 'Add money to get started' : 'In Operating and Reserve'}>Total balance, USDC</Stat>}
         {loading && <span className="lh-visually-hidden" role="status">Loading</span>}
         <div className="lh-hero-buttons">
-          <Button size="l" onPress={() => open({ kind: 'send' })}>Send money</Button>
+          <Button size="l" onPress={() => sendTo(open)}>Send money</Button>
           <Button size="l" variant="outlined" tone="secondary" onPress={() => open({ kind: 'add-money' })}>Add money</Button>
         </div>
       </div>
@@ -90,11 +96,11 @@ function HomeGenZ({ open, openRow, load: initialLoad, noReminder }) {
         </section>
       )}
       <section className="lh-section lh-block" aria-labelledby="h-send-again">
-        <div className="lh-block-head"><h2 id="h-send-again" className="text-subtitle-small">Send again</h2><Button variant="ghost" tone="secondary" size="s" onPress={() => open({ kind: 'send' })}>See all</Button></div>
+        <div className="lh-block-head"><h2 id="h-send-again" className="text-subtitle-small">Send again</h2><Button variant="ghost" tone="secondary" size="s" onPress={() => sendTo(open)}>See all</Button></div>
         <ul className="lh-people" aria-label="Send again">
           {PEOPLE.map((p) => (
             <li key={p.id}>
-              <AriaButton onPress={() => open({ kind: 'send', draft: { to: p.full, amount: NaN, from: 'operating', note: '' } })} aria-label={`Send money to ${p.full}`}
+              <AriaButton onPress={() => sendTo(open, p)} aria-label={`Send money to ${p.full}`}
                 className={({ isFocusVisible }) => cx('lh-person', 'motion-feedback-press', isFocusVisible && 'effect-focus-neutral')}>
                 <Avatar src={p.photo} size="m" />
                 <span className="text-caption-medium">{p.name}</span>
@@ -108,18 +114,12 @@ function HomeGenZ({ open, openRow, load: initialLoad, noReminder }) {
         {loading ? <div className="lh-rows-skeleton motion-loop-shimmer" aria-hidden="true">{[0, 1, 2].map((i) => <Skeleton key={i} w={roomy ? 640 : 280} />)}</div>
           : !recent.length ? <EmptyState icon="inbox" title="No activity yet" description="Money you add and spend shows up here." action={<Button size="m" variant="outlined" tone="secondary" onPress={() => open({ kind: 'add-money' })}>Add money</Button>} />
           : (
-            <ul className="lh-rows" aria-label="Activity">
-              {recent.map((t) => (
-                <li key={t.id} className="lh-row-item">
-                  <AriaButton onPress={() => openRow(`tx:${t.id}`)} className={({ isFocusVisible, isHovered }) => cx('lh-row', 'motion-feedback-hover', isHovered && 'is-hovered', isFocusVisible && 'effect-focus-inset-neutral')}>
-                    {!roomy && <span className="lh-status-cell"><Badge tone={STATUS_TONE[t.status] || 'neutral'}>{t.status}</Badge></span>}
-                    <TxIcon t={t} />
-                    <span className="lh-row-text"><span className="text-body-large">{t.name}</span><span className="text-body-small lh-muted">{roomy ? [t.type, t.method || t.account].filter(Boolean).join(' · ') : t.type}</span></span>
-                    <span className="lh-row-trailing">{roomy && <Badge tone={STATUS_TONE[t.status] || 'neutral'}>{t.status}</Badge>}<span className={cx('text-body-strong-medium', 'num', t.amount > 0 && 'lh-in')}>{signed(t.amount)}</span></span>
-                  </AriaButton>
-                </li>
-              ))}
-            </ul>
+            // Lighthouse 2.0 (Dec 11, 2026): Activity is the Transactions list itself, its five latest rows. From 768 the 2.0
+            // table (Status, Who, Type from 1024, Date, Amount, lines between rows); on a phone the 2.0 rows, the type under
+            // the name (the full date would wrap beside the status and the amount).
+            roomy
+              ? <TxTable label="Activity" items={recent} desktop={wide} onAction={(k) => openRow(`tx:${k}`)} />
+              : <RowList label="Activity" items={recent.map((t) => ({ ...txRowItem(t), sub: t.type }))} onAction={(k) => openRow(`tx:${k}`)} />
           )}
       </section>
     </>
@@ -172,7 +172,7 @@ function HomeWidgets({ open, load: initialLoad, noReminder }) {
             { id: 'statements', label: 'Statements', icon: 'file', onPress: () => toast('Statements open here in the product') },
           ]}
           secondary={{ id: 'add', label: 'Add money', onPress: () => open({ kind: 'add-money' }) }}
-          primary={{ id: 'send', label: 'Send money', onPress: () => open({ kind: 'send' }) }} />
+          primary={{ id: 'send', label: 'Send money', onPress: () => sendTo(open) }} />
       </div>
     )}>Home</PageHeader>
   );

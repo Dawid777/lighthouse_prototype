@@ -50,7 +50,6 @@ export function Tasks({ parts = [], preset }) {
 // In review hold the open tasks, Done what is finished. With nothing open, To do shows the all-caught-up EmptyState (s on the
 // board, m above the Done group below 1024); with no task at all, one EmptyState for the page.
 const GROUPS = [['To do', 'azure'], ['In review', 'azure'], ['Done', 'green']];
-const VERB = { upload: 'Upload', verify: 'Start', activate: 'Activate', answer: 'Answer', deposit: 'Send', tax: 'Answer' };
 const CAUGHT_UP = { icon: 'check-circle', title: 'You’re all caught up', description: 'When we need something from you, like a document or a check, it shows up here.' };
 
 // Filters (Dec 10, 2026; Serenity Filters, SR-189 to SR-197): the filters Button: Icon in the PageHeader opens Dialog: Filters
@@ -77,7 +76,9 @@ function TaskList({ preset = {}, selected }) {
   const [sort, setSort] = useState(preset.sort || null);
   const open = state.tasks;
   const done = state.completedTasks;
-  const caption = open.length ? `${open.length} open` : 'No open tasks';
+  // 2.0 (Figma Tasks 1.0): the caption counts the two open columns, "6 to do, 4 in review".
+  const nTodo = open.filter((t) => t.status === 'To do').length, nReview = open.filter((t) => t.status === 'In review').length;
+  const caption = open.length ? [nTodo && `${nTodo} to do`, nReview && `${nReview} in review`].filter(Boolean).join(', ') : 'No open tasks';
   const itemsOf = (label) => sortItems((label === 'Done' ? done : open.filter((t) => t.status === label)).filter(filters.test), SORTS, sort);
   const applied = filters.applied;
   const shown = GROUPS.reduce((n, [label]) => n + itemsOf(label).length, 0);
@@ -94,46 +95,26 @@ function TaskList({ preset = {}, selected }) {
           : applied && !shown
             ? <NoMatches filters={filters} what="tasks" />
             : (
-              // Lighthouse 2.0 (Figma Gen Z, section A, 6.0 Tasks 1290:28819): To do in one card, each task with its action
-              // (Upload, Start, Activate, Answer), then In review and Done as lists with Status first.
-              <div data-open-task={selected || ''} className="lh-task-lists">
-                {groups.map(([label, tone]) => {
+              // Lighthouse 2.0 board (Dec 11, 2026, Figma Tasks 1.0 Tasks 1440, 768 and 390): the kanban is back, in the 2.0 style.
+              // To do, In review and Done as three columns from 1024 and one under another below it; every task is a white card
+              // with a Stroke/Subtle edge (as the 2.0 cards), the icon and two lines on top, then the date and the amount (no action
+              // button on the card since Dec 11, 2026, 20:00). To do and In review cards open the task; Done does not.
+              <div data-open-task={selected || ''} className={cx('lh-board', wide && 'lh-board--columns', selected && 'lh-board--docked')} style={wide ? { '--lh-task-cols': groups.length } : undefined}>
+                {!wide && !open.length && !applied && <EmptyState size="m" {...CAUGHT_UP} />}
+                {groups.map(([label]) => {
                   const items = itemsOf(label);
+                  if (!items.length && !wide) return null;
                   const hid = `tg-${label.replace(/\s/g, '')}`;
-                  if (label === 'To do') {
-                    if (!items.length) return applied ? null : <EmptyState key={label} size="m" {...CAUGHT_UP} />;
-                    return (
-                      <section key={label} className="lh-soft-card" aria-labelledby={hid}>
-                        <h2 id={hid} className="text-subtitle-small">To do</h2>
-                        <ul className="lh-rows" aria-label="To do">
-                          {items.map((t) => (
-                            <li key={t.id} className="lh-row-item">
-                              <AriaButton onPress={() => openTask(t.id, !!selected || panelMode === 'docked')} className={({ isFocusVisible, isHovered }) => cx('lh-row', 'motion-feedback-hover', (isHovered || selected === t.id) && 'is-hovered', isFocusVisible && 'effect-focus-inset-neutral')}>
-                                <span className="lh-entity" aria-hidden="true"><Icon name={t.icon} size={20} /></span>
-                                <span className="lh-row-text"><span className="text-body-large">{t.title}</span><span className="text-body-small lh-muted">{[t.type, t.meta].filter(Boolean).join(' · ')}</span></span>
-                              </AriaButton>
-                              <Button size="s" onPress={() => openTask(t.id, !!selected || panelMode === 'docked')}>{VERB[t.action] || 'Open'}</Button>
-                            </li>
-                          ))}
-                        </ul>
-                      </section>
-                    );
-                  }
-                  if (!items.length) return null;
                   return (
-                    <section key={label} className="lh-block" aria-labelledby={hid}>
-                      <div className="lh-block-head"><h2 id={hid} className="text-subtitle-small">{label}</h2></div>
-                      <ul className="lh-rows" aria-label={label}>
-                        {items.map((t) => (
-                          <li key={t.id} className="lh-row-item">
-                            <div className="lh-row lh-row--static">
-                              <span className="lh-status-cell"><Badge tone={tone}>{label}</Badge></span>
-                              <span className="lh-entity" aria-hidden="true"><Icon name={t.icon || 'check-circle'} size={20} /></span>
-                              <span className="lh-row-text"><span className="text-body-large">{t.title}</span><span className="text-body-small lh-muted">{t.result || t.meta || t.type}</span></span>
-                            </div>
-                          </li>
-                        ))}
-                      </ul>
+                    <section key={label} className="lh-board-col" aria-labelledby={hid}>
+                      <h2 id={hid} className="lh-board-head"><span className="text-subtitle-small">{label}</span><span className="text-body-medium lh-muted num">{items.length}</span></h2>
+                      {label === 'To do' && !open.length && !applied && <EmptyState size="s" {...CAUGHT_UP} />}
+                      {!items.length && applied && <p className="text-body-small lh-muted lh-task-none">No tasks here match.</p>}
+                      {items.length > 0 && (
+                        <ul className="lh-board-cards" aria-label={label}>
+                          {items.map((t) => <li key={t.id}><BoardCard t={t} column={label} isSelected={selected === t.id} onOpen={label === 'Done' ? undefined : () => openTask(t.id, !!selected || panelMode === 'docked')} /></li>)}
+                        </ul>
+                      )}
                     </section>
                   );
                 })}
@@ -142,6 +123,33 @@ function TaskList({ preset = {}, selected }) {
       </div>
       <FiltersDialog filters={filters} />
     </>
+  );
+}
+
+// The 2.0 board card (Dec 11, 2026). The title area is the card's button (its hit area covers the card), so the whole card opens
+// the task. Every column has the same card since Dec 11, 2026, 20:00: no action button in To do; the footer holds the date and
+// the amount; the task's action is in its panel.
+function BoardCard({ t, column, onOpen, isSelected }) {
+  const done = column === 'Done';
+  const sub = done ? t.result : t.type;
+  const meta = done ? t.date : t.meta;
+  const text = (
+    <>
+      <span className="lh-entity" aria-hidden="true"><Icon name={t.icon || 'check-circle'} size={20} /></span>
+      <span className="lh-row-text"><span className="text-body-large lh-task-title">{t.title}</span><span className="text-body-small lh-muted lh-task-title">{sub}</span></span>
+    </>
+  );
+  return (
+    // The focus ring of the title button is drawn on the whole card (data-focus-ring marks the part that draws it).
+    <div className={cx('lh-board-card', onOpen && 'is-action', isSelected && 'is-selected')} data-focus-ring={onOpen ? '' : undefined}>
+      {onOpen
+        ? <AriaButton onPress={onOpen} aria-current={isSelected || undefined} className="lh-board-top lh-board-hit">{text}</AriaButton>
+        : <div className="lh-board-top">{text}</div>}
+      <div className="lh-board-foot">
+        <span className={cx('text-body-small num', t.warn && !done ? 'lh-warning' : 'lh-muted')}>{meta}</span>
+        {t.amount != null && <span className="text-body-strong-medium num">{fmt(t.amount)} USDC</span>}
+      </div>
+    </div>
   );
 }
 

@@ -31,34 +31,33 @@ try {
   // 1. Send: validation, review, send; Home updates.
   {
     const { page, errors } = await newPage();
+    // Lighthouse 2.0 (Figma Payments 1.1, Dec 11, 2026): Send money is a page; Review waits for a person and an amount.
     await page.getByRole('button', { name: 'Send money', exact: true }).click();
-    await page.waitForTimeout(400);
-    await page.getByRole('button', { name: 'Review' }).click();
-    await page.waitForTimeout(300);
-    const err = await page.getByText('Add who you are paying.').count();
-    const focused = await page.evaluate(() => document.activeElement?.closest('.srn-field')?.querySelector('label')?.textContent);
-    check('Send: empty submit shows errors and focuses To', err === 1 && focused === 'To', `focus on ${focused}`);
-    await page.getByRole('textbox', { name: 'To', exact: true }).fill('Maya Chen');
-    await page.getByRole('textbox', { name: 'Amount', exact: true }).fill('999999');
-    await page.getByRole('button', { name: 'Review' }).click();
-    await page.waitForTimeout(300);
-    check('Send: amount above available is refused', (await page.getByText(/That is more than the 11,446.45 USDC available/).count()) === 1);
-    await page.getByRole('textbox', { name: 'Amount', exact: true }).fill('420');
-    await page.locator('.srn-selectbox', { hasText: 'Reserve' }).click();
-    await page.locator('.srn-selectbox', { hasText: 'Operating' }).click();
+    await page.waitForTimeout(500);
+    check('Send: Home opens the Send money page', (await page.getByRole('heading', { name: 'Send money', level: 1 }).count()) === 1 && /#\/transactions\/send$/.test(page.url()));
+    check('Send: Review waits for a person and an amount', await page.getByRole('button', { name: 'Review' }).isDisabled());
+    await page.getByRole('button', { name: 'Alan Rutledge' }).click();
+    const amount = page.getByRole('textbox', { name: 'Amount, USDC' });
+    await amount.fill('999999'); await amount.blur();
+    await page.waitForTimeout(200);
+    check('Send: amount above available is refused', (await page.getByText(/More than the 11,446.45 available/).count()) === 1 && await page.getByRole('button', { name: 'Review' }).isDisabled());
+    await amount.fill('420'); await amount.blur();
+    await page.waitForTimeout(200);
+    check('Send: the summary shows the person and the amount', /Alan Rutledge[\s\S]*420\.00/.test(await page.getByRole('list', { name: 'What leaves your account' }).innerText()));
     await page.getByRole('button', { name: 'Review' }).click();
     await page.waitForTimeout(500);
-    check('Send: review step shows the payment', (await page.getByRole('heading', { name: 'Review payment' }).count()) === 1 && (await page.getByText('Maya Chen').count()) > 0);
+    check('Send: review step shows the payment', (await page.getByRole('heading', { name: 'Review payment' }).count()) === 1 && (await page.getByRole('dialog').getByText('Alan Rutledge').count()) > 0);
     await page.screenshot({ path: `${OUT}/send-review.png` });
-    await page.getByRole('button', { name: /^Send 420.00/ }).click();
-    await page.waitForTimeout(1300);
-    check('Send: the sent result names the amount and the person, with no Toast', (await page.getByRole('heading', { name: 'Payment sent' }).count()) === 1 && /On its way to Maya Chen/.test(await page.getByRole('dialog').innerText()) && (await page.locator('.srn-toast').count()) === 0);
+    await page.getByRole('button', { name: /^Send 420.00 USDC/ }).click();
+    await page.waitForTimeout(1600);
+    check('Send: the sent result names the amount and the person, with no Toast', (await page.getByRole('heading', { name: 'Payment sent' }).count()) === 1 && /Sent to Alan Rutledge, USDC/.test(await page.getByRole('dialog').innerText()) && (await page.locator('.srn-toast').count()) === 0);
     await page.screenshot({ path: `${OUT}/send-done.png` });
     await page.getByRole('button', { name: 'Done' }).click();
     await page.waitForTimeout(500);
     const bal = await page.locator('.srn-stat-value').first().innerText();
-    const act = await page.getByRole('list', { name: 'Activity' }).innerText();
-    check('Send: Home shows the new balance and the payment first in Activity', bal.includes('1,786,941.30') && /Maya Chen/.test(act.split('\n')[0] + act.split('\n')[1]), `${bal} / ${act.split('\n')[0]}`);
+    // Activity is the 2.0 transactions table from 768 (Dec 11, 2026): its first row after the header is the payment.
+    const act = await page.getByRole('grid', { name: 'Activity' }).getByRole('row').nth(1).innerText();
+    check('Send: Home shows the new balance and the payment first in Activity', bal.includes('1,786,941.30') && /Alan Rutledge/.test(act), `${bal} / ${act.replace(/\s+/g, ' ')}`);
     check('Send: no page errors', errors.length === 0, errors.join('; '));
   }
 
@@ -67,11 +66,8 @@ try {
     const { page, errors } = await newPage();
     await page.getByRole('button', { name: 'Add money' }).click();
     await page.waitForTimeout(400);
-    await page.getByRole('button', { name: 'Continue', exact: true }).click();
-    await page.waitForTimeout(200);
-    check('Add money: Continue without a choice asks for one', (await page.getByText('Choose how to add money.').count()) === 1);
-    await page.getByRole('radio', { name: /USDC from a wallet/ }).click({ force: true });
-    await page.getByRole('button', { name: 'Continue', exact: true }).click();
+    check('Add money: two ways, one tap each, no Continue', (await page.getByRole('row').filter({ hasText: /Bank transfer|USDC from a wallet/ }).count()) === 2 && (await page.getByRole('button', { name: 'Continue', exact: true }).count()) === 0);
+    await page.getByRole('row', { name: /USDC from a wallet/ }).click();
     await page.waitForTimeout(500);
     await page.getByRole('textbox', { name: 'Wallet address' }).fill('0x91C4e2A7b5D03f8C61aE97d02B54c3F1aD8edead');
     await page.getByRole('button', { name: /Wallet or exchange/ }).click();
@@ -158,13 +154,13 @@ try {
     check('Flows 2–7: no page errors', errors.length === 0, errors.join('; '));
   }
 
-  // 8. Keyboard: Send money on Home opens the payment dialog
+  // 8. Keyboard: Send money on Home opens the Send money page (Lighthouse 2.0)
   {
     const { page } = await newPage();
     await page.getByRole('button', { name: 'Send money' }).first().focus();
     await page.keyboard.press('Enter');
     await page.waitForTimeout(800);
-    check('Keyboard: Enter on Send money opens the payment', (await page.getByRole('dialog').count()) === 1);
+    check('Keyboard: Enter on Send money opens the payment', (await page.getByRole('heading', { name: 'Send money', level: 1 }).count()) === 1);
   }
 
   // 9. Phone: drawer and a detail as a centred Modal
