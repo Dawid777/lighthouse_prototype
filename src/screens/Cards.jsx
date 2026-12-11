@@ -212,8 +212,8 @@ function CardList({ preset = {}, selected: openId }) {
                     what was spent this month. Account moved to the card itself. A card with no limit says so. */}
                 <Table variant="lh2" label="Cards" className="lh-cards-table" sorts={CARD_SORTS} sort={sort} onSortChange={setSort}
                   columns={slim
-                    ? [{ label: 'Status', width: '27%' }, { label: 'Card', width: '43%' }, { id: 'Limit', label: 'Limit used' }]
-                    : [{ label: 'Status', width: '16%' }, { label: 'Card', width: full ? '32%' : '40%' }, ...(full ? [{ label: 'Type', muted: true, width: '13%' }] : []), { id: 'Limit', label: 'Limit used', width: '20%' }, { id: 'Spent', label: 'Spent this month', align: 'end', strong: true }]}
+                    ? [{ label: 'Status', width: '27%' }, { label: 'Card', strong: true, width: '43%' }, { id: 'Limit', label: 'Limit used' }]
+                    : [{ label: 'Status', width: '16%' }, { label: 'Card', strong: true, width: full ? '32%' : '40%' }, ...(full ? [{ label: 'Type', muted: true, width: '13%' }] : []), { id: 'Limit', label: 'Limit used', width: '20%' }, { id: 'Spent', label: 'Spent this month', align: 'end', strong: true }]}
                   rows={cards.map((c) => {
                     const used = limitUsed(c);
                     return {
@@ -236,10 +236,10 @@ function CardList({ preset = {}, selected: openId }) {
             : cards.length
               ? (
                 // Lighthouse 2.0 (Figma 2.0 Cards 390, “All cards”): Status first, the thumbnail, the name with the last 4 digits,
-                // the type and what the card can still spend.
+                // the type and how much of its limit is used (Dec 11, 2026, as Limit used in the table).
                 <RowList id="cards-list" heading={IOS ? 'All cards' : undefined} label="Cards" onAction={(k) => go(`#/cards/${k}`)}
                   items={cards.map((c) => { const status = c.frozen ? 'Frozen' : c.status; return { id: c.id, status, tone: statusTone[status] || 'neutral', leading: <CardThumb design={c.design} frozen={c.frozen} />, title: `${c.name} ••${c.last4}`,
-                    sub: `${c.type} · ${status === 'Not active' ? 'arrived, activate it' : `${fmt(Math.max(0, (c.limit || 0) - (c.spent || 0)))} available`}` }; })} />
+                    sub: `${c.type} · ${status === 'Not active' ? 'arrived, activate it' : limitUsed(c) == null ? 'No limit' : `${Math.round(limitUsed(c))}% of limit used`}` }; })} />
               )
               : empty}
       </div>
@@ -495,9 +495,9 @@ function CardDetail({ id, tab, preset, open }) {
     <section className="lh-kpi-card lh-card-recent" aria-labelledby="card-recent">
       <h2 id="card-recent" className="text-subtitle-small lh-card-recent-title">Recent transactions on this card</h2>
       {recent.length
-        ? <Table label="Recent transactions on this card" className="lh-card-recent-table"
-            columns={[...(roomy && wide ? [{ label: 'Type' }] : []), { label: 'Merchant' }, ...(roomy ? [{ label: 'Date' }] : []), { label: 'Amount', align: 'end' }]}
-            rows={recent} onAction={(k) => (k === 'reserved' ? go(`#/cards/${id}/transactions`) : open && open({ kind: 'detail', key: `tx:${k}` }))} />
+        // Lighthouse 2.0 (Figma 1.1 Card, “Recent”): rows, not a table with its own header.
+        ? <RowList id="card-recent-rows" label="Recent transactions on this card" onAction={(k) => (k === 'reserved' ? go(`#/cards/${id}/transactions`) : open && open({ kind: 'detail', key: `tx:${k}` }))}
+            items={recent.map((t) => ({ id: t.id, icon: t.Amount.startsWith('+') ? 'arrow-down-left' : 'credit-card', title: t.Merchant, sub: `${t.Type} · ${t.Date}`, value: t.Amount, positive: t.Amount.startsWith('+') }))} />
         : <p className="text-body-medium lh-secondary">No payments on this card yet.</p>}
       <div><Button size="s" variant="ghost" tone="secondary" onPress={() => go(`#/cards/${id}/transactions`)}>All transactions on this card</Button></div>
     </section>
