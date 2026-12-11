@@ -7,6 +7,7 @@ import { cx, ButtonIcon } from './Button.jsx';
 import { Tooltip } from './Overlays.jsx';
 import { SegmentedControl } from './Data.jsx';
 import { Icon } from '../icons.jsx';
+import { DeviceKeyboard, useFrameKeyboard } from './DeviceKeyboard.jsx';
 
 // Serenity PrototypePanel and PrototypeFrame (Serenity 2.0, page Prototype: component sets PrototypePanel and
 // PrototypeFrame, examples in section 14628:4507). For prototypes only, never part of a product.
@@ -211,16 +212,20 @@ export function PrototypeFrame({ type, width, onWidth }) {
   const scale = Math.min(1, (view.w - 2 * (16 + 8 + 4 + 12)) / (MAX + 2 * edge), (view.h - 32) / outerH);
   const [src] = useState(() => { const p = new URLSearchParams(location.search); p.delete('w'); const q = p.toString(); return `${location.pathname}${q ? `?${q}` : ''}${location.hash}`; });
   const [drag, setDrag] = useState(null); // 'start' | 'end' while dragging
+  // The phone browser (web at 390): the keyboard comes up when a field in the page takes focus, the browser bar goes down.
+  const phoneWeb = type === 'web' && bp === 'mobile';
+  const iframeRef = useRef(null);
+  const kb = useFrameKeyboard(iframeRef, phoneWeb);
   return (
     <div className="pp-stage">
       <div className="pp-holder" style={{ width: outerW * scale, height: outerH * scale }}>
         <div className={cx('pp-frame', `pp-frame--${type}`, `pp-frame--${bp}`, device && 'is-device', 'effect-elevation-overlay', drag && 'is-dragging')}
           style={{ width: outerW, height: outerH, transform: `scale(${scale})` }}>
           <div className="pp-crop">
-            {type === 'web' && bp === 'mobile' && <WebStatusBar />}
-            <iframe className="pp-iframe" title="Prototype" src={src} />
-            {type === 'web' && bp === 'mobile' && <BrowserBar />}
-            {type === 'web' && bp === 'mobile' && <span className="pp-home-indicator" aria-hidden="true" />}
+            {phoneWeb && <WebStatusBar />}
+            <iframe ref={iframeRef} className="pp-iframe" title="Prototype" src={src} />
+            {phoneWeb && (kb ? <DeviceKeyboard layout={kb.layout} dark={kb.dark} iframeRef={iframeRef} /> : <BrowserBar />)}
+            {phoneWeb && <span className={cx('pp-home-indicator', kb?.dark && 'is-on-dark')} aria-hidden="true" />}
           </div>
         </div>
         <Grabber side="start" width={width} scale={scale} onWidth={onWidth} dragging={drag === 'start'} onDrag={(on) => setDrag(on ? 'start' : null)} />
@@ -285,7 +290,8 @@ function WebStatusBar() {
   );
 }
 
-// The phone browser's bar: decorative (the prototype's own navigation is inside it), Gap/24 from the sides and the bottom.
+// The phone browser's bar: decorative (the prototype's own navigation is inside it), under the page as Safari keeps it, so a
+// page's own bottom bar (Send money's Review) sits above it and is never covered.
 function BrowserBar() {
   return (
     <div className="pp-browserbar" aria-hidden="true">

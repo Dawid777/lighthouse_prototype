@@ -65,8 +65,8 @@ html.is-prototype-staged, html.is-prototype-staged body { overflow: hidden; }
 .pp-status-icons { justify-self: center; display: flex; align-items: center; gap: var(--gap-6); }
 .pp-status-icons svg { fill: currentColor; }
 .pp-browserbar {
-  position: absolute; left: var(--gap-24); right: var(--gap-24); bottom: var(--gap-24);
-  display: flex; align-items: center; gap: var(--gap-8); pointer-events: none;
+  flex: none; display: flex; align-items: center; gap: var(--gap-8); pointer-events: none;
+  padding: var(--gap-8) var(--gap-24) var(--gap-32); background: var(--color-surface-default);
 }
 .pp-browser-button, .pp-browser-address {
   display: inline-flex; align-items: center; justify-content: center; height: var(--size-48);
@@ -98,3 +98,45 @@ html.is-prototype-staged, html.is-prototype-staged body { overflow: hidden; }
 
 /* The iOS lab inside the frame: its phone screen at 390, centred when the frame is wider. */
 html.is-framed .il-device.is-bare { margin-inline: auto; }
+
+/* The iPhone keyboard of the phone frame (Serenity VirtualKeyboard, Apple's iOS 27 kit: operating-system chrome). Its colours
+   are Serenity's iOS/Keyboard/* Utilities tokens, which tokens.css does not carry yet: their values are copied here. Height
+   332 with suggestions (letters), 308 for the number pad, as the component. Comes up with Enter/Sheet. */
+.pp-keyboard {
+  --kb-plate: rgb(215 219 224 / 0.74); --kb-key: rgb(255 255 255 / 0.8); --kb-label: #000; --kb-suggest: #1a1a1a; --kb-sep: #ccc;
+  flex: none; position: relative; display: flex; flex-direction: column; gap: 11px; padding: 8px 3px 0;
+  background: var(--kb-plate); backdrop-filter: blur(30px); box-shadow: inset 0 0 8px rgb(0 0 0 / 0.05);
+  border-radius: 0 0 var(--radius-container-screen) var(--radius-container-screen);
+  color: var(--kb-label); font-family: var(--type-family-body);
+  animation: motion-enter-slide-up var(--motion-duration-enter-m) var(--motion-easing-enter) both;
+}
+.pp-keyboard.is-dark { --kb-plate: rgb(37 37 37 / 0.94); --kb-key: rgb(237 237 237 / 0.17); --kb-label: #fff; --kb-suggest: #f5f5f5; --kb-sep: #333; box-shadow: inset 0 0 8px rgb(0 0 0 / 0.1); }
+@keyframes motion-enter-slide-up { from { transform: translateY(100%); } }
+@media (prefers-reduced-motion: reduce) { .pp-keyboard { animation: none; } }
+.pp-keyboard--letters { height: 332px; }
+.pp-keyboard--pad { height: 308px; padding: 6px 6px 0; }
+.pp-suggest { display: grid; grid-template-columns: repeat(3, 1fr); height: 36px; align-items: center; color: var(--kb-suggest); font-size: 17px; }
+.pp-suggest span { text-align: center; }
+.pp-suggest span + span { border-left: 1px solid var(--kb-sep); }
+.pp-row { display: flex; gap: 6px; justify-content: center; height: 42px; }
+.pp-row--inset { padding-inline: 19px; }
+.pp-row-mid { display: flex; gap: 6px; flex: 1; justify-content: center; padding-inline: 8px; }
+.pp-key {
+  flex: 1 1 0; min-width: 0; display: inline-flex; flex-direction: column; align-items: center; justify-content: center;
+  border: none; border-radius: 8.5px; background: var(--kb-key); color: var(--kb-label);
+  font: 400 22px/1 var(--type-family-body); padding: 0; cursor: default; box-shadow: 0 1px 0 rgb(0 0 0 / 0.08);
+}
+.pp-key:active { background: var(--kb-plate); }
+.pp-key svg { width: 23px; height: 23px; }
+.pp-key--fn { flex: 0 0 44px; }
+.pp-key--mode { flex: 0 0 92px; font-size: 16px; }
+.pp-key--space { flex: 1 1 auto; font-size: 16px; }
+.pp-kb-extra { display: flex; justify-content: space-between; padding: 6px 22px 0; color: var(--kb-label); }
+.pp-kb-extra svg { width: 26px; height: 26px; }
+.pp-pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px 6px; }
+.pp-key--pad { height: 46px; border-radius: 8.5px; }
+.pp-key--flat { background: transparent; box-shadow: none; }
+.pp-pad-n { font-size: 25px; line-height: 28px; }
+.pp-pad-l { font-size: 10px; letter-spacing: 2px; font-weight: 600; line-height: 12px; }
+.pp-home-indicator { z-index: 1; }
+.pp-home-indicator.is-on-dark { background: #fff; }
