@@ -199,7 +199,7 @@ export function Header({ title, caption, crumbs, badges, toggles, actions, descr
         {crumbs && <Breadcrumbs items={crumbs} />}
         {badges && <div className="srn-page-badges">{badges}</div>}
         <div className="srn-page-bar">
-          <h1 className={cx('text-subtitle-medium', 'srn-page-title', titleHiddenOnPhone && 'is-hidden-phone')}>{title}{caption && <span className="srn-page-caption num"> {caption}</span>}</h1>
+          <h1 className={cx('text-subtitle-large', 'srn-page-title', titleHiddenOnPhone && 'is-hidden-phone')}>{title}{caption && <span className="srn-page-caption num"> {caption}</span>}</h1>
           {toggles && <div className="srn-page-toggles">{toggles}</div>}
           {actions && <div className="srn-page-actions">{actions}</div>}
         </div>
@@ -212,7 +212,7 @@ export function Header({ title, caption, crumbs, badges, toggles, actions, descr
       {crumbs && <Breadcrumbs items={crumbs} />}
       <div className="srn-page-header-row">
         <div className="srn-page-header-titles">
-          <h1 className="text-subtitle-medium srn-page-title">{title}{caption && <span className="text-body-medium lh-secondary srn-page-caption"> {caption}</span>}</h1>
+          <h1 className="text-subtitle-large srn-page-title">{title}{caption && <span className="text-body-medium lh-secondary srn-page-caption"> {caption}</span>}</h1>
           {badges && <div className="srn-page-badges">{badges}</div>}
         </div>
         {actions && <div className="srn-page-actions">{actions}</div>}

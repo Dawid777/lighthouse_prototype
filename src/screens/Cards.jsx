@@ -143,8 +143,7 @@ function CardList({ preset = {}, selected: openId }) {
 
   return (
     <>
-      <Header inline navCentred title="Cards" actions={actions}
-        toggles={!IOS && load === 'ready' ? <TableBar part="views" views={CARD_VIEWS} value={saved} onChange={setSaved} /> : undefined} />
+      <Header inline navCentred title="Cards" actions={actions} />
       {/* Lighthouse 2.0 (Figma Gen Z page, section A, 2.0 Cards 1290:26208): one big number and the cards themselves. */}
       {load === 'ready' && (
         <>
@@ -161,6 +160,8 @@ function CardList({ preset = {}, selected: openId }) {
               </li>
             ))}
           </ul>
+          {/* Lighthouse 2.0 (Dec 11, 2026): the saved views right above the cards table, as in Figma. */}
+          {!IOS && <div className="lh-section lh-views-row"><TableBar part="views" views={CARD_VIEWS} value={saved} onChange={setSaved} /></div>}
         </>
       )}
       {IOS && state.approval && (

@@ -92,7 +92,7 @@ function TransactionList({ open, preset = {} }) {
     <>
       {/* The view switch sits in the PageHeader title row, right of the title, from 1280 up (Figma 1.0.a All, Dec 9, 2026); below 1280 it keeps its row under the PageHeader. */}
       <Header inline togglesCentred navCentred title={IOS ? 'Activity' : 'Transactions'}
-        toggles={desk && load === 'ready' ? <TableBar part="views" views={DIRECTIONS} value={dir} onChange={setDir} /> : undefined} actions={<>
+        actions={<>
         <PageActions
           tools={<FilterButton filters={filters} />}
           more={[
@@ -103,7 +103,8 @@ function TransactionList({ open, preset = {} }) {
           secondary={{ id: 'add', label: 'Add money', onPress: () => open({ kind: 'add-money' }) }}
           primary={{ id: 'send', label: 'Send money', icon: 'send', onPress: () => go('#/transactions/send') }} />
       </>} />
-      {!IOS && !desk && load === 'ready' && <div className="lh-section lh-views-row"><TableBar part="views" views={DIRECTIONS} value={dir} onChange={setDir} /></div>}
+      {/* Lighthouse 2.0 (Dec 11, 2026): the views in their own row under the title at every width, as in Figma. */}
+      {!IOS && load === 'ready' && <div className="lh-section lh-views-row"><TableBar part="views" views={DIRECTIONS} value={dir} onChange={setDir} /></div>}
       {load !== 'ready' ? (
         <div className="lh-section">
           {load === 'error'
