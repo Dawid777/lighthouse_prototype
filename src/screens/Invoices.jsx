@@ -13,7 +13,7 @@ import { fmt } from '../format.js';
 import { IOS } from '../platform.js';
 import { useMedia } from '../hooks.js';
 import { TableBar } from '../serenity/TableBar.jsx';
-import { RowList } from '../serenity/RowList.jsx';
+import { RowList, Named } from '../serenity/RowList.jsx';
 import { KpiStrip, SplitBar } from '../serenity/Summary.jsx';
 import { Chart, BarPlot } from '../serenity/Chart.jsx';
 import { compactK } from '../format.js';
@@ -367,7 +367,7 @@ function Customers({ preset = {} }) {
   const all = state.customers.map((c) => ({ ...c, owes: owes(c.name), balance: !last(c.name) ? 'New' : owes(c.name) ? 'Owes you' : 'All paid' }));
   const list = sortItems(all.filter((c) => filters.test(c) && `${c.name} ${c.email}`.toLowerCase().includes(q.toLowerCase())), CUSTOMER_SORTS, sort);
   const label = (l) => (l.status === 'overdue' ? 'Overdue' : st(l).label);
-  const rows = list.map((c) => { const l = last(c.name); return { id: c.id, Customer: c.name, Email: c.email, Last: l ? l.id : '—', Owes: `${fmt(owes(c.name))} USDC`, Status: l ? <Tone tone={owes(c.name) ? st(l).tone : 'green'}>{owes(c.name) ? label(l) : 'All paid'}</Tone> : <Tone>New</Tone> }; });
+  const rows = list.map((c) => { const l = last(c.name); return { id: c.id, Customer: <Named icon={c.company ? 'user' : 'buildings'}>{c.name}</Named>, CustomerText: c.name, Email: c.email, Last: l ? l.id : '—', Owes: fmt(owes(c.name)), Status: l ? <Tone tone={owes(c.name) ? st(l).tone : 'green'}>{owes(c.name) ? label(l) : 'All paid'}</Tone> : <Tone>New</Tone> }; });
   return (
     <>
       <Header title="Customers" crumbs={[{ label: 'Invoices', href: '#/invoices' }, { label: 'Customers' }]}
@@ -382,15 +382,16 @@ function Customers({ preset = {} }) {
         {(IOS || !roomy) && all.length > 0 && <div className="lh-sort-row"><SortButton sorts={CUSTOMER_SORTS} sort={sort} onSortChange={setSort} /></div>}
         {filters.applied && !list.length
           ? <NoMatches filters={filters} what="customers" />
-          : IOS
-          // On the iPhone the table becomes a GridList (iOS 2.4.g, SR-082): who owes you, what their last invoice says, the amount.
+          : IOS || !roomy
+          // Lighthouse 2.0 (Dec 11, 2026): on a phone the 2.0 rows, a short Status first (Overdue, Unpaid, Paid, New), the last
+          // invoice and what it says under the name, what they owe without USDC.
           ? (list.length ? (
-              <GridList id="customers" header="Owes you" onAction={(k) => go(`#/invoices/customers/${k}`)} className="lh-grouped">
-                {list.map((c) => { const l = last(c.name); const o = owes(c.name);
-                  return <GridListItem key={c.id} id={c.id} description={l ? (o ? label(l) : 'All paid') : 'New'} value={`${fmt(o)} USDC`}>{c.name}</GridListItem>; })}
-              </GridList>
+              <RowList id="customers" heading="Owes you" onAction={(k) => go(`#/invoices/customers/${k}`)}
+                items={list.map((c) => { const l = last(c.name); const o = owes(c.name);
+                  const [status, tone] = !l ? ['New', 'neutral'] : !o ? ['Paid', 'green'] : l.status === 'overdue' ? ['Overdue', 'red'] : ['Unpaid', 'amber'];
+                  return { id: c.id, status, tone, icon: c.company ? 'user' : 'buildings', title: c.name, sub: l ? `${l.id} · ${(o ? label(l) : 'All paid').toLowerCase()}` : 'No invoices yet', value: fmt(o) }; })} />
             ) : <EmptyState title={q ? 'No customer matches' : 'No customers yet'} description="Add a customer once and pick them on every new invoice." />)
-          : <Table label="Customers" columns={[{ label: 'Customer', strong: true }, { label: 'Email' }, { id: 'Last', label: 'Last invoice' }, { id: 'Owes', label: 'Owes you', align: 'end' }, { label: 'Status' }]} rows={rows} onAction={(k) => go(`#/invoices/customers/${k}`)}
+          : <Table label="Customers" columns={[{ label: 'Customer', strong: true }, { label: 'Email' }, { id: 'Last', label: 'Last invoice' }, { id: 'Owes', label: 'Owes you', align: 'end', strong: true }, { label: 'Status' }]} rows={rows} onAction={(k) => go(`#/invoices/customers/${k}`)}
               sorts={CUSTOMER_SORTS} sort={sort} onSortChange={setSort}
               empty={<EmptyState title={q ? 'No customer matches' : 'No customers yet'} description="Add a customer once and pick them on every new invoice." />} />}
       </div>
