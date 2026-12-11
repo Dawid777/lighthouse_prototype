@@ -436,7 +436,7 @@ function CardDetail({ id, tab, preset, open }) {
           {wide
             // Lighthouse 2.0 (Dec 11, 2026): the 2.0 table (Status first, the merchant with its icon, amounts without USDC)
             // and, on a phone, the 2.0 rows by day.
-            ? <Table label={`${c.name} transactions`} columns={[{ label: 'Merchant', strong: true }, { label: 'Type' }, { label: 'Date' }, { label: 'Amount', align: 'end', strong: true }, { label: 'Status' }]}
+            ? <Table variant="lh2" label={`${c.name} transactions`} columns={[{ label: 'Merchant', strong: true, width: '29.5%' }, { label: 'Type', muted: true, width: '18%' }, { label: 'Date', muted: true, width: '16%' }, { label: 'Amount', align: 'end', strong: true }, { label: 'Status', width: '16%' }]}
                 rows={txs.map((t) => ({ id: t.id, Merchant: <Named icon={t.amount > 0 ? 'arrow-down-left' : 'credit-card'}>{t.merchant}</Named>, MerchantText: t.merchant, Type: t.type, Date: t.date, Amount: signed(t.amount), Status: <Tone tone={txTone[t.status] || 'neutral'}>{t.status}</Tone> }))} onAction={openTx} />
             : groups.map((g) => (
               <RowList key={g} id={`tx-${g.replace(/\W+/g, '-')}`} heading={g} onAction={openTx}
