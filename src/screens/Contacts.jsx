@@ -217,10 +217,10 @@ function Contact({ id }) {
       <div className="lh-section lh-stack">
         <Stat size="l" value={fmt(big[0])} description={desc}>{big[1]}</Stat>
       </div>
-      <section className="lh-section lh-stack" aria-labelledby="ct-details"><H2 id="ct-details">Details</H2>
+      <section className="lh-section lh-stack lh-contact-section" aria-labelledby="ct-details"><H2 id="ct-details">Details</H2>
         <DescriptionList items={[['Type', typeText], other, c.isNew ? ['Added', 'Today'] : ['Contact since', 'Jul 2, 2026']]} />
       </section>
-      <section className="lh-section lh-stack" aria-labelledby="ct-pay"><H2 id="ct-pay">How you pay them</H2>
+      <section className="lh-section lh-stack lh-contact-section" aria-labelledby="ct-pay"><H2 id="ct-pay">How you pay them</H2>
         {c.pay ? <DescriptionList items={c.pay.rows} />
           : <><p className="text-body-medium lh-secondary">No payment details yet. Add them now or the first time you send them money.</p>
             <div><Button size="s" variant="outlined" tone="secondary" onPress={() => toast('Payment details open here')}>Add payment details</Button></div></>}
