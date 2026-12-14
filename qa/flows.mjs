@@ -416,8 +416,17 @@ try {
       await d.getByRole('button', { name: 'Save customer' }).click();
       await page.waitForTimeout(600);
       check('Customers: the new customer is in the list', (await page.getByRole('rowheader', { name: /Lumen Studio Pte Ltd/ }).count()) === 1);
+      // From 1024 a row opens the customer in the docked panel (exploration F, Dec 14, 2026); the page is one link away.
+      await page.getByRole('rowheader', { name: /Adobe/ }).click();
+      await page.waitForTimeout(700);
+      const aside = page.locator('aside.lh-aside');
+      check('Customers: a row opens the customer beside the table, not a new page', (await aside.getByRole('heading', { name: 'Adobe', level: 2 }).count()) === 1 && (await page.getByRole('heading', { name: 'Customers', level: 1 }).count()) === 1);
+      check('Customers: the open row is marked', (await page.locator('.srn-table-row[data-key="adobe"], .srn-table-row[data-current="true"]').count()) >= 1);
       await page.getByRole('rowheader', { name: /Acme Corp/ }).click();
-      await page.waitForTimeout(600);
+      await page.waitForTimeout(700);
+      check('Customers: another row swaps the panel and lists what is open', (await aside.getByRole('heading', { name: 'Acme Corp', level: 2 }).count()) === 1 && (await aside.getByRole('link', { name: /INV-/ }).count()) >= 1);
+      await aside.getByRole('link', { name: 'Open customer page' }).click();
+      await page.waitForTimeout(700);
       check('Customers: a row opens the customer', (await page.getByRole('heading', { name: 'Acme Corp', level: 1 }).count()) === 1);
       await page.getByRole('button', { name: 'Send money' }).first().click();
       await page.waitForTimeout(700);
@@ -453,7 +462,7 @@ try {
       check('Customers: the You pay view lists who you pay', (await page.getByRole('rowheader', { name: /AWS/ }).count()) === 1 && (await page.getByRole('rowheader', { name: /Alex Smith/ }).count()) === 0);
       await page.goto(`${ORIGIN}/?theme=light#/contacts/acme-corp`);
       await page.waitForTimeout(700);
-      check('Customers: an old #/contacts address opens the customer', page.url().endsWith('#/customers/acme-corp'), page.url());
+      check('Customers: an old #/contacts address opens the customer', page.url().endsWith('#/customers/acme-corp') && (await page.locator('aside.lh-aside').getByRole('heading', { name: 'Acme Corp' }).count()) === 1, page.url());
     });
     await part('Tasks', async () => {
       // Docked panel (Figma Tasks 1.2.b, the default): the task opens beside the board, no dialog.

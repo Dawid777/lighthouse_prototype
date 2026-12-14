@@ -1,9 +1,9 @@
 import React, { useMemo, useState } from 'react';
-import { Form, Button as AriaButton } from 'react-aria-components';
-import { Button, ButtonGroup, cx } from '../serenity/Button.jsx';
+import { Form } from 'react-aria-components';
+import { Button, ButtonGroup, ButtonIcon, Link, cx } from '../serenity/Button.jsx';
 import { TextField, Select } from '../serenity/Fields.jsx';
 import { Dialog, Modal, toast } from '../serenity/Overlays.jsx';
-import { Stat, DescriptionList, EmptyState, Avatar } from '../serenity/Content.jsx';
+import { Stat, DescriptionList, EmptyState } from '../serenity/Content.jsx';
 import { Header, Table, Tone, SegmentedControl, H2 } from '../serenity/Data.jsx';
 import { GridList, GridListItem } from '../serenity/GridList.jsx';
 import { RowList, Named } from '../serenity/RowList.jsx';
@@ -13,8 +13,10 @@ import { useHeaderSearch } from '../serenity/HeaderSearch.jsx';
 import { useStore } from '../data.js';
 import { fmt } from '../format.js';
 import { IOS } from '../platform.js';
-import { useMedia, usePreset } from '../hooks.js';
+import { useMedia, usePreset, useWide } from '../hooks.js';
 import { PEOPLE } from './Home.jsx';
+import { Icon } from '../icons.jsx';
+import { DockedAside, navAside, OpenRow } from '../serenity/Aside.jsx';
 
 // Customers (Figma 👷 Design: Customers, section 1. Customers (Lighthouse 2.0); built as Contacts Dec 11, 2026, renamed Customers
 // Dec 14, 2026): one list of the companies and people you pay or invoice. It replaces Invoices › Customers (2A). Type is never chosen by hand: a contact is
@@ -76,8 +78,6 @@ export function useContacts() {
   return useMemo(() => buildContacts(state), [state]);
 }
 const inView = (view) => (c) => view === 'all' || (view === 'pay-you' ? c.type === 'Customer' || c.type === 'Both' : c.type === 'Recipient' || c.type === 'Both');
-const ContactAvatar = ({ c, size = 'm' }) => (c.photo ? <Avatar src={c.photo} size={size} /> : <Avatar icon={c.icon} size={size} />);
-const Muted = ({ v }) => (v ? fmt(v) : <span className="lh-secondary">0.00</span>);
 
 // #/contacts/… (the name until Dec 14, 2026) opens the same place under #/customers/….
 export function ToCustomers({ parts = [] }) {
@@ -85,24 +85,47 @@ export function ToCustomers({ parts = [] }) {
   return null;
 }
 
+// Dec 14, 2026 (exploration F chosen, after Mercury Recipients, in the look of the 2.0 tables): from 1024 a customer opens in
+// the docked panel beside the table (as Cards, Tasks, Transactions and Payments); its page is #/customers/<id>/page. Below
+// 1024 and on iOS a customer opens its page at #/customers/<id>.
+const dockedNow = () => !IOS && window.matchMedia('(min-width: 1024px)').matches;
 export function Contacts({ parts = [], preset: initial }) {
   const preset = usePreset('customers', initial) || {};
-  const [a0] = parts;
+  const docked = useWide() && !IOS;
+  const [a0, a1] = parts;
   const a = OLD_VIEWS[a0] || a0;
   React.useEffect(() => { if (OLD_VIEWS[a0]) history.replaceState(null, '', `#/customers/${OLD_VIEWS[a0]}`); }, [a0]);
-  if (a && !VIEWS.some((v) => v.id === a)) return <Contact id={a} />;
-  return <ContactList view0={a || 'all'} preset={preset} />;
+  const isView = !a || VIEWS.some((v) => v.id === a);
+  if (!isView && (!docked || a1 === 'page')) return <Contact id={a} />;
+  const openId = isView ? undefined : a;
+  return (
+    <>
+      <OpenRow id={docked ? openId : undefined}><ContactList view0={isView ? a || 'all' : 'all'} preset={preset} openId={openId} /></OpenRow>
+      {docked && <ContactAside id={openId} />}
+    </>
+  );
 }
 
-// The people and companies at the top (Figma 1.0 Recent): the ones you deal with most, as in Send money and Wise.
-const RECENT = ['Alan Rutledge', 'Acme Corp', 'Kristin Watson', 'Orion Labs', 'Northwind Ltd', 'Sam Park'];
+// The last payment either way, from what the prototype knows: what you sent them, a bill you paid, an invoice they paid.
+function lastPayment(c) {
+  if (c.sent.length) return `You paid ${c.sent[0].when}`;
+  const bill = c.bills.find((b) => b.group === 'paid');
+  if (bill) return `You paid ${bill.paidOn || bill.due}`;
+  const inv = c.invoices.find((i) => i.status === 'paid');
+  if (inv) return `Paid you ${inv.paidOn}`;
+  return 'Never';
+}
+const payHref = (c) => `#/transactions/send/${c.personId || c.id}`;
+const canPay = (c) => c.recipient || !c.customer;
 
-// 1.0 Customers: New customer and the search in the header (Serenity 2.0 Tables 1.4: the icon turns into the field in place;
-// Figma 1.0.b and 1.0.c), Recent, the views (All, Pay you, You pay), the count and the table (Type first,
-// as Status in the other 2.0 tables); below 768 the 2.0 rows with the Type first and what is open under the name.
-function ContactList({ view0, preset }) {
+// 1.0 Customers (Dec 14, 2026, exploration F after Mercury in the look of the 2.0 tables): New customer and the search in the
+// header (Serenity 2.0 Tables 1.4), the views (All, Pay you, You pay), the count and the table: Type first (as Status in the
+// other 2.0 tables), Name, How you pay them, Last payment and Pay / Invoice in the row. No balances: what is owed lives in
+// Invoices and Payments, and the open customer's panel links to it. Below 768 the 2.0 rows with the last payment under the name.
+function ContactList({ view0, preset, openId }) {
   const roomy = useMedia('(min-width: 768px)');
   const wide1024 = useMedia('(min-width: 1024px)');
+  const wide1280 = useMedia('(min-width: 1280px)');
   const all = useContacts();
   const [view, setView] = useState(view0);
   const search = useHeaderSearch({ label: 'Search customers', placeholder: 'Search customers', query: preset.query });
@@ -110,14 +133,22 @@ function ContactList({ view0, preset }) {
   const [adding, setAdding] = useState(!!preset.newOpen);
   const empty = !!preset.empty;
   const list = empty ? [] : all.filter(inView(view)).filter((c) => `${c.name} ${c.email || ''}`.toLowerCase().includes(q.toLowerCase()));
-  const recent = RECENT.map((n) => all.find((c) => c.name === n)).filter(Boolean);
   const changeView = (v) => { setView(v); history.replaceState(null, '', v === 'all' ? '#/customers' : `#/customers/${v}`); };
-  const noneYet = <EmptyState title="No customers yet" description="Add the people and companies you pay or send invoices to." action={<Button size="s" variant="outlined" tone="secondary" onPress={() => setAdding(true)}>New contact</Button>} />;
+  const openRow = (k) => (dockedNow() ? navAside : go)(`#/customers/${k}`);
+  const slim = wide1024 && !wide1280 && !!openId;
+  const noneYet = <EmptyState title="No customers yet" description="Add the people and companies you pay or send invoices to." action={<Button size="s" variant="outlined" tone="secondary" onPress={() => setAdding(true)}>New customer</Button>} />;
   const noMatch = <EmptyState title={`No results for “${q}”`} description="Check the spelling or try another word." action={<Button size="s" variant="outlined" tone="secondary" onPress={search.clear}>Clear search</Button>} />;
-  const sub = (c) => (c.owes ? 'Owes you' : c.youOwe ? 'You owe' : c.pay ? c.pay.short : c.type === 'New' ? 'No payments or invoices yet' : 'No payment details');
   const rows = list.map((c) => ({
     id: c.id, Status: <Tone tone="neutral">{c.type}</Tone>, StatusText: c.type, Name: <Named icon={c.icon}>{c.name}</Named>, NameText: c.name,
-    Pay: c.pay ? c.pay.short : <span className="lh-secondary">Not added</span>, PayText: c.pay ? c.pay.short : 'Not added', Owes: <Muted v={c.owes} />, OwesText: fmt(c.owes), YouOwe: <Muted v={c.youOwe} />, YouOweText: fmt(c.youOwe),
+    Pay: c.pay ? c.pay.short : <span className="lh-secondary">Not added</span>, PayText: c.pay ? c.pay.short : 'Not added',
+    Last: lastPayment(c), LastText: lastPayment(c),
+    Actions: (
+      <span className="lh-row-acts">
+        {canPay(c) && <ButtonIcon size="s" isSquare={false} aria-label={`Pay ${c.name}`} onPress={() => go(payHref(c))}><Icon name="send" size={16} /></ButtonIcon>}
+        {c.customer && <ButtonIcon size="s" isSquare={false} aria-label={`Invoice ${c.name}`} onPress={() => go(`#/invoices/new/${c.id}`)}><Icon name="file" size={16} /></ButtonIcon>}
+      </span>
+    ),
+    ActionsText: [canPay(c) && 'Pay', c.customer && 'Invoice'].filter(Boolean).join(', '),
   }));
   return (
     <>
@@ -126,20 +157,6 @@ function ContactList({ view0, preset }) {
         primary={{ id: 'new', label: 'New customer', icon: 'plus', onPress: () => setAdding(true) }} />} />
       {empty ? <div className="lh-section">{noneYet}</div> : (
         <div className="lh-section lh-stack">
-          <section className="lh-block" aria-labelledby="h-recent">
-            <h2 id="h-recent" className="text-subtitle-small">Recent</h2>
-            <ul className="lh-people lh-people--contacts" aria-labelledby="h-recent">
-              {recent.map((c) => (
-                <li key={c.id}>
-                  <AriaButton onPress={() => go(`#/customers/${c.id}`)} aria-label={c.name}
-                    className={({ isFocusVisible }) => ['lh-person', 'motion-feedback-press', isFocusVisible && 'effect-focus-neutral'].filter(Boolean).join(' ')}>
-                    <ContactAvatar c={c} />
-                    <span className="text-caption-medium lh-person-name">{c.short}</span>
-                  </AriaButton>
-                </li>
-              ))}
-            </ul>
-          </section>
           {IOS ? <SegmentedControl label="View" items={VIEWS} value={view} onChange={changeView} />
             : <div className="lh-views-row"><TableBar part="views" views={VIEWS} value={view} onChange={changeView} /></div>}
           {search.rowBare}
@@ -148,16 +165,66 @@ function ContactList({ view0, preset }) {
           {IOS || !roomy
             ? (list.length
               ? <RowList id="contacts" label="Customers" onAction={(k) => go(`#/customers/${k}`)}
-                  items={list.map((c) => ({ id: c.id, status: c.type, tone: 'neutral', icon: c.icon, title: c.name, sub: sub(c), value: c.owes ? fmt(c.owes) : c.youOwe ? fmt(c.youOwe) : undefined }))} />
+                  items={list.map((c) => ({ id: c.id, status: c.type, tone: 'neutral', icon: c.icon, title: c.name, sub: lastPayment(c) === 'Never' ? (c.pay ? c.pay.short : 'No payment details') : lastPayment(c) }))} />
               : (q ? noMatch : noneYet))
-            : <Table variant="lh2" label="Customers" rows={rows} onAction={(k) => go(`#/customers/${k}`)} empty={q ? noMatch : noneYet}
-                columns={[{ id: 'Status', label: 'Type', width: wide1024 ? '14%' : '17%' }, { label: 'Name', strong: true, width: wide1024 ? '30%' : '37%' },
-                  wide1024 && { id: 'Pay', label: 'Pay to', muted: true, width: '20%' }, { id: 'Owes', label: 'They owe you', align: 'end', strong: true, width: wide1024 ? '18%' : '23%' },
-                  { id: 'YouOwe', label: 'You owe', align: 'end', strong: true }].filter(Boolean)} />}
+            : <Table variant="lh2" label="Customers" rows={rows} onAction={openRow} currentKey={openId} empty={q ? noMatch : noneYet}
+                columns={[{ id: 'Status', label: 'Type', width: wide1024 ? '14%' : '17%' }, { label: 'Name', strong: true, width: wide1024 ? '30%' : '35%' },
+                  wide1024 && !slim && { id: 'Pay', label: 'How you pay them', muted: true, width: '20%' }, { id: 'Last', label: 'Last payment', muted: true, width: wide1024 ? '22%' : '28%' },
+                  { id: 'Actions', label: 'Actions', align: 'end' }].filter(Boolean)} />}
         </div>
       )}
       <NewContactDialog isOpen={adding} onOpenChange={setAdding} />
     </>
+  );
+}
+
+// From 1024 the customer opens beside the table (DockedAside, as Transactions and Payments): what they are and how to reach
+// them, how you pay them, what is open now (each a link to its invoice or bill) and the last payments; Pay and Invoice in
+// the footer; Open customer page for the whole record.
+function ContactAside({ id }) {
+  const all = useContacts();
+  const c = id && all.find((x) => x.id === id);
+  const close = () => navAside('#/customers');
+  const typeText = c && { Both: 'Pays you and gets paid', Customer: 'Pays you', Recipient: 'Gets paid', New: 'No payments or invoices yet' }[c.type];
+  const open = c ? [
+    ...c.invoices.filter((i) => i.status === 'unpaid' || i.status === 'overdue').map((i) => ({ id: i.id, href: `#/invoices/${i.id}`, label: `${i.id}, due ${i.due}`, value: fmt(invTotal(i)) })),
+    ...c.bills.filter((b) => b.group !== 'paid').map((b) => ({ id: `b-${b.id}`, href: `#/payments/${b.id}`, label: `Bill ${b.invoice}, due ${b.due}`, value: fmt(b.amount) })),
+  ] : [];
+  const paid = c ? [
+    ...c.invoices.filter((i) => i.status === 'paid').map((i) => ({ id: i.id, label: `Paid you, ${i.paidOn}`, value: fmt(invTotal(i)) })),
+    ...c.sent.map((r) => ({ id: `s-${r.id}`, label: `You paid, ${r.when}`, value: fmt(r.amount) })),
+    ...c.bills.filter((b) => b.group === 'paid').map((b) => ({ id: `p-${b.id}`, label: `You paid, ${b.paidOn || b.due}`, value: fmt(b.amount) })),
+  ].slice(0, 3) : [];
+  const footer = c && (
+    <ButtonGroup>
+      {canPay(c) && <Button size="m" onPress={() => go(payHref(c))}>Pay</Button>}
+      {c.customer && <Button size="m" variant={canPay(c) ? 'outlined' : undefined} tone={canPay(c) ? 'secondary' : undefined} onPress={() => go(`#/invoices/new/${c.id}`)}>Invoice</Button>}
+    </ButtonGroup>
+  );
+  return (
+    <DockedAside id={c ? c.id : undefined} title={c && c.name} titleId="ct-aside-title" onClose={close} footer={footer}>
+      {c && (
+        <>
+          <div className="lh-stack-s">
+            <div><Tone tone="neutral">{c.type}</Tone></div>
+            <p className="text-body-medium lh-secondary">{[typeText, c.email, c.place, c.lighthouse && !c.email ? 'On Lighthouse' : null].filter(Boolean).join(' · ')}</p>
+          </div>
+          <section className="lh-aside-sec" aria-labelledby="ct-a-pay"><h3 id="ct-a-pay" className="text-label-strong-medium">How you pay them</h3>
+            {c.pay ? <DescriptionList items={c.pay.rows} /> : <p className="text-body-medium lh-secondary">No payment details yet. Add them the first time you pay them.</p>}
+          </section>
+          {open.length > 0 && (
+            <section className="lh-aside-sec" aria-labelledby="ct-a-open"><h3 id="ct-a-open" className="text-label-strong-medium">Open now</h3>
+              <ul className="lh-aside-list">{open.map((o) => <li key={o.id}><a className="lh-aside-link lh-focus-link text-body-medium" href={o.href}><span className="lh-secondary">{o.label}</span><span className="num">{o.value} ›</span></a></li>)}</ul>
+            </section>
+          )}
+          <section className="lh-aside-sec" aria-labelledby="ct-a-paid"><h3 id="ct-a-paid" className="text-label-strong-medium">Last payments</h3>
+            {paid.length ? <ul className="lh-aside-list">{paid.map((o) => <li key={o.id} className="text-body-medium"><span className="lh-secondary">{o.label}</span><span className="num">{o.value}</span></li>)}</ul>
+              : <p className="text-body-medium lh-secondary">No payments yet.</p>}
+          </section>
+          <div><Link href={`#/customers/${c.id}/page`}>Open customer page</Link></div>
+        </>
+      )}
+    </DockedAside>
   );
 }
 
