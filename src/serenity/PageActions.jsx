@@ -15,7 +15,9 @@ import { HeaderCompact } from './headerFit.js';
 // room for it beside the view switch (HeaderCompact, decision 1A, Dec 14, 2026).
 // An action is { id, label, onPress, icon?, description?, danger?, file? }; `file` makes it a FileTrigger (Upload bill).
 // The icon shows only in More; the header buttons are text only, as in Figma.
-export function PageActions({ tools, more = [], secondary, primary }) {
+// primaryIcon (Customers, decision 1A, Dec 14, 2026): below 768 the primary action is a round solid Button: Icon with its
+// icon, so the title and every action keep one row at the 28 content edge; its label is the accessible name.
+export function PageActions({ tools, more = [], secondary, primary, primaryIcon }) {
   const roomy = useMedia('(min-width: 768px)') && !IOS && !React.useContext(HeaderCompact);
   const menu = [...(!roomy && secondary ? [secondary] : []), ...more].filter(Boolean);
   const size = roomy ? 'm' : 's';
@@ -26,6 +28,9 @@ export function PageActions({ tools, more = [], secondary, primary }) {
     if (IOS) {
       const i = <ButtonIcon size="m" isSquare={false} aria-label={a.label} onPress={a.file ? undefined : a.onPress}><Icon name={iconOf(a)} size={20} /></ButtonIcon>;
       return a.file ? <FileTrigger onSelect={a.onSelect}>{i}</FileTrigger> : i;
+    }
+    if (solid && primaryIcon && !roomy) {
+      return <ButtonIcon size="s" variant="solid" tone="primary" isSquare={false} aria-label={a.label} onPress={a.onPress}><Icon name={iconOf(a)} size={16} /></ButtonIcon>;
     }
     const b = (
       <Button size={size} variant={solid ? undefined : 'outlined'} tone={solid ? undefined : 'secondary'}

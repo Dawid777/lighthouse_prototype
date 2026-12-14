@@ -588,6 +588,10 @@
 .srn-social[data-pressed] { background: var(--color-fill-tertiary-pressed); }
 
 /* Button: Icon, solid static white (the camera shutter) and ghost on a dark surface (Fill/StaticWhite/Tertiary) */
+/* Button: Icon, solid primary (the round New customer on a phone, Customers): Fill/Inverse as the solid Button. */
+.srn-button-icon--solid-primary { background: var(--color-fill-inverse-default); color: var(--color-text-oninverse-default); }
+.srn-button-icon--solid-primary[data-hovered] { background: var(--color-fill-inverse-hover); }
+.srn-button-icon--solid-primary[data-pressed] { background: var(--color-fill-inverse-pressed); }
 .srn-button-icon--solid-staticwhite { background: var(--color-fill-staticwhite-primary-default); color: var(--color-surface-default); }
 .srn-button-icon--solid-staticwhite[data-hovered] { background: var(--color-fill-staticwhite-primary-hover); }
 .srn-button-icon--solid-staticwhite[data-pressed] { background: var(--color-fill-staticwhite-primary-pressed); }
