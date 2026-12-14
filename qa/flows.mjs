@@ -385,20 +385,47 @@ try {
       await page.waitForTimeout(400);
     });
     await part('Invoices', async () => {
+      // After Mercury (Dec 14, 2026): the full-focus editor with its steps; the invoice opens beside the list from 1024.
       await page.goto(`${ORIGIN}/?theme=light#/invoices/new`);
       await page.waitForTimeout(600);
+      check('Invoices: the editor is full focus (no Sidebar) with its steps', (await page.locator('nav.lh-sidebar').count()) === 0 && (await page.getByRole('navigation', { name: 'Invoice steps' }).count()) === 1);
       await page.getByRole('button', { name: 'Add item' }).click();
       await page.waitForTimeout(400);
       await page.getByRole('textbox', { name: 'Description' }).fill('Logo animation');
-      await page.getByRole('textbox', { name: 'Price' }).fill('800');
-      await page.getByRole('button', { name: 'Add item' }).last().click();
+      await page.getByRole('textbox', { name: 'Unit price' }).fill('800');
+      await page.getByRole('dialog').getByRole('button', { name: 'Add item' }).click();
       await page.waitForTimeout(400);
-      const totalText = await page.locator('.srn-stat-value').first().innerText();
-      await page.getByRole('button', { name: 'Preview' }).click();
-      await page.waitForTimeout(400);
+      const totalText = await page.locator('.lh-inv-total').innerText();
+      const paperText = await page.locator('.lh-inv-paper').innerText();
+      await page.getByRole('button', { name: 'Continue' }).click();
+      await page.waitForTimeout(300);
+      check('Invoices: Continue opens Payment', (await page.getByRole('heading', { name: 'Payment', level: 2 }).count()) === 1);
+      await page.getByRole('button', { name: 'Continue' }).click();
+      await page.waitForTimeout(300);
       await page.getByRole('button', { name: 'Send invoice' }).click();
-      await page.waitForTimeout(500);
-      check('Invoices: an item adds to the total and the invoice sends', totalText.includes('6,400.00') && (await page.getByRole('heading', { name: 'Invoice sent' }).count()) >= 1, totalText);
+      await page.waitForTimeout(1200);
+      check('Invoices: an item adds to the total and the preview, and the invoice sends', totalText.includes('6,400.00') && paperText.includes('Logo animation') && (await page.getByRole('heading', { name: 'Invoice sent' }).count()) >= 1, totalText);
+      await page.getByRole('button', { name: 'See invoice' }).click();
+      await page.waitForTimeout(800);
+      const aside = page.locator('aside.lh-aside');
+      check('Invoices: See invoice opens it beside the list', (await aside.getByRole('heading', { level: 2 }).count()) === 1 && (await page.getByRole('heading', { name: 'Invoices', level: 1 }).count()) === 1);
+      await page.goto(`${ORIGIN}/?theme=light#/invoices`);
+      await page.waitForTimeout(700);
+      await page.getByRole('rowheader').first().click();
+      await page.waitForTimeout(700);
+      check('Invoices: a row opens the invoice beside the list', (await aside.count()) === 1);
+      const had = await aside.getByRole('heading', { level: 2 }).innerText();
+      await aside.getByRole('button', { name: 'Next invoice' }).click();
+      await page.waitForTimeout(600);
+      check('Invoices: Next invoice moves to the next one', (await aside.getByRole('heading', { level: 2 }).innerText()) !== had);
+      await aside.getByRole('button', { name: 'Mark as paid' }).click();
+      await page.waitForTimeout(400);
+      await page.getByRole('dialog').getByRole('button', { name: 'Mark as paid' }).click();
+      await page.waitForTimeout(600);
+      check('Invoices: Mark as paid makes it Paid', (await aside.getByText('Paid', { exact: true }).count()) >= 1);
+      await aside.getByRole('button', { name: 'Close' }).click();
+      await page.waitForTimeout(600);
+      check('Invoices: X closes the panel', (await page.locator('aside.lh-aside').count()) === 0);
     });
     await part('Customers', async () => {
       // Customers (Contacts until Dec 14, 2026): New customer adds a row; the customer opens Send money with them picked; Bill to
