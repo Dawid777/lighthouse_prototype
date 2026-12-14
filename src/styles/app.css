@@ -841,17 +841,3 @@ button.lh-task-card { cursor: pointer; }
 .srn-step-marker.is-complete { border-color: var(--color-fill-inverse-default); background: var(--color-fill-inverse-default); color: var(--color-icon-oninverse-default); }
 .srn-step-connector { position: absolute; top: calc(var(--size-24) / 2); inset-inline: calc(var(--size-24) + var(--gap-8)) var(--gap-8); border-top: var(--stroke-default) solid var(--color-stroke-default); }
 .srn-step-connector.is-complete { border-top-color: var(--color-stroke-strong); }
-.srn-date-input { display: flex; align-items: center; flex: 1 1 auto; }
-.srn-date-segment { padding-inline: var(--gap-2); border-radius: var(--radius-control-s); outline: none; }
-.srn-date-segment.is-placeholder { color: var(--color-text-tertiary); }
-.srn-date-segment:focus { background: var(--color-fill-selected-default); }
-.srn-date-button { display: inline-flex; align-items: center; justify-content: center; width: var(--size-32); height: var(--size-32); border: none; border-radius: var(--radius-control-full); background: transparent; color: var(--color-icon-secondary); cursor: pointer; outline: none; }
-.srn-calendar-dialog { outline: none; padding: var(--gap-12); }
-.srn-calendar-head { display: flex; align-items: center; justify-content: space-between; gap: var(--gap-8); margin-bottom: var(--gap-8); }
-.srn-calendar-head h2 { margin: var(--gap-0); }
-.srn-calendar-nav { display: inline-flex; align-items: center; justify-content: center; width: var(--size-32); height: var(--size-32); border: none; border-radius: var(--radius-control-full); background: transparent; color: var(--color-icon-secondary); cursor: pointer; outline: none; }
-.srn-calendar-grid { border-collapse: collapse; }
-.srn-calendar-grid th { font: inherit; color: var(--color-text-secondary); padding-bottom: var(--gap-4); }
-.srn-calendar-cell { display: flex; align-items: center; justify-content: center; width: var(--size-36); height: var(--size-36); border-radius: var(--radius-control-full); cursor: pointer; outline: none; }
-.srn-calendar-cell.is-outside { color: var(--color-text-tertiary); }
-.srn-calendar-cell.is-selected { background: var(--color-fill-inverse-default); color: var(--color-text-oninverse-default); }

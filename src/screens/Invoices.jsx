@@ -298,7 +298,11 @@ const today = () => 'Oct 8, 2026';
 // (SegmentedControl, SR-048). X closes and keeps the draft. Below 1024 the preview opens from the top bar in a Modal.
 // States: 3.1.e Bill to open, 3.1.f Add item, 3.1.g errors on Continue, 3.1.h couldn’t send (danger Banner, SR-239), 3.1.d sent.
 const STEPS = [{ id: 'details', label: 'Details' }, { id: 'payment', label: 'Payment' }, { id: 'review', label: 'Review' }];
-const DUES = { 'Oct 22, 2026': 'In 14 days', 'Nov 7, 2026': 'In 30 days', 'Nov 22, 2026': 'In 45 days', 'Dec 7, 2026': 'In 60 days' };
+// Due date (decision 1A, Dec 14, 2026): a Serenity DatePicker (SR-174, SR-175), typed or picked, no earlier than the invoice
+// date; the line under it counts the days from the invoice date. The store keeps it as text ("Nov 7, 2026", SR-101).
+const PROTO_TODAY = parseDate('2026-10-08');
+const toCal = (t) => { const m = /^([A-Z][a-z]{2}) (\d{1,2}), (\d{4})$/.exec(t || ''); return m ? parseDate(`${m[3]}-${String(MONTHS3.indexOf(m[1]) + 1).padStart(2, '0')}-${m[2].padStart(2, '0')}`) : null; };
+const dueIn = (inv) => { const d = toCal(inv.due); const from = inv.issued || PROTO_TODAY; if (!d) return undefined; const n = d.compare(from); return n === 0 ? 'On the invoice date' : n === 1 ? 'In 1 day' : n > 1 ? `In ${n} days` : undefined; };
 const WAYS = [['bank', 'Bank transfer', 'pays in SGD or AED to your account details.'], ['card', 'Card', 'pays on the payment page.'], ['usdc', 'USDC', 'sends USDC on Base or Solana.']];
 function InvoiceEditor({ to, preset = {} }) {
   const { state, dispatch } = useStore();
@@ -331,6 +335,11 @@ function InvoiceEditor({ to, preset = {} }) {
     if (!inv.items.length) e.items = 'Add at least one item.';
     setErrors(e); return !e.customer && !e.items;
   };
+  const checkDates = () => {
+    const d = toCal(inv.due);
+    const e = { ...errors, due: !d ? 'Enter a due date, or pick one from the calendar.' : inv.issued && d.compare(inv.issued) < 0 ? 'The due date can’t be before the invoice date.' : undefined };
+    setErrors(e); return !e.due;
+  };
   const saveDraft = () => dispatch({ type: 'invoice-save', invoice: { id: `DRAFT-${no}`, customer: inv.customer || 'No customer yet', due: inv.due, status: 'draft', items: inv.items, issued: '—', reminders: true, activity: [['Saved automatically', 'Just now']] } });
   const closeEditor = () => { if (step !== 'sent') { saveDraft(); toast('Draft saved', 'neutral', { description: 'Find it in Drafts' }); } go('#/invoices'); };
   const send = () => {
@@ -338,13 +347,13 @@ function InvoiceEditor({ to, preset = {} }) {
     setSending(true);
     setTimeout(() => {
       setSending(false); setFailed(false);
-      dispatch({ type: 'invoice-save', invoice: { id: no, customer: inv.customer, due: inv.due, dueNote: DUES[inv.due] ? `due ${DUES[inv.due].replace(/^In/, 'in')}` : undefined, status: 'unpaid', items: inv.items, issued: issuedText, account: inv.account, reminders: true, activity: [['Sent to ' + (c?.email || inv.customer), 'Just now'], ['Created', 'Just now']] } });
+      dispatch({ type: 'invoice-save', invoice: { id: no, customer: inv.customer, due: inv.due, dueNote: dueIn(inv) ? `due ${dueIn(inv).replace(/^In/, 'in').replace('On the invoice date', 'on the invoice date')}` : undefined, status: 'unpaid', items: inv.items, issued: issuedText, account: inv.account, reminders: true, activity: [['Sent to ' + (c?.email || inv.customer), 'Just now'], ['Created', 'Just now']] } });
       setStep('sent');
     }, 700);
   };
   const next = () => {
     if (step === 'details') { if (check()) setStep('payment'); return; }
-    if (step === 'payment') { setStep('review'); return; }
+    if (step === 'payment') { if (checkDates()) setStep('review'); return; }
     if (step === 'review') send();
   };
   const back = () => setStep(step === 'review' ? 'payment' : 'details');
@@ -440,8 +449,10 @@ function InvoiceEditor({ to, preset = {} }) {
     body = (
       <>
         <div className="lh-inv-dates">
-          <DatePicker label="Invoice date" value={inv.issued} onChange={(d) => setInv({ ...inv, issued: d })} />
-          <Select label="Due date" items={Object.keys(DUES)} selectedKey={inv.due} onSelectionChange={(x) => setInv({ ...inv, due: x })} size="l" description={DUES[inv.due]} />
+          <DatePicker label="Invoice date" value={inv.issued} today={PROTO_TODAY} onChange={(d) => setInv({ ...inv, issued: d })} />
+          <DatePicker label="Due date" value={toCal(inv.due)} minValue={inv.issued || undefined} today={PROTO_TODAY}
+            onChange={(d) => { setInv({ ...inv, due: d ? fmtDate(d) : '' }); if (errors.due) setErrors({ ...errors, due: undefined }); }}
+            isInvalid={!!errors.due} errorMessage={errors.due} description={errors.due ? undefined : dueIn(inv)} />
         </div>
         <Switch leading isSelected={inv.repeat} onChange={(v) => setInv({ ...inv, repeat: v })} description="Send it again every month">Repeat this invoice</Switch>
         <Select label="Paid to" items={['Operating ••4417', 'Reserve ••1794']} selectedKey={inv.account} onSelectionChange={(x) => setInv({ ...inv, account: x })} size="l" description="Payments land in this account" />
@@ -457,7 +468,7 @@ function InvoiceEditor({ to, preset = {} }) {
     );
   } else {
     title = 'Review';
-    const rowsR = [['Bill to', inv.customer], ['Sent to', c?.email || '—'], ['Invoice', no], ['Amount', `${fmt(total)} USDC`], ['Invoice date', issuedText], ['Due date', `${inv.due}${DUES[inv.due] ? `, ${DUES[inv.due].toLowerCase()}` : ''}`],
+    const rowsR = [['Bill to', inv.customer], ['Sent to', c?.email || '—'], ['Invoice', no], ['Amount', `${fmt(total)} USDC`], ['Invoice date', issuedText], ['Due date', `${inv.due}${dueIn(inv) ? `, ${dueIn(inv).toLowerCase()}` : ''}`],
       ['Repeats', inv.repeat ? 'Every month' : 'No'], ['Paid to', inv.account], ['Ways to pay', ways.map((w, n) => (n && w === 'Card' ? 'card' : w)).join(', ') || '—'], ...(inv.note ? [['Note', inv.note]] : [])];
     body = (
       <>

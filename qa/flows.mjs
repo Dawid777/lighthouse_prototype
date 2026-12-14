@@ -427,6 +427,21 @@ try {
       await page.waitForTimeout(600);
       check('Invoices: X closes the panel', (await page.locator('aside.lh-aside').count()) === 0);
     });
+    await part('Invoices: due date', async () => {
+      // Serenity DatePicker (SR-174, SR-175): the calendar opens from its button with two months, a press on a day picks
+      // it and closes it, no Apply; the line under the field counts the days from the invoice date.
+      await page.goto(`${ORIGIN}/?screen=invoice-new-payment&theme=light`);
+      await page.waitForTimeout(800);
+      const due = page.locator('.srn-datepicker').filter({ hasText: 'Due date' });
+      await due.locator('.srn-date-button').click();
+      await page.waitForTimeout(400);
+      const grids = await page.locator('.srn-popover--calendar [role="grid"]').count();
+      await page.locator('.srn-popover--calendar [role="grid"]').first().locator('.srn-calendar-cell:not(.is-outside)', { hasText: /^20$/ }).click();
+      await page.waitForTimeout(400);
+      const closed = (await page.locator('.srn-popover--calendar').count()) === 0;
+      const desc = await due.locator('.srn-field-description').innerText();
+      check('Invoices: the due date is picked from a two-month calendar that closes on the day', grids === 2 && closed && desc === 'In 43 days', `${grids} grids, closed ${closed}, ${desc}`);
+    });
     await part('Customers', async () => {
       // Customers (Contacts until Dec 14, 2026): New customer adds a row; the customer opens Send money with them picked; Bill to
       // lists them; the old Invoices › Customers and #/contacts addresses open the Customers tab.
