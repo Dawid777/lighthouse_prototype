@@ -396,37 +396,40 @@ try {
       await page.waitForTimeout(500);
       check('Invoices: an item adds to the total and the invoice sends', totalText.includes('6,400.00') && (await page.getByRole('heading', { name: 'Invoice sent' }).count()) >= 1, totalText);
     });
-    await part('Contacts', async () => {
-      // Contacts (Dec 11, 2026): New contact adds a row; the contact opens Send money with them picked; Bill to lists them;
-      // the old Invoices › Customers address opens the Customers view.
-      await page.goto(`${ORIGIN}/?theme=light#/contacts`);
+    await part('Customers', async () => {
+      // Customers (Contacts until Dec 14, 2026): New customer adds a row; the customer opens Send money with them picked; Bill to
+      // lists them; the old Invoices › Customers and #/contacts addresses open the Customers tab.
+      await page.goto(`${ORIGIN}/?theme=light#/customers`);
       await page.waitForTimeout(600);
-      await page.getByRole('button', { name: 'New contact' }).first().click();
+      await page.getByRole('button', { name: 'New customer' }).first().click();
       await page.waitForTimeout(400);
       const d = page.getByRole('dialog');
-      await d.getByRole('button', { name: 'Save contact' }).click();
+      await d.getByRole('button', { name: 'Save customer' }).click();
       await page.waitForTimeout(300);
-      check('Contacts: Save contact without a name says what is missing', (await d.getByText('Enter the company name.').count()) === 1);
+      check('Customers: Save customer without a name says what is missing', (await d.getByText('Enter the company name.').count()) === 1);
       await d.getByRole('textbox', { name: 'Company name' }).fill('Lumen Studio Pte Ltd');
       await d.getByRole('textbox', { name: 'Email' }).fill('hello@lumenstudio.co');
-      await d.getByRole('button', { name: 'Save contact' }).click();
+      await d.getByRole('button', { name: 'Save customer' }).click();
       await page.waitForTimeout(600);
-      check('Contacts: the new contact is in the list', (await page.getByRole('rowheader', { name: /Lumen Studio Pte Ltd/ }).count()) === 1);
+      check('Customers: the new customer is in the list', (await page.getByRole('rowheader', { name: /Lumen Studio Pte Ltd/ }).count()) === 1);
       await page.getByRole('rowheader', { name: /Acme Corp/ }).click();
       await page.waitForTimeout(600);
-      check('Contacts: a row opens the contact', (await page.getByRole('heading', { name: 'Acme Corp', level: 1 }).count()) === 1);
+      check('Customers: a row opens the customer', (await page.getByRole('heading', { name: 'Acme Corp', level: 1 }).count()) === 1);
       await page.getByRole('button', { name: 'Send money' }).first().click();
       await page.waitForTimeout(700);
-      check('Contacts: Send money opens with the contact picked', (await page.getByRole('button', { name: 'Acme Corp', pressed: true }).count()) === 1);
+      check('Customers: Send money opens with the customer picked', (await page.getByRole('button', { name: 'Acme Corp', pressed: true }).count()) === 1);
       await page.goto(`${ORIGIN}/?theme=light#/invoices/new`);
       await page.waitForTimeout(600);
       await page.getByRole('combobox', { name: 'Bill to' }).fill('Lumen');
       await page.waitForTimeout(400);
-      check('Contacts: Bill to lists the new contact', (await page.getByRole('option', { name: /Lumen Studio Pte Ltd/ }).count()) === 1);
+      check('Customers: Bill to lists the new customer', (await page.getByRole('option', { name: /Lumen Studio Pte Ltd/ }).count()) === 1);
       await page.keyboard.press('Escape');
       await page.goto(`${ORIGIN}/?theme=light#/invoices/customers`);
       await page.waitForTimeout(700);
-      check('Contacts: the old Customers address opens Contacts › Customers', page.url().endsWith('#/contacts/customers') && (await page.getByRole('heading', { name: 'Contacts', level: 1 }).count()) === 1, page.url());
+      check('Customers: the old Invoices › Customers address opens the Customers tab', page.url().endsWith('#/customers/customers') && (await page.getByRole('heading', { name: 'Customers', level: 1 }).count()) === 1, page.url());
+      await page.goto(`${ORIGIN}/?theme=light#/contacts/acme-corp`);
+      await page.waitForTimeout(700);
+      check('Customers: an old #/contacts address opens the customer', page.url().endsWith('#/customers/acme-corp'), page.url());
     });
     await part('Tasks', async () => {
       // Docked panel (Figma Tasks 1.2.b, the default): the task opens beside the board, no dialog.

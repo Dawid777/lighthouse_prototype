@@ -244,7 +244,7 @@ function TransactionDetail({ id }) {
 // Review checks what is missing and says it in place (1.1.e) instead of a greyed-out button. New opens 1.1.f: search a
 // name, email or wallet address, or send to what you typed. A person opens the page with them picked
 // (#/transactions/send/<person>).
-// The people and companies in Contacts (Dec 11, 2026) other than the Lighthouse people already in the row.
+// The people and companies in Customers (Dec 11 and 14, 2026) other than the Lighthouse people already in the row.
 function NewRecipient({ isOpen, onClose, onPick, initialQuery = '' }) {
   const CONTACTS = useContacts().filter((c) => !c.personId).map((c) => ({ id: c.id, full: c.name, short: c.short, icon: c.icon, sub: [c.type === 'Both' ? 'Customer and recipient' : c.type, c.email || (c.pay && c.pay.short)].filter(Boolean).join(' · ') }));
   const [q, setQ] = useState(initialQuery);
@@ -265,7 +265,7 @@ function NewRecipient({ isOpen, onClose, onPick, initialQuery = '' }) {
 function SendMoney({ open, to: initialTo, preset = {} }) {
   const { state } = useStore();
   const from = state.accounts.find((a) => a.id === 'operating');
-  // A contact page opens Send money with that contact picked (#/transactions/send/<contact>, Contacts 1.1).
+  // A contact page opens Send money with that contact picked (#/transactions/send/<customer>, Customers 1.1).
   const contact = useContacts().find((c) => c.id === initialTo && !c.personId);
   const [extra, setExtra] = useState(contact ? [{ id: contact.id, full: contact.name, name: contact.short, icon: contact.icon }] : []);
   const people = [...extra, ...PEOPLE];

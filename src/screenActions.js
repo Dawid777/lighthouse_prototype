@@ -216,11 +216,11 @@ const LISTS = [
     ['Cancel invoice', 'Cancels it for good. The payment link stops working.'],
     ['Keep invoice', 'Goes back without changing it.'],
   ] },
-  { dialog: 'New contact', title: 'New contact sheet', actions: [
+  { dialog: 'New customer', title: 'New customer sheet', actions: [
     ['Company or Person', 'Picks what the name field asks for.'],
     ['Name and email', 'Required.'],
     ['How to pay them', 'Optional: a bank account, USDC wallet or Lighthouse account.'],
-    ['Save contact', 'Adds them to Contacts.'],
+    ['Save customer', 'Adds them to Customers.'],
     ['Cancel', 'Closes the sheet.'],
   ] },
   { dialog: 'Reminder email', title: 'Reminder email sheet', actions: [
@@ -486,19 +486,19 @@ const LISTS = [
     ['Preview', 'Shows the invoice as the customer sees it.'],
     TABS,
   ] },
-  { path: 'contacts/customers', title: 'Contacts: Customers', actions: [
-    ['New contact', 'Opens a sheet to add one.'],
+  { path: 'customers/customers', title: 'Customers: Customers view', actions: [
+    ['New customer', 'Opens a sheet to add one.'],
     ['Views', 'All, Customers and Recipients.'],
     ['A contact', 'Opens what they owe, how you pay them and their activity.'],
     TABS,
   ] },
-  { path: 'contacts/recipients', title: 'Contacts: Recipients', actions: [
-    ['New contact', 'Opens a sheet to add one.'],
+  { path: 'customers/recipients', title: 'Customers: Recipients view', actions: [
+    ['New customer', 'Opens a sheet to add one.'],
     ['Views', 'All, Customers and Recipients.'],
     ['A contact', 'Opens what you owe them, how you pay them and their activity.'],
     TABS,
   ] },
-  { path: 'contacts/*', title: 'Contact', actions: [
+  { path: 'customers/*', title: 'Customer', actions: [
     BACK,
     ['Send money', 'Opens Send money with them picked.'],
     ['New invoice', 'Opens New invoice billed to them.'],
@@ -506,11 +506,11 @@ const LISTS = [
     ['An invoice or bill', 'Opens it.'],
     TABS,
   ] },
-  { path: 'contacts', title: 'Contacts', actions: [
-    ['New contact', 'Opens a sheet to add one.'],
+  { path: 'customers', title: 'Customers', actions: [
+    ['New customer', 'Opens a sheet to add one.'],
     ['Recent', 'Opens a contact you deal with often.'],
     ['Views', 'All, Customers and Recipients.'],
-    ['Search contacts', 'Narrows the list as you type.'],
+    ['Search customers', 'Narrows the list as you type.'],
     ['A contact', 'Opens it.'],
     TABS,
   ] },

@@ -12,7 +12,7 @@ export const initialState = {
   cardTransactions: seed.cardTransactions,
   bills: seed.bills,
   customers: seed.customers,
-  // Contacts added from Contacts › New contact (Dec 11, 2026); the rest of Contacts is built from customers, bills and recipients.
+  // Customers added from Customers › New customer (Contacts until Dec 14, 2026); the rest of the tab is built from customers, bills and recipients.
   contacts: [],
   invoices: seed.invoices,
   tasks: seed.tasks,
