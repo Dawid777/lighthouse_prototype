@@ -773,10 +773,17 @@ button.lh-task-card { cursor: pointer; }
 .lh-stack-xs { display: flex; flex-direction: column; gap: var(--gap-4); }
 .lh-grow { flex: 1 1 auto; min-width: var(--size-0); }
 .lh-pane > .lh-page:has(.lh-inv-wide) { max-width: none; }
-.lh-inv-figures { display: flex; flex-wrap: wrap; gap: var(--gap-24) var(--gap-64); }
-.lh-inv-figure-skel { display: flex; flex-direction: column; gap: var(--gap-12); padding-block: var(--gap-8); }
-.lh-inv-figure-skel > .srn-skeleton:first-child { height: var(--size-40); }
-@media (max-width: 767px) { .lh-inv-figures { gap: var(--gap-16) var(--gap-32); } }
+/* The figures as Mercury's tiles (Dec 14, 2026): three of equal width, the Card border and radius, Heading/Small amount. */
+.lh-inv-tiles { display: grid; grid-template-columns: repeat(3, minmax(var(--size-0), 1fr)); gap: var(--gap-16); }
+.lh-inv-tile { display: flex; flex-direction: column; gap: var(--gap-4); min-width: var(--size-0); padding: var(--gap-16) var(--gap-20); border: var(--stroke-default) solid var(--color-stroke-subtle); border-radius: var(--radius-container-m); background: var(--color-surface-default); }
+.lh-inv-tile > p { margin: var(--gap-0); }
+.lh-inv-tile > .lh-inv-tile-value { color: var(--color-text-primary); margin-block-end: var(--gap-4); white-space: nowrap; }
+.lh-inv-tile > .lh-inv-tile-value.is-danger { color: var(--color-text-danger); }
+.lh-inv-tile-cents { font-size: var(--type-size-web-label-s); line-height: var(--type-size-web-label-s); vertical-align: top; position: relative; top: var(--gap-4); }
+.lh-inv-tile-label { color: var(--color-text-primary); }
+.lh-inv-tile-desc { color: var(--color-text-secondary); }
+.lh-inv-tile > .srn-skeleton:first-child { height: var(--size-24); margin-block-end: var(--gap-8); }
+@media (max-width: 767px) { .lh-inv-tiles { grid-template-columns: minmax(var(--size-0), 1fr); gap: var(--gap-8); } }
 .lh-aside-tools { display: inline-flex; align-items: center; gap: var(--gap-4); }
 .lh-inv-aside-acts { display: flex; flex-wrap: wrap; gap: var(--gap-8); }
 .lh-inv-link { display: flex; align-items: center; justify-content: space-between; gap: var(--gap-8); }
