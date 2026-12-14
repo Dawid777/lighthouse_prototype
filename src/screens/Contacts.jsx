@@ -296,7 +296,7 @@ function Contact({ id }) {
   return (
     <>
       <Header title={c.name} crumbs={[{ label: 'Customers', href: '#/customers' }, { label: c.name }]}
-        actions={<PageActions more={more} secondary={{ id: 'invoice', label: 'New invoice', onPress: () => go(`#/invoices/new/${c.id}`) }} primary={{ id: 'send', label: 'Send money', icon: 'send', onPress: () => go(sendHref) }} />} />
+        actions={<PageActions more={more} secondary={{ id: 'invoice', label: 'New invoice', icon: 'file', onPress: () => go(`#/invoices/new/${c.id}`) }} primary={{ id: 'send', label: 'Send money', icon: 'send', onPress: () => go(sendHref) }} />} />
       <div className="lh-section lh-stack">
         <Stat size="l" value={fmt(big[0])} description={desc}>{big[1]}</Stat>
       </div>

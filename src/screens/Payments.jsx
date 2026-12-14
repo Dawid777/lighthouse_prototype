@@ -101,7 +101,7 @@ const PaymentList = React.memo(function PaymentList({ preset: initial }) {
         { id: 'email', label: 'Copy the bills email address', icon: 'copy', description: 'Forward bills to it, they land in the Inbox', onPress: copyEmail },
         { id: 'export', label: 'Export as CSV', icon: 'download', onPress: () => toast('Payments exported', 'success', { description: 'CSV' }) },
       ]}
-      secondary={{ id: 'send', label: 'Send money', onPress: () => go('#/transactions/send') }}
+      secondary={{ id: 'send', label: 'Send money', icon: 'send', onPress: () => go('#/transactions/send') }}
       primary={{ id: 'upload', label: 'Upload bill', icon: 'upload', file: true, onSelect: (f) => f && f[0] && toast(`${f[0].name} added to the Inbox`, 'success') }} />
   );
   const nothing = load === 'error'
@@ -210,8 +210,9 @@ export function MoneyMovement({ parts = [], open = () => {} }) {
     <>
       <Header inline togglesCentred navCentred title="Money movement" crumbs={[{ label: 'Home', href: '#/home' }, { label: 'Money movement' }]}
         actions={<PageActions
-          more={[{ id: 'export', label: 'Export as CSV', icon: 'download', onPress: () => toast('Money movement exported', 'success', { description: `${month}, CSV` }) }]}
-          secondary={{ id: 'statement', label: 'Download statement', onPress: () => toast('Statement downloaded', 'success', { description: `${month}, PDF` }) }}
+          // Decision 2A (Dec 14, 2026): Download statement lives in More, so the view switch sits centred on the title row.
+          more={[{ id: 'statement', label: 'Download statement', icon: 'file', onPress: () => toast('Statement downloaded', 'success', { description: `${month}, PDF` }) },
+            { id: 'export', label: 'Export as CSV', icon: 'download', onPress: () => toast('Money movement exported', 'success', { description: `${month}, CSV` }) }]}
           primary={{ id: 'move', label: 'Move money', icon: 'switch-horizontal', onPress: () => open({ kind: 'transfer' }) }} />}
         toggles={<SegmentedControl label="Direction" items={[{ id: 'in', label: 'Money in' }, { id: 'spent', label: 'Money spent' }]} value={view} onChange={setView} />} />
       <div className="lh-section lh-stack">

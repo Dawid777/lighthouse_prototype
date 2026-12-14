@@ -105,7 +105,7 @@ function InvoiceList({ preset = {} }) {
             { id: 'reminders', label: 'Reminder settings', icon: 'notifications', onPress: () => go('#/invoices/reminders') },
             { id: 'export', label: 'Export as CSV', icon: 'download', onPress: () => toast('Invoices exported', 'success', { description: `${list.length} rows as CSV` }) },
           ]}
-          secondary={!by('overdue').length ? undefined : { id: 'remind', label: 'Send reminders', onPress: () => toast(`Reminders sent to ${by('overdue').length} customers`, 'success') }}
+          secondary={!by('overdue').length ? undefined : { id: 'remind', label: 'Send reminders', icon: 'notifications', onPress: () => toast(`Reminders sent to ${by('overdue').length} customers`, 'success') }}
           primary={{ id: 'new', label: 'New invoice', icon: 'plus', onPress: () => go('#/invoices/new') }} />} toggles={IOS ? <SegmentedControl label="View" items={LIST_VIEWS} value={view} onChange={setView} /> : headViews && state.invoices.length > 0 ? <TableBar part="views" views={LIST_VIEWS} value={view} onChange={setView} /> : undefined} />
       {/* On the iPhone the create action is the + in the toolbar (iOS 2.4.a, SR-077); the web keeps the button. */}
       <div className="lh-section lh-stack">
