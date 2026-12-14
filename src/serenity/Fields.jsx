@@ -8,6 +8,8 @@ import {
 import { cx } from './Button.jsx';
 import { Icon } from '../icons.jsx';
 import { useMedia } from '../hooks.js';
+import { IOS } from '../platform.js';
+import { Sheet, Dialog as SheetDialog } from './Overlays.jsx';
 
 // Shared parts of every field (Label, Description, FieldError): Serenity Label is Label/Medium, Description and FieldError Body/Small.
 function FieldLabel({ children, optional }) {
@@ -199,11 +201,14 @@ export function Calendar({ months = 1, today, ...props }) {
 // Button: Icon at the end (aria-label "Calendar"), and the Calendar in a Popover under the field. The segment order follows
 // the locale (en-GB in Lighthouse: day, month, year, Monday first), as the Figma field draws it. SR-175: two months from
 // 768, one at 390; a press on a day picks it and closes the calendar, no Apply. SR-174: every date field is a DatePicker.
+// On the iPhone (a native app, SR-175) the calendar opens in a bottom Sheet titled with the field's label, X at the leading
+// edge as every iOS sheet; a press on a day picks it and closes the sheet.
 export function DatePicker({ label, optional, description, errorMessage, size = 'l', className, today, ...props }) {
   const two = useMedia('(min-width: 768px)');
+  const [open, setOpen] = React.useState(false);
   return (
     <I18nProvider locale="en-GB">
-      <AriaDatePicker {...props} className={cx('srn-field', 'srn-datepicker', className)}>
+      <AriaDatePicker {...props} {...(IOS ? { isOpen: open, onOpenChange: setOpen } : {})} className={cx('srn-field', 'srn-datepicker', className)}>
         <FieldLabel optional={optional}>{label}</FieldLabel>
         <Group className={groupClass(size)}>
           <DateInput className="srn-input srn-date-input text-body-large num">
@@ -212,11 +217,17 @@ export function DatePicker({ label, optional, description, errorMessage, size = 
           <AriaButton aria-label="Calendar" className={({ isFocusVisible, isHovered }) => cx('srn-date-button', isHovered && 'is-hovered', isFocusVisible && 'effect-focus-neutral')}><Icon name="calendar" size={16} /></AriaButton>
         </Group>
         <FieldFoot description={description} errorMessage={errorMessage} />
-        <Popover offset={4} placement="bottom start" className="srn-popover srn-popover--calendar effect-elevation-overlay motion-enter-slide motion-exit-slide">
-          <AriaDialog className="srn-calendar-dialog" aria-label={label}>
-            <Calendar months={two ? 2 : 1} today={today} />
-          </AriaDialog>
-        </Popover>
+        {IOS ? (
+          <Sheet position="bottom" isOpen={open} onOpenChange={setOpen} className="srn-sheet--calendar">
+            <SheetDialog title={label} className="srn-calendar-sheet"><Calendar months={1} today={today} /></SheetDialog>
+          </Sheet>
+        ) : (
+          <Popover offset={4} placement="bottom start" className="srn-popover srn-popover--calendar effect-elevation-overlay motion-enter-slide motion-exit-slide">
+            <AriaDialog className="srn-calendar-dialog" aria-label={label}>
+              <Calendar months={two ? 2 : 1} today={today} />
+            </AriaDialog>
+          </Popover>
+        )}
       </AriaDatePicker>
     </I18nProvider>
   );

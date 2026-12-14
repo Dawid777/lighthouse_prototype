@@ -927,3 +927,6 @@ input[type="search"]::-webkit-search-cancel-button { appearance: none; }
 .srn-calendar:not(.has-own-today) .srn-calendar-cell[data-today]::after, .srn-calendar-cell[data-day-today]::after { content: ""; position: absolute; inset-block-end: var(--gap-4); width: var(--size-4); height: var(--size-4); border-radius: var(--radius-control-full); background: currentColor; }
 .srn-calendar-cell.is-disabled { color: var(--color-text-disabled); background: transparent; cursor: default; }
 .srn-calendar-cell.is-unavailable { color: var(--color-text-tertiary); text-decoration: line-through; }
+/* iPhone: the calendar in a bottom Sheet (SR-175), one month, centred, cells at the Mobile Field/S height. */
+.srn-calendar-sheet .srn-calendar { align-items: center; padding-block-end: var(--gap-16); }
+.srn-calendar-sheet .srn-calendar-head { align-self: stretch; }

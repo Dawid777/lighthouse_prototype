@@ -302,7 +302,7 @@ const STEPS = [{ id: 'details', label: 'Details' }, { id: 'payment', label: 'Pay
 // date; the line under it counts the days from the invoice date. The store keeps it as text ("Nov 7, 2026", SR-101).
 const PROTO_TODAY = parseDate('2026-10-08');
 const toCal = (t) => { const m = /^([A-Z][a-z]{2}) (\d{1,2}), (\d{4})$/.exec(t || ''); return m ? parseDate(`${m[3]}-${String(MONTHS3.indexOf(m[1]) + 1).padStart(2, '0')}-${m[2].padStart(2, '0')}`) : null; };
-const dueIn = (inv) => { const d = toCal(inv.due); const from = inv.issued || PROTO_TODAY; if (!d) return undefined; const n = d.compare(from); return n === 0 ? 'On the invoice date' : n === 1 ? 'In 1 day' : n > 1 ? `In ${n} days` : undefined; };
+const dueIn = (inv) => { const d = toCal(inv.due); const from = inv.issued || PROTO_TODAY; if (!d) return undefined; const n = d.compare(from); return n === 0 ? (inv.issued ? 'On the invoice date' : 'Today') : n === 1 ? 'In 1 day' : n > 1 ? `In ${n} days` : undefined; };
 const WAYS = [['bank', 'Bank transfer', 'pays in SGD or AED to your account details.'], ['card', 'Card', 'pays on the payment page.'], ['usdc', 'USDC', 'sends USDC on Base or Solana.']];
 function InvoiceEditor({ to, preset = {} }) {
   const { state, dispatch } = useStore();
@@ -543,10 +543,13 @@ function NewInvoiceClassic({ to }) {
     const e = {};
     if (!c) e.customer = 'Choose a contact or add a new one.';
     if (!inv.items.length) e.items = 'Add at least one item';
-    setErrors(e); return !e.customer && !e.items;
+    const d = toCal(inv.due);
+    if (!d) e.due = 'Enter a due date, or pick one from the calendar.';
+    else if (d.compare(PROTO_TODAY) < 0) e.due = 'The due date can’t be in the past. Pick today or later.';
+    setErrors(e); return !e.customer && !e.items && !e.due;
   };
   const save = (status) => {
-    dispatch({ type: 'invoice-save', invoice: { id: status === 'draft' ? `DRAFT-${no}` : no, customer: inv.customer, due: inv.due, dueNote: 'due in 30 days', status, items: inv.items, issued: 'Today', reminders: true, activity: status === 'draft' ? [['Saved as draft', 'Just now']] : [['Sent', 'Just now'], ['Created', 'Just now']] } });
+    dispatch({ type: 'invoice-save', invoice: { id: status === 'draft' ? `DRAFT-${no}` : no, customer: inv.customer, due: inv.due, dueNote: dueIn(inv) ? `due ${dueIn(inv).replace(/^In/, 'in').replace('On the invoice date', 'today')}` : undefined, status, items: inv.items, issued: 'Today', reminders: true, activity: status === 'draft' ? [['Saved as draft', 'Just now']] : [['Sent', 'Just now'], ['Created', 'Just now']] } });
   };
 
   if (step === 'sent') {
@@ -597,8 +600,10 @@ function NewInvoiceClassic({ to }) {
           selectedKey={c ? c.name : null} defaultInputValue={inv.customer} description={c ? (c.email || about(c)) : undefined}
           onSelectionChange={(k) => { if (k === '__new') { setCust({ ...cust, name: typed }); setCustOpen(true); } else if (k) { setInv({ ...inv, customer: k }); setErrors({ ...errors, customer: undefined }); } }}
           onInputChange={(t) => { if (!contacts.some((x) => x.name === t)) setInv((x) => ({ ...x, customer: t })); }} isInvalid={!!errors.customer} errorMessage={errors.customer} />
-        <Select label="Due date" items={['Oct 22, 2026', 'Nov 7, 2026', 'Nov 22, 2026', 'Dec 7, 2026']} selectedKey={inv.due} onSelectionChange={(x) => setInv({ ...inv, due: x })} size="l"
-          description={{ 'Oct 22, 2026': 'In 14 days', 'Nov 7, 2026': 'In 30 days', 'Nov 22, 2026': 'In 45 days', 'Dec 7, 2026': 'In 60 days' }[inv.due]} />
+        {/* iPhone (decision 2A, Dec 14, 2026): a DatePicker whose calendar opens in a bottom Sheet (SR-175), no longer a Select of four dates. */}
+        <DatePicker label="Due date" value={toCal(inv.due)} minValue={PROTO_TODAY} today={PROTO_TODAY}
+          onChange={(d) => { setInv({ ...inv, due: d ? fmtDate(d) : '' }); if (errors.due) setErrors({ ...errors, due: undefined }); }}
+          isInvalid={!!errors.due} errorMessage={errors.due} description={errors.due ? undefined : dueIn(inv)} />
         <div className="lh-stack lh-stack--tight">
           {inv.items.length > 0 && (
             <GridList id="inv-items" header="Items" onAction={(k) => { const i = Number(k); const [d, q, pr] = inv.items[i]; setItem({ d, q, p: pr, i }); setItemOpen(true); }}>
