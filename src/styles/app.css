@@ -752,3 +752,16 @@ button.lh-task-card { cursor: pointer; }
 .lh-header-search--row { width: 100%; }
 .lh-header-search .srn-field-group { gap: var(--gap-8); padding-inline: var(--gap-12) var(--gap-4); }
 .lh-header-search input::-webkit-search-cancel-button { display: none; }
+
+/* Exploration B (Customers, Figma 1417:13172; preview only): tiles after Cash App, 4 in a row at 1440, fewer when narrower. */
+.lh-tiles { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--size-160), 1fr)); gap: var(--gap-16); }
+.lh-tile { display: flex; flex-direction: column; align-items: center; gap: var(--gap-12); padding: var(--gap-24) var(--gap-16); border-radius: var(--radius-container-xl); background: var(--color-surface-sunken); text-align: center; min-width: var(--size-0); }
+.lh-tile-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--color-text-primary); text-decoration: none; border-radius: var(--radius-control-s); }
+.lh-tile-name:hover { text-decoration: underline; }
+.lh-tile-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--gap-8); }
+.lh-tiles-more { display: flex; justify-content: center; }
+.lh-face { flex: none; display: inline-flex; align-items: center; justify-content: center; border-radius: var(--radius-control-full); object-fit: cover; color: var(--color-text-primary); }
+.lh-face--xxl { width: var(--size-80); height: var(--size-80); }
+.lh-face--default { background: var(--color-surface-default); }
+.lh-focus-link:focus-visible { outline: none; box-shadow: 0 0 0 var(--size-2) var(--color-stroke-focus-neutral); }
+@media (min-width: 1024px) { .lh-tiles { grid-template-columns: repeat(4, minmax(var(--size-0), 1fr)); } }

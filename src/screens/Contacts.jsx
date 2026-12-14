@@ -94,6 +94,39 @@ export function Contacts({ parts = [], preset: initial }) {
   return <ContactList view0={a || 'all'} preset={preset} />;
 }
 
+// Exploration B (Figma 1417:13172, Dec 14, 2026; preview only): after Cash App, a grid of tiles, each with a big face, the
+// name, what is open and Pay / Invoice. The face is the person's photo, else two initials on a plate (the local
+// Avatar: Initials, departs from SR-291 to test it). The tile's name opens the customer's page.
+const initials = (n) => { const w = n.replace(/[^A-Za-z0-9& ]/g, '').split(' ').filter((x) => x && x !== '&'); return (w.length === 1 ? w[0].slice(0, 2) : w[0][0] + w[1][0]).toUpperCase(); };
+function Face({ c }) {
+  if (c.photo) return <img className="srn-avatar lh-face lh-face--xxl" src={c.photo} alt="" />;
+  return <span className="lh-face lh-face--xxl lh-face--default text-subtitle-large" aria-hidden="true">{initials(c.name)}</span>;
+}
+const rank = (c) => (c.isNew ? 1e9 : 0) + c.owes * 10 + c.youOwe + (c.lighthouse ? 5 : 0);
+function ContactTiles({ list, all, onAll, empty }) {
+  if (!list.length) return empty;
+  const sorted = [...list].sort((a, b) => rank(b) - rank(a));
+  const shown = all ? sorted : sorted.slice(0, 16);
+  return (
+    <>
+      <ul className="lh-tiles" aria-label="Customers">
+        {shown.map((c) => (
+          <li key={c.id} className="lh-tile">
+            <Face c={c} />
+            <a href={`#/customers/${c.id}`} className="lh-tile-name text-subtitle-small lh-focus-link">{c.name}</a>
+            <span className="text-body-small lh-secondary">{c.owes ? `Owes you ${fmt(c.owes)}` : c.youOwe ? `You owe ${fmt(c.youOwe)}` : c.lighthouse ? 'On Lighthouse' : c.pay ? c.pay.short : 'Nothing open'}</span>
+            <span className="lh-tile-actions">
+              {(c.recipient || !c.customer) && <Button size="s" variant="outlined" tone="secondary" aria-label={`Pay ${c.name}`} onPress={() => go(`#/transactions/send/${c.personId || c.id}`)}>Pay</Button>}
+              {c.customer && <Button size="s" variant="outlined" tone="secondary" aria-label={`Invoice ${c.name}`} onPress={() => go(`#/invoices/new/${c.id}`)}>Invoice</Button>}
+            </span>
+          </li>
+        ))}
+      </ul>
+      {!all && sorted.length > shown.length && <div className="lh-tiles-more"><Button size="s" variant="outlined" tone="secondary" onPress={onAll}>{`Show all ${sorted.length}`}</Button></div>}
+    </>
+  );
+}
+
 // The people and companies at the top (Figma 1.0 Recent): the ones you deal with most, as in Send money and Wise.
 const RECENT = ['Alan Rutledge', 'Acme Corp', 'Kristin Watson', 'Orion Labs', 'Northwind Ltd', 'Sam Park'];
 
@@ -108,6 +141,8 @@ function ContactList({ view0, preset }) {
   const search = useHeaderSearch({ label: 'Search customers', placeholder: 'Search customers', query: preset.query });
   const { q } = search;
   const [adding, setAdding] = useState(!!preset.newOpen);
+  const [showAll, setShowAll] = useState(false);
+  const tiles = !IOS;
   const empty = !!preset.empty;
   const list = empty ? [] : all.filter(inView(view)).filter((c) => `${c.name} ${c.email || ''}`.toLowerCase().includes(q.toLowerCase()));
   const recent = RECENT.map((n) => all.find((c) => c.name === n)).filter(Boolean);
@@ -124,7 +159,14 @@ function ContactList({ view0, preset }) {
       <Header inline title="Customers" actions={<PageActions tools={empty ? null : search.tool}
         more={empty ? [] : [{ id: 'export', label: 'Export as CSV', icon: 'download', onPress: () => toast('Customers exported', 'success', { description: `${list.length} rows as CSV` }) }]}
         primary={{ id: 'new', label: 'New customer', icon: 'plus', onPress: () => setAdding(true) }} />} />
-      {empty ? <div className="lh-section">{noneYet}</div> : (
+      {!empty && tiles && (
+        <div className="lh-section lh-stack">
+          <div className="lh-views-row"><TableBar part="views" views={VIEWS} value={view} onChange={changeView} /></div>
+          {search.rowBare}
+          <ContactTiles list={list} all={showAll || !!q} onAll={() => setShowAll(true)} empty={q ? noMatch : noneYet} />
+        </div>
+      )}
+      {empty ? <div className="lh-section">{noneYet}</div> : tiles ? null : (
         <div className="lh-section lh-stack">
           <section className="lh-block" aria-labelledby="h-recent">
             <h2 id="h-recent" className="text-subtitle-small">Recent</h2>
