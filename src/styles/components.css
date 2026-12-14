@@ -46,8 +46,6 @@
   color: var(--color-icon-secondary);
   cursor: pointer;
 }
-/* xxs (24 px): a row action in a table, the same height as a Badge, so the row stays 49 px (Customers, Dec 14, 2026). */
-.srn-button-icon.srn-size-xxs { width: var(--size-24); height: var(--size-24); }
 .srn-button-icon.srn-size-s { width: var(--component-height-field-s); height: var(--component-height-field-s); border-radius: var(--radius-control-xl); }
 .srn-button-icon.srn-size-m { width: var(--component-height-field-m); height: var(--component-height-field-m); border-radius: var(--radius-control-xl); }
 .srn-button-icon.srn-size-l { width: var(--component-height-field-l); height: var(--component-height-field-l); border-radius: var(--radius-control-xl); }

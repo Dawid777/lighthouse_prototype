@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { Form } from 'react-aria-components';
-import { Button, ButtonGroup, ButtonIcon, Link, cx } from '../serenity/Button.jsx';
+import { Button, ButtonGroup, Link, cx } from '../serenity/Button.jsx';
 import { TextField, Select } from '../serenity/Fields.jsx';
 import { Dialog, Modal, toast } from '../serenity/Overlays.jsx';
 import { Stat, DescriptionList, EmptyState } from '../serenity/Content.jsx';
@@ -15,7 +15,6 @@ import { fmt } from '../format.js';
 import { IOS } from '../platform.js';
 import { useMedia, usePreset, useWide } from '../hooks.js';
 import { PEOPLE } from './Home.jsx';
-import { Icon } from '../icons.jsx';
 import { DockedAside, navAside, OpenRow } from '../serenity/Aside.jsx';
 
 // Customers (Figma 👷 Design: Customers, section 1. Customers (Lighthouse 2.0); built as Contacts Dec 11, 2026, renamed Customers
@@ -152,13 +151,6 @@ function ContactList({ view0, viewFromHash, preset, openId }) {
     id: c.id, Status: <Tone tone="neutral">{c.type}</Tone>, StatusText: c.type, Name: <Named icon={c.icon}>{c.name}</Named>, NameText: c.name,
     Pay: c.pay ? c.pay.short : <span className="lh-secondary">Not added</span>, PayText: c.pay ? c.pay.short : 'Not added',
     Last: lastPayment(c), LastText: lastPayment(c),
-    Actions: (
-      <span className="lh-row-acts">
-        {canPay(c) && <ButtonIcon size="xxs" isSquare={false} aria-label={`Pay ${c.name}`} onPress={() => go(payHref(c))}><Icon name="send" size={16} /></ButtonIcon>}
-        {c.customer && <ButtonIcon size="xxs" isSquare={false} aria-label={`Invoice ${c.name}`} onPress={() => go(`#/invoices/new/${c.id}`)}><Icon name="file" size={16} /></ButtonIcon>}
-      </span>
-    ),
-    ActionsText: [canPay(c) && 'Pay', c.customer && 'Invoice'].filter(Boolean).join(', '),
   }));
   return (
     <>
@@ -180,9 +172,8 @@ function ContactList({ view0, viewFromHash, preset, openId }) {
                   items={list.map((c) => ({ id: c.id, status: c.type, tone: 'neutral', icon: c.icon, title: c.name, sub: lastPayment(c) === 'Never' ? (c.pay ? c.pay.short : 'No payment details') : lastPayment(c) }))} />
               : (q ? noMatch : noneYet))
             : <Table variant="lh2" label="Customers" rows={rows} onAction={openRow} currentKey={openId} empty={q ? noMatch : noneYet}
-                columns={[{ id: 'Status', label: 'Type', width: wide1024 ? '14%' : '17%' }, { label: 'Name', strong: true, width: wide1024 ? '30%' : '35%' },
-                  wide1024 && !slim && { id: 'Pay', label: 'How you pay them', muted: true, width: '20%' }, { id: 'Last', label: 'Last payment', muted: true, width: wide1024 ? '22%' : '28%' },
-                  { id: 'Actions', label: 'Actions', align: 'end' }].filter(Boolean)} />}
+                columns={[{ id: 'Status', label: 'Type', width: wide1024 ? '14%' : '20%' }, { label: 'Name', strong: true, width: wide1024 ? (slim ? '46%' : '36%') : '44%' },
+                  wide1024 && !slim && { id: 'Pay', label: 'How you pay them', muted: true, width: '25%' }, { id: 'Last', label: 'Last payment', muted: true }].filter(Boolean)} />}
         </div>
       )}
       <NewContactDialog isOpen={adding} onOpenChange={setAdding} />
