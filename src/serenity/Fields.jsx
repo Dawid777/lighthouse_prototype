@@ -2,6 +2,7 @@ import React from 'react';
 import {
   TextField as AriaTextField, NumberField as AriaNumberField, Select as AriaSelect, RadioGroup, Radio, Checkbox as AriaCheckbox,
   Label, Input, TextArea as AriaTextArea, Group, Text, FieldError, Button as AriaButton, SelectValue, Popover, ListBox, ListBoxItem,
+  DatePicker as AriaDatePicker, I18nProvider, DateInput, DateSegment, Dialog as AriaDialog, Calendar, CalendarGrid, CalendarCell, Heading,
 } from 'react-aria-components';
 import { cx } from './Button.jsx';
 import { Icon } from '../icons.jsx';
@@ -151,5 +152,39 @@ export function OTPField({ label, description, errorMessage, value, onChange, le
       </div>
       <FieldFoot description={description} errorMessage={errorMessage} />
     </AriaTextField>
+  );
+}
+
+// Serenity DatePicker over the React Aria DatePicker (get_component "DatePicker"): the date as segments in the InputGroup, the
+// calendar Button: Icon at the end, and the Calendar in a Popover under the field. The segment order follows the locale
+// (en-GB in Lighthouse: day, month, year), as the Figma field draws it (14 / 09 / 2026).
+export function DatePicker({ label, optional, description, errorMessage, size = 'l', className, ...props }) {
+  return (
+    <I18nProvider locale="en-GB">
+    <AriaDatePicker {...props} className={cx('srn-field', className)}>
+      <FieldLabel optional={optional}>{label}</FieldLabel>
+      <Group className={groupClass(size)}>
+        <DateInput className="srn-input srn-date-input text-body-large num">
+          {(seg) => <DateSegment segment={seg} className={({ isPlaceholder }) => cx('srn-date-segment', isPlaceholder && 'is-placeholder')} />}
+        </DateInput>
+        <AriaButton className={({ isFocusVisible }) => cx('srn-date-button', isFocusVisible && 'effect-focus-neutral')}><Icon name="calendar" size={16} /></AriaButton>
+      </Group>
+      <FieldFoot description={description} errorMessage={errorMessage} />
+      <Popover offset={4} placement="bottom end" className="srn-popover effect-elevation-overlay motion-enter-pop motion-exit-pop">
+        <AriaDialog className="srn-calendar-dialog" aria-label={label}>
+          <Calendar className="srn-calendar">
+            <header className="srn-calendar-head">
+              <AriaButton slot="previous" aria-label="Previous month" className={({ isFocusVisible }) => cx('srn-calendar-nav', isFocusVisible && 'effect-focus-neutral')}><Icon name="chevron-left" size={16} /></AriaButton>
+              <Heading className="text-label-strong-medium" />
+              <AriaButton slot="next" aria-label="Next month" className={({ isFocusVisible }) => cx('srn-calendar-nav', isFocusVisible && 'effect-focus-neutral')}><Icon name="chevron-right" size={16} /></AriaButton>
+            </header>
+            <CalendarGrid className="srn-calendar-grid">
+              {(date) => <CalendarCell date={date} className={({ isSelected, isFocusVisible, isOutsideMonth }) => cx('srn-calendar-cell', 'text-body-medium', isSelected && 'is-selected', isOutsideMonth && 'is-outside', isFocusVisible && 'effect-focus-neutral')} />}
+            </CalendarGrid>
+          </Calendar>
+        </AriaDialog>
+      </Popover>
+    </AriaDatePicker>
+    </I18nProvider>
   );
 }

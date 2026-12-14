@@ -9,7 +9,7 @@ const go = (h) => { location.hash = h; };
 // as Cards and Tasks do: from 1024 the item slides in beside the list in the second Pane (#lh-aside), never a dialog: no
 // ModalOverlay, focus is not trapped and Esc does not close it; its X and ⌘. (Ctrl+. on Windows and Linux) do. Another row
 // swaps what it shows. Focus moves to its title when an item opens. The list marks the open row (Table currentKey).
-export function DockedAside({ id, title, titleId, onClose, footer, children }) {
+export function DockedAside({ id, title, titleId, onClose, footer, tools, children }) {
   const [slot, setSlot] = useState(null);
   useEffect(() => { setSlot(document.getElementById('lh-aside')); }, []);
   const head = useRef(null);
@@ -27,7 +27,9 @@ export function DockedAside({ id, title, titleId, onClose, footer, children }) {
         <div className="srn-dialog-titles">
           <h2 id={titleId} ref={head} tabIndex={-1} className="text-subtitle-small srn-dialog-title lh-flush">{title}</h2>
         </div>
-        <ButtonIcon size="s" isSquare={false} aria-label="Close" onPress={onClose}><Icon name="close" size={20} /></ButtonIcon>
+        {/* tools: icon actions before Close (Invoices, Dec 14, 2026, after Mercury: previous, next, full page, More). */}
+        {tools ? <div className="lh-aside-tools">{tools}<ButtonIcon size="s" isSquare={false} aria-label="Close" onPress={onClose}><Icon name="close" size={20} /></ButtonIcon></div>
+          : <ButtonIcon size="s" isSquare={false} aria-label="Close" onPress={onClose}><Icon name="close" size={20} /></ButtonIcon>}
       </div>
       <div className="srn-dialog-body">{children}</div>
       {footer && <div className="srn-dialog-foot">{footer}</div>}

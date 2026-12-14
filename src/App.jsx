@@ -156,14 +156,32 @@ export const SCREENS = {
   'money-spent': { route: 'money-movement', step: 'spent' },
   'move-money': { route: 'move-money' },
   invoices: { route: 'invoices' },
+  // Invoices after Mercury (Figma 1431:28215, Dec 14, 2026): the list's states, the invoice beside the list from 1024 and the
+  // full-focus editor (Details, Payment, Review, sent) with its states.
+  'invoices-loading': { route: 'invoices', preset: { load: 'loading' } },
+  'invoices-empty': { route: 'invoices', preset: { load: 'empty' } },
+  'invoices-error': { route: 'invoices', preset: { load: 'error' } },
+  'invoice-open': { route: 'invoices', step: 'INV-0013' },
+  'invoice-open-overdue': { route: 'invoices', step: 'INV-0011' },
+  'invoice-open-paid': { route: 'invoices', step: 'INV-0009' },
+  'invoice-mark-paid': { route: 'invoices', step: 'INV-0013', preset: { dialog: 'paid' } },
+  'invoice-cancel': { route: 'invoices', step: 'INV-0013', preset: { dialog: 'cancel' } },
+  'invoice-new-payment': { route: 'invoices', step: 'new', preset: { step: 'payment' } },
+  'invoice-new-review': { route: 'invoices', step: 'new', preset: { step: 'review' } },
+  'invoice-new-page-preview': { route: 'invoices', step: 'new', preset: { step: 'review', view: 'page' } },
+  'invoice-new-sent': { route: 'invoices', step: 'new', preset: { step: 'sent' } },
+  'invoice-new-add-item': { route: 'invoices', step: 'new', preset: { itemOpen: true } },
+  'invoice-new-errors': { route: 'invoices', step: 'new', preset: { blank: true, errors: true } },
+  'invoice-new-failed': { route: 'invoices', step: 'new', preset: { step: 'review', failed: true } },
   'invoices-filters': { route: 'invoices', preset: { filtersOpen: true } },
   'invoices-filtered': { route: 'invoices', preset: { filters: { status: ['Overdue', 'Waiting'] } } },
   'invoices-sorted': { route: 'invoices', preset: { sort: { column: 'Due', direction: 'ascending' } } },
   'invoice-new': { route: 'invoices', step: 'new' },
-  'invoice-unpaid': { route: 'invoices', step: 'INV-0013' },
-  'invoice-overdue': { route: 'invoices', step: 'INV-0011' },
-  'invoice-paid': { route: 'invoices', step: 'INV-0009' },
-  'invoice-draft': { route: 'invoices', step: 'DRAFT-0014' },
+  // The invoice's own page (#/invoices/<id>/page; below 1024 also #/invoices/<id>).
+  'invoice-unpaid': { route: 'invoices', step: 'INV-0013/page' },
+  'invoice-overdue': { route: 'invoices', step: 'INV-0011/page' },
+  'invoice-paid': { route: 'invoices', step: 'INV-0009/page' },
+  'invoice-draft': { route: 'invoices', step: 'DRAFT-0014/page' },
   'invoice-new-contact': { route: 'invoices', step: 'new/alan-rutledge' },
   // Customers (Figma 👷 Design: Customers): built as Contacts on Dec 11, 2026, renamed Customers on Dec 14, 2026; the contacts-*
   // ids stay as aliases so old links work.
@@ -301,8 +319,10 @@ export function App({ initial, initialTheme, lab = false }) {
       // Opening and closing a task keeps the board where it was: no jump to the top, focus goes to the task (Tasks).
       // The same for a card in the docked panel from 1024 (Cards 1.0.j): the list stays, focus goes to the panel.
       const listOrPanel = (x) => x.length <= 1 && x[0] !== 'new';
+      const invListOrPanel = (x) => x.length <= 1 && !['new', 'reminders', 'customers'].includes(x[0]);
       const inTasks = (r === 'tasks' && prev === 'tasks' && window.matchMedia('(min-width: 768px)').matches)
-        || (r === 'cards' && prev === 'cards' && listOrPanel(nextRest) && listOrPanel(prevRest) && window.matchMedia('(min-width: 1024px)').matches);
+        || (r === 'cards' && prev === 'cards' && listOrPanel(nextRest) && listOrPanel(prevRest) && window.matchMedia('(min-width: 1024px)').matches)
+        || (r === 'invoices' && prev === 'invoices' && invListOrPanel(nextRest) && invListOrPanel(prevRest) && window.matchMedia('(min-width: 1024px)').matches);
       prev = r;
       prevRest = nextRest;
       setRoute(r);
@@ -395,6 +415,16 @@ export function App({ initial, initialTheme, lab = false }) {
   const sidebarProps = { route, onSearch: () => open({ kind: 'search' }), isSearchOpen: overlay?.kind === 'search', currentHref: route === 'help' ? '#/none' : route === 'transactions' && rest[0] === 'send' ? '#/payments' : undefined };
 
   // Full-focus routes (SR-150): Sign up, Sign in, Identity verification and the prototype map draw no Sidebar and no TopBar.
+  // The invoice editor (Invoices after Mercury, Dec 14, 2026) is full focus too: no Sidebar, no TopBar (SR-150 kind of flow).
+  if (route === 'invoices' && rest[0] === 'new') {
+    return (
+      <StoreContext.Provider value={store}>
+        <a className="lh-skip text-body-medium" href="#main" onClick={(e) => { e.preventDefault(); document.getElementById('main')?.focus(); }}>Skip to content</a>
+        <main id="main" tabIndex={-1} className="lh-focus-main"><Invoices parts={rest} preset={preset && preset.route === 'invoices' ? preset.preset : undefined} /></main>
+        <Toasts />
+      </StoreContext.Provider>
+    );
+  }
   if (FOCUS_ROUTES[route]) {
     const flowPreset = preset && preset.route === route ? preset.preset || {} : {};
     return (
@@ -428,7 +458,7 @@ export function App({ initial, initialTheme, lab = false }) {
           <div className="lh-pane">
             {/* The page keeps its key while an item opens beside it or over it (Cards, Tasks; Dec 11, 2026 also Transactions and
                 Payments), so the list is not mounted again with the page fade: only the docked panel slides in. */}
-            <div key={(route === 'tasks' && !isNarrow) || (route === 'cards' && !isCompact && rest.length <= 1 && rest[0] !== 'new') || (route === 'transactions' && rest[0] !== 'send') || route === 'payments' ? route : `${route}/${rest.join('/')}`} className="lh-page motion-navigate-fade">
+            <div key={(route === 'tasks' && !isNarrow) || (route === 'cards' && !isCompact && rest.length <= 1 && rest[0] !== 'new') || (route === 'transactions' && rest[0] !== 'send') || route === 'payments' || (route === 'invoices' && !isCompact && rest.length <= 1 && !['new', 'reminders', 'customers'].includes(rest[0])) ? route : `${route}/${rest.join('/')}`} className="lh-page motion-navigate-fade">
               {route === 'home' ? (lab ? <HomeLab open={open} /> : <Home open={open} preset={preset && preset.route === 'home' ? preset.preset : undefined} />)
                 : route === 'cards' ? <Cards parts={rest} preset={preset && preset.route === 'cards' ? preset.preset : undefined} open={open} />
                 : route === 'transactions' ? <Transactions parts={rest} open={open} preset={preset && preset.route === 'transactions' ? preset.preset : undefined} />

@@ -763,3 +763,93 @@ button.lh-task-card { cursor: pointer; }
 .lh-aside-link { width: 100%; color: var(--color-text-primary); text-decoration: none; border-radius: var(--radius-control-s); }
 .lh-aside-link:hover .num { text-decoration: underline; }
 .lh-focus-link:focus-visible { outline: none; box-shadow: 0 0 0 var(--size-2) var(--color-stroke-focus-neutral); }
+
+/* ---------- Invoices after Mercury (Dec 14, 2026; Figma 3. Invoices: after Mercury, 1431:28215) ----------
+   The list takes the whole Pane (as Customers), three quiet figures over it; a row opens the invoice beside the list (docked
+   panel); New invoice opens the full-focus editor: the steps and the form on the left (Size/480 + Size/160 + Gap/64 × 2 = 720),
+   the live preview on Surface/Sunken on the right. */
+.lh-stack-xs { display: flex; flex-direction: column; gap: var(--gap-4); }
+.lh-grow { flex: 1 1 auto; min-width: var(--size-0); }
+.lh-pane > .lh-page:has(.lh-inv-wide) { max-width: none; }
+.lh-inv-figures { display: flex; flex-wrap: wrap; gap: var(--gap-24) var(--gap-64); }
+.lh-inv-figure-skel { display: flex; flex-direction: column; gap: var(--gap-12); padding-block: var(--gap-8); }
+.lh-inv-figure-skel > .srn-skeleton:first-child { height: var(--size-40); }
+@media (max-width: 767px) { .lh-inv-figures { gap: var(--gap-16) var(--gap-32); } }
+.lh-aside-tools { display: inline-flex; align-items: center; gap: var(--gap-4); }
+.lh-inv-aside-acts { display: flex; flex-wrap: wrap; gap: var(--gap-8); }
+.lh-inv-link { display: flex; align-items: center; justify-content: space-between; gap: var(--gap-8); }
+.lh-inv-activity { list-style: none; margin: var(--gap-0); padding: var(--gap-0); display: flex; flex-direction: column; gap: var(--gap-8); }
+.lh-inv-activity > li { display: flex; flex-direction: column; gap: var(--gap-2); }
+
+.lh-focus-main { outline: none; }
+.lh-inv-editor { display: flex; min-height: 100dvh; background: var(--color-surface-default); }
+.lh-inv-editor-main { flex: 0 0 calc(var(--size-480) + var(--size-160) + var(--gap-64) * 2); max-width: 100%; display: flex; flex-direction: column; min-height: 100dvh; }
+.lh-inv-editor-top { display: flex; align-items: center; gap: var(--gap-12); padding: var(--gap-16) var(--gap-24) var(--gap-16); }
+.lh-inv-editor-top h1 { margin: var(--gap-0); }
+.lh-inv-editor-steps { padding: var(--gap-8) var(--gap-64) var(--gap-0); }
+.lh-inv-editor-form { flex: 1 1 auto; display: flex; flex-direction: column; gap: var(--gap-24); padding: var(--gap-40) var(--gap-64); }
+.lh-inv-editor-form h2 { margin: var(--gap-0); }
+.lh-inv-editor-foot { position: sticky; bottom: var(--gap-0); display: flex; align-items: center; gap: var(--gap-12); padding: var(--gap-24) var(--gap-64) var(--gap-24); background: var(--color-surface-default); border-top: var(--stroke-default) solid var(--color-stroke-subtle); }
+.lh-inv-editor-preview { flex: 1 1 auto; position: sticky; top: var(--gap-0); align-self: flex-start; height: 100dvh; overflow-y: auto; display: flex; flex-direction: column; align-items: center; gap: var(--gap-24); padding: var(--gap-24) var(--gap-40); background: var(--color-surface-sunken); }
+.lh-inv-dates { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap-16); align-items: start; }
+.lh-inv-ways { display: flex; flex-direction: column; gap: var(--gap-12); margin: var(--gap-0); padding: var(--gap-0); border: none; }
+.lh-inv-ways legend { padding: var(--gap-0); margin-bottom: var(--gap-12); }
+.lh-inv-total { display: flex; justify-content: space-between; gap: var(--gap-16); }
+.lh-inv-link-field { display: flex; align-items: flex-end; gap: var(--gap-8); }
+.lh-inv-sent-mark { display: inline-flex; color: var(--color-icon-green-strong); }
+.lh-inv-sent h2 { margin: var(--gap-0); }
+@media (max-width: 1023px) {
+  .lh-inv-editor-main { flex: 1 1 auto; }
+  .lh-inv-editor-steps, .lh-inv-editor-form, .lh-inv-editor-foot { padding-inline: var(--gap-24); }
+}
+@media (max-width: 767px) {
+  .lh-inv-editor-top { padding-inline: var(--gap-16); }
+  .lh-inv-editor-steps, .lh-inv-editor-form, .lh-inv-editor-foot { padding-inline: var(--gap-16); }
+  .lh-inv-editor-form { padding-block: var(--gap-24); }
+  .lh-inv-dates { grid-template-columns: 1fr; }
+  .lh-inv-editor-foot > * { flex: 1 1 0; }
+}
+/* The invoice as the customer gets it: Surface/Default paper, Stroke/Subtle, Corner radius/Container/M, Elevation/Raised. */
+.lh-inv-paper { width: 100%; max-width: calc(var(--size-480) + var(--gap-40)); display: flex; flex-direction: column; gap: var(--gap-32); padding: var(--gap-40); background: var(--color-surface-default); border: var(--stroke-default) solid var(--color-stroke-subtle); border-radius: var(--radius-container-m); }
+.lh-inv-paper p { margin: var(--gap-0); }
+.lh-inv-paper-head { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--gap-16); }
+.lh-inv-paper-id { display: flex; flex-direction: column; align-items: flex-end; gap: var(--gap-2); }
+.lh-inv-paper-parties { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap-24); }
+.lh-inv-paper-items { width: 100%; border-collapse: collapse; }
+.lh-inv-paper-items th { font-weight: inherit; text-align: start; }
+.lh-inv-paper-items :is(th, td) { padding: var(--gap-8) var(--gap-0); border-bottom: var(--stroke-default) solid var(--color-stroke-subtle); }
+.lh-inv-paper-items :is(th, td):not(:first-child) { padding-inline-start: var(--gap-16); }
+.lh-inv-paper-items tfoot td { border-bottom: none; }
+.lh-inv-paper-items .is-end { text-align: end; }
+.lh-inv-preview-modal { display: flex; flex-direction: column; align-items: stretch; gap: var(--gap-16); }
+.lh-inv-preview-modal .lh-inv-paper { padding: var(--gap-24); max-width: none; box-shadow: none; }
+@media (max-width: 767px) { .lh-inv-paper-parties { grid-template-columns: 1fr; } }
+
+/* Serenity StepList and Step (beta): the marker Size/24 with the number, the connector to the next step, the label under it. */
+.srn-steplist-list { list-style: none; margin: var(--gap-0); padding: var(--gap-0); display: flex; }
+.srn-step { position: relative; flex: 1 1 0; min-width: var(--size-0); }
+.srn-step:last-child { flex: 0 0 auto; }
+.srn-step-head { display: block; }
+.srn-step-link { display: inline-flex; flex-direction: column; align-items: flex-start; gap: var(--gap-8); padding: var(--gap-0); border: none; background: transparent; color: var(--color-text-secondary); font: inherit; text-align: start; border-radius: var(--radius-control-s); cursor: default; }
+.srn-step-link.is-link { cursor: pointer; color: var(--color-text-primary); }
+.srn-step-link.is-link:hover .srn-step-label { color: var(--color-text-secondary); }
+.srn-step.is-current .srn-step-link { color: var(--color-text-primary); }
+.srn-step-marker { display: inline-flex; align-items: center; justify-content: center; width: var(--size-24); height: var(--size-24); border-radius: var(--radius-control-full); border: var(--stroke-default) solid var(--color-stroke-default); color: var(--color-text-secondary); }
+.srn-step-marker.is-current { border: var(--stroke-strong) solid var(--color-stroke-selected-default); color: var(--color-text-primary); }
+.srn-step-marker.is-complete { border-color: var(--color-fill-inverse-default); background: var(--color-fill-inverse-default); color: var(--color-icon-oninverse-default); }
+.srn-step-connector { position: absolute; top: calc(var(--size-24) / 2); inset-inline: calc(var(--size-24) + var(--gap-8)) var(--gap-8); border-top: var(--stroke-default) solid var(--color-stroke-default); }
+.srn-step-connector.is-complete { border-top-color: var(--color-stroke-strong); }
+.srn-date-input { display: flex; align-items: center; flex: 1 1 auto; }
+.srn-date-segment { padding-inline: var(--gap-2); border-radius: var(--radius-control-s); outline: none; }
+.srn-date-segment.is-placeholder { color: var(--color-text-tertiary); }
+.srn-date-segment:focus { background: var(--color-fill-selected-default); }
+.srn-date-button { display: inline-flex; align-items: center; justify-content: center; width: var(--size-32); height: var(--size-32); border: none; border-radius: var(--radius-control-full); background: transparent; color: var(--color-icon-secondary); cursor: pointer; outline: none; }
+.srn-calendar-dialog { outline: none; padding: var(--gap-12); }
+.srn-calendar-head { display: flex; align-items: center; justify-content: space-between; gap: var(--gap-8); margin-bottom: var(--gap-8); }
+.srn-calendar-head h2 { margin: var(--gap-0); }
+.srn-calendar-nav { display: inline-flex; align-items: center; justify-content: center; width: var(--size-32); height: var(--size-32); border: none; border-radius: var(--radius-control-full); background: transparent; color: var(--color-icon-secondary); cursor: pointer; outline: none; }
+.srn-calendar-grid { border-collapse: collapse; }
+.srn-calendar-grid th { font: inherit; color: var(--color-text-secondary); padding-bottom: var(--gap-4); }
+.srn-calendar-cell { display: flex; align-items: center; justify-content: center; width: var(--size-36); height: var(--size-36); border-radius: var(--radius-control-full); cursor: pointer; outline: none; }
+.srn-calendar-cell.is-outside { color: var(--color-text-tertiary); }
+.srn-calendar-cell.is-selected { background: var(--color-fill-inverse-default); color: var(--color-text-oninverse-default); }
