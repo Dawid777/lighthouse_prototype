@@ -476,6 +476,13 @@ button.lh-task-card { cursor: pointer; }
 .lh-card-aside { display: flex; flex-direction: column; gap: var(--gap-24); }
 .lh-card-aside-actions { display: flex; gap: var(--gap-8); align-items: center; }
 .lh-card-aside-actions > .srn-button { flex: 1 1 0; }
+/* Dec 14, 2026: Recent in the panel. The title and its All transactions link on one line; the link is text, so it ends on
+   the same edge as the amounts under it (SR-285), where the ghost button it replaces stood 12 px in. */
+.lh-card-aside-recent-head { align-items: center; }
+.lh-card-aside .lh-wide-button { width: 100%; }
+/* 1.2 Card settings: Gap/40 between the parts of the form (name and account, Limits, Where it works). */
+.lh-card-settings { gap: var(--gap-40); }
+.lh-card-settings > .lh-stack:not(.lh-stack--tight), .lh-card-settings section { gap: var(--gap-24); }
 .lh-pane:has(.lh-task-board--columns), .lh-pane:has(.lh-board--columns) { view-transition-name: task-board; view-transition-class: motion-expand-morph; }
 /* Transactions and Payments (Dec 11, 2026): the list Pane morphs beside the docked panel the same way. */
 .lh-open-row { display: contents; }
