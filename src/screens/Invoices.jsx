@@ -90,6 +90,21 @@ const listOrder = (l) => {
 const listTone = { overdue: 'red', unpaid: 'amber', paid: 'green', draft: 'neutral', cancelled: 'neutral' };
 const listLabel = { overdue: 'Overdue', unpaid: 'Unpaid', paid: 'Paid', draft: 'Draft', cancelled: 'Cancelled' };
 
+// One figure tile of the Invoices list (after Mercury, Dec 14, 2026). The amount keeps its format (43,530.00); only the
+// cents are set smaller and raised, so a screen reader still reads one number.
+function InvTile({ value, label, desc, tone }) {
+  const dot = value.lastIndexOf('.');
+  return (
+    <div className="lh-inv-tile">
+      <p className={cx('text-web-heading-small', 'lh-inv-tile-value', 'num', tone === 'danger' && 'is-danger')}>
+        {dot < 0 ? value : <>{value.slice(0, dot)}<span className="lh-inv-tile-cents">{value.slice(dot)}</span></>}
+      </p>
+      <p className="text-web-body-medium lh-inv-tile-label">{label}</p>
+      <p className="text-web-label-small lh-inv-tile-desc num">{desc}</p>
+    </div>
+  );
+}
+
 // 3.0 Invoices (Figma 1431:28217): New invoice, Search, Filters and More in the header; three quiet figures (Outstanding,
 // Overdue, Paid in the last 90 days, Stat m); the saved views in the title row from 1024 (Dec 14, 2026); the table across the
 // Pane: Status first, Customer, Amount, Due, Invoice, Sent (Invoice and Sent step aside while an invoice is open beside it).
@@ -135,7 +150,7 @@ const InvoiceList = React.memo(function InvoiceList({ preset = {}, openId }) {
   const ready = !busy && !failed;
   const figures = [
     { value: fmt(sumOf(owed)), label: 'Outstanding, USDC', desc: count(owed) },
-    { value: fmt(sumOf(by('overdue'))), label: 'Overdue, USDC', desc: count(by('overdue')) },
+    { value: fmt(sumOf(by('overdue'))), label: 'Overdue, USDC', desc: count(by('overdue')), tone: by('overdue').length ? 'danger' : undefined },
     { value: fmt(sumOf(paid90)), label: 'Paid in the last 90 days, USDC', desc: count(paid90) },
   ];
   const skel = (w) => <span className="srn-skeleton" style={{ width: w }} />;
@@ -157,13 +172,16 @@ const InvoiceList = React.memo(function InvoiceList({ preset = {}, openId }) {
       ) : (
         <div className="lh-section lh-stack" aria-busy={busy || undefined}>
           {busy && <span className="lh-visually-hidden" role="status">Loading</span>}
-          <div className={cx('lh-inv-figures', busy && 'motion-loop-shimmer')} aria-hidden={busy || undefined}>
-            {/* The iPhone keeps its one big number (iOS unchanged, Dec 11, 2026). */}
-            {IOS && !busy ? <Stat size="l" value={figures[0].value} description={`${owed.length} unpaid, ${by('overdue').length} overdue`}>Owed to you, USDC</Stat>
-              : figures.map((f) => (busy
-                ? <div key={f.label} className="lh-inv-figure-skel">{skel(200)}{skel(140)}</div>
-                : <Stat key={f.label} size="m" value={f.value} description={f.desc}>{f.label}</Stat>))}
-          </div>
+          {/* The iPhone keeps its one big number (iOS unchanged, Dec 11, 2026). */}
+          {IOS ? (!busy && <Stat size="l" value={figures[0].value} description={`${owed.length} unpaid, ${by('overdue').length} overdue`}>Owed to you, USDC</Stat>)
+            // Web (user, Dec 14, 2026: "very much like Mercury"): three bordered tiles of equal width, the amount with smaller
+            // cents, the label under it and the count under that; Overdue in the danger colour while any invoice is overdue,
+            // as its red badge in the table.
+            : <div className={cx('lh-inv-tiles', busy && 'motion-loop-shimmer')} aria-hidden={busy || undefined}>
+              {figures.map((f) => (busy
+                ? <div key={f.label} className="lh-inv-tile">{skel(120)}{skel(140)}{skel(64)}</div>
+                : <InvTile key={f.label} {...f} />))}
+            </div>}
           {!IOS && !headViews && !busy && <div className="lh-views-row"><TableBar part="views" views={LIST_VIEWS} value={view} onChange={setView} /></div>}
           {IOS && <SegmentedControl label="View" items={LIST_VIEWS} value={view} onChange={setView} />}
           {search.rowBare}
