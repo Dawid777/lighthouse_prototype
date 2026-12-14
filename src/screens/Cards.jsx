@@ -769,7 +769,7 @@ function CardSettings({ id, preset = {} }) {
             <p className="text-body-medium lh-secondary">Limits only lower what this card can spend; your account balance is always the most it can spend. They apply to new payments.</p>
           </div>
           <NumberField label="Per month, USDC" optional size="l" value={v.perMonth ?? NaN} placeholder="No limit" onChange={(x) => set({ perMonth: x })} formatOptions={{ minimumFractionDigits: 2 }} minValue={0}
-            description={`${fmt(c.spent)} USDC spent this month, resets Nov 1, 2026`} />
+            description={`${fmt(c.spent)} USDC spent, resets Nov 1, 2026`} />
           <NumberField label="Per day, USDC" optional size="l" value={v.perDay ?? NaN} placeholder="No limit" onChange={(x) => set({ perDay: x })} formatOptions={{ minimumFractionDigits: 2 }} minValue={0} />
           <NumberField label="Per payment, USDC" optional size="l" value={v.perPayment ?? NaN} placeholder="No limit" onChange={(x) => set({ perPayment: x })} formatOptions={{ minimumFractionDigits: 2 }} minValue={0} />
         </section>
