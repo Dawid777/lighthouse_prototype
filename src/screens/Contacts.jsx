@@ -154,8 +154,8 @@ function ContactList({ view0, viewFromHash, preset, openId }) {
     Last: lastPayment(c), LastText: lastPayment(c),
     Actions: (
       <span className="lh-row-acts">
-        {canPay(c) && <ButtonIcon size="s" isSquare={false} aria-label={`Pay ${c.name}`} onPress={() => go(payHref(c))}><Icon name="send" size={16} /></ButtonIcon>}
-        {c.customer && <ButtonIcon size="s" isSquare={false} aria-label={`Invoice ${c.name}`} onPress={() => go(`#/invoices/new/${c.id}`)}><Icon name="file" size={16} /></ButtonIcon>}
+        {canPay(c) && <ButtonIcon size="xxs" isSquare={false} aria-label={`Pay ${c.name}`} onPress={() => go(payHref(c))}><Icon name="send" size={16} /></ButtonIcon>}
+        {c.customer && <ButtonIcon size="xxs" isSquare={false} aria-label={`Invoice ${c.name}`} onPress={() => go(`#/invoices/new/${c.id}`)}><Icon name="file" size={16} /></ButtonIcon>}
       </span>
     ),
     ActionsText: [canPay(c) && 'Pay', c.customer && 'Invoice'].filter(Boolean).join(', '),
