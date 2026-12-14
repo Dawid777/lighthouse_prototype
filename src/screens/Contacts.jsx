@@ -164,7 +164,7 @@ function ContactList({ view0, viewFromHash, preset, openId }) {
     <>
       {/* Lighthouse 2.0 (user, Dec 14, 2026): from 1024 up the views sit in the PageHeader title row, centred (Serenity PageHeader Navigation); below 1024 in their own row under the title. */}
       <Header inline togglesCentred title="Customers" toggles={wide1024 && !IOS && !empty ? <TableBar part="views" views={VIEWS} value={view} onChange={changeView} /> : undefined}
-        actions={<PageActions tools={empty ? null : search.tool}
+        actions={<PageActions primaryIcon tools={empty ? null : search.tool}
         more={empty ? [] : [{ id: 'export', label: 'Export as CSV', icon: 'download', onPress: () => toast('Customers exported', 'success', { description: `${list.length} rows as CSV` }) }]}
         primary={{ id: 'new', label: 'New customer', icon: 'plus', onPress: () => setAdding(true) }} />} />
       {empty ? <div className="lh-section">{noneYet}</div> : (
