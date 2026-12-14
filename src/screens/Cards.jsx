@@ -585,7 +585,7 @@ function CardDetail({ id, tab, preset, open }) {
       <DescriptionList columns items={[
         ['Per payment', ctl.perPayment ? `${fmt(ctl.perPayment)} USDC` : 'No limit'],
         ['Per day', ctl.perDay ? `${fmt(ctl.perDay)} USDC` : 'No limit'],
-        ['Per month', `${fmt(c.limit)} USDC, ${fmt(c.spent)} spent, resets ${c.id === 'c3' ? 'Sep 1, 2026' : 'Jan 1, 2027'}`],
+        ['Per month', `${fmt(c.limit)} USDC, ${fmt(c.spent)} spent, resets Nov 1, 2026`],
         ['Merchant categories', categoriesText(ctl.categories)],
       ]} />
     </section>
