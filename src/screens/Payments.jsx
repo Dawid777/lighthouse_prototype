@@ -71,6 +71,7 @@ const PaymentList = React.memo(function PaymentList({ preset: initial }) {
   const wide = useMedia('(min-width: 768px)') && !IOS;
   const wide1024 = useMedia('(min-width: 1024px)');
   const desk = useMedia('(min-width: 1280px)') && !IOS;
+  const headViews = useMedia('(min-width: 1024px)') && !IOS;
   const [view, setView] = useState(preset.view || 'inbox');
   const [load, setLoad] = useState(preset.state || 'ready');
   const all = load === 'empty' ? [] : state.bills;
@@ -112,7 +113,7 @@ const PaymentList = React.memo(function PaymentList({ preset: initial }) {
     <>
       {/* Web: the views in the PageHeader title row, right of the title, from 1280 up (Dec 9, 2026), in a row under the PageHeader below 1280; Pagination at the end of the page; iPhone keeps them under the title. */}
       <Header inline togglesCentred navCentred title="Payments" actions={tools}
-        toggles={IOS ? <SegmentedControl label="View" items={VIEWS} value={view} onChange={setView} /> : undefined} />
+        toggles={IOS ? <SegmentedControl label="View" items={VIEWS} value={view} onChange={setView} /> : headViews && !nothing ? <TableBar part="views" views={VIEWS} value={view} onChange={setView} /> : undefined} />
       <div className="lh-section lh-stack">
         {nothing || (
           <>
@@ -120,7 +121,8 @@ const PaymentList = React.memo(function PaymentList({ preset: initial }) {
             {/* Lighthouse 2.0 (Figma Gen Z, section A, 4.0 Payments): one big number, what is left to pay. */}
             <Stat size="l" value={fmt(sum(unpaid))} description={late.length ? `${late.length} ${late.length === 1 ? 'bill is' : 'bills are'} overdue` : 'Nothing is overdue'}>To pay, USDC</Stat>
             {/* Lighthouse 2.0 (Dec 11, 2026): the saved views sit under the big number at every width, as in Figma. */}
-            {!IOS && <div className="lh-views-row"><TableBar part="views" views={VIEWS} value={view} onChange={setView} /></div>}
+            {/* Lighthouse 2.0 (user, Dec 14, 2026): from 1024 up the views sit in the PageHeader title row, centred (Serenity PageHeader Navigation); below 1024 in their own row under the title. */}
+            {!IOS && !headViews && <div className="lh-views-row"><TableBar part="views" views={VIEWS} value={view} onChange={setView} /></div>}
             {!wide && inView.length > 0 && <div className="lh-sort-row"><SortButton sorts={BILL_SORTS} sort={sort} onSortChange={setSort} /></div>}
             {filters.applied && !bills.length
               ? <NoMatches filters={filters} what="bills" />

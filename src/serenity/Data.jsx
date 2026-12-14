@@ -197,13 +197,51 @@ export function Breadcrumbs({ items }) {
 // SegmentedControl or Tabs (toggles, the Navigation slot) is centred on the title row, a grid of 1fr auto 1fr (Serenity
 // 2.0 PageHeader; Dec 14, 2026), and below 1280 it drops to its own row under it (centred with togglesCentred, SR-217).
 // navCentred: kept for the screens that pass it; the centring needs only toggles.
+// "A tablet width uses desktop while it fits, then mobile" (PageHeader breakpoint): from 1024 the bar measures the natural
+// widths of the title, the switch and the actions and keeps them in one row while they fit (is-nav-inline); when they
+// don't (1024 with long actions, a docked panel open) the switch takes its own centred row under the title.
+function useNavInline(barRef, hasNav) {
+  const [inline, setInline] = React.useState(false);
+  React.useLayoutEffect(() => {
+    const bar = barRef.current;
+    if (!bar || !hasNav) return undefined;
+    const mq = window.matchMedia('(min-width: 1024px)');
+    const natural = (el) => {
+      if (!el) return 0;
+      const kids = [...el.children].filter((k) => k.getClientRects().length);
+      if (!kids.length) return el.scrollWidth;
+      const cs = getComputedStyle(el);
+      return kids[kids.length - 1].getBoundingClientRect().right - kids[0].getBoundingClientRect().left + parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight);
+    };
+    const check = () => {
+      const t = bar.querySelector(':scope > .srn-page-title');
+      const g = bar.querySelector(':scope > .srn-page-toggles');
+      const a = bar.querySelector(':scope > .srn-page-actions');
+      let tw = 0;
+      if (t) { const r = document.createRange(); r.selectNodeContents(t); tw = r.getBoundingClientRect().width; }
+      const gw = natural(g && g.querySelector('.srn-segmented, .srn-tablist'));
+      const aw = a ? a.scrollWidth : 0;
+      const gap = parseFloat(getComputedStyle(bar).columnGap) || 16;
+      setInline(mq.matches && Math.ceil(tw + gw + aw + gap * 2) <= bar.clientWidth);
+    };
+    check();
+    const ro = new ResizeObserver(check);
+    ro.observe(bar);
+    mq.addEventListener('change', check);
+    return () => { ro.disconnect(); mq.removeEventListener('change', check); };
+  }, [barRef, hasNav]);
+  return hasNav && inline;
+}
+
 export function Header({ title, caption, crumbs, badges, toggles, actions, description, inline, togglesCentred, navCentred, titleHiddenOnPhone }) {
+  const barRef = React.useRef(null);
+  const navInline = useNavInline(barRef, !!(inline && toggles));
   if (inline) {
     return (
       <header className={cx('srn-page-header', 'srn-page-header--rich', 'srn-page-header--inline', togglesCentred && 'is-toggles-centred', navCentred && 'is-nav-centred')}>
         {crumbs && <Breadcrumbs items={crumbs} />}
         {badges && <div className="srn-page-badges">{badges}</div>}
-        <div className="srn-page-bar">
+        <div ref={barRef} className={cx('srn-page-bar', toggles && 'has-nav', navInline && 'is-nav-inline')}>
           <h1 className={cx('text-subtitle-large', 'srn-page-title', titleHiddenOnPhone && 'is-hidden-phone')}>{title}{caption && <span className="srn-page-caption num"> {caption}</span>}</h1>
           {toggles && <div className="srn-page-toggles">{toggles}</div>}
           {actions && <div className="srn-page-actions">{actions}</div>}

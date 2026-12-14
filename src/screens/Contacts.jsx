@@ -151,13 +151,15 @@ function ContactList({ view0, preset, openId }) {
   }));
   return (
     <>
-      <Header inline title="Customers" actions={<PageActions tools={empty ? null : search.tool}
+      {/* Lighthouse 2.0 (user, Dec 14, 2026): from 1024 up the views sit in the PageHeader title row, centred (Serenity PageHeader Navigation); below 1024 in their own row under the title. */}
+      <Header inline togglesCentred title="Customers" toggles={wide1024 && !IOS && !empty ? <TableBar part="views" views={VIEWS} value={view} onChange={changeView} /> : undefined}
+        actions={<PageActions tools={empty ? null : search.tool}
         more={empty ? [] : [{ id: 'export', label: 'Export as CSV', icon: 'download', onPress: () => toast('Customers exported', 'success', { description: `${list.length} rows as CSV` }) }]}
         primary={{ id: 'new', label: 'New customer', icon: 'plus', onPress: () => setAdding(true) }} />} />
       {empty ? <div className="lh-section">{noneYet}</div> : (
         <div className="lh-section lh-stack">
           {IOS ? <SegmentedControl label="View" items={VIEWS} value={view} onChange={changeView} />
-            : <div className="lh-views-row"><TableBar part="views" views={VIEWS} value={view} onChange={changeView} /></div>}
+            : !wide1024 && <div className="lh-views-row"><TableBar part="views" views={VIEWS} value={view} onChange={changeView} /></div>}
           {search.rowBare}
           {/* No count over No results (Serenity 2.0 Tables 1.5, Figma 1.0.c): the EmptyState says it. */}
           <p className={cx('text-body-small lh-secondary', q && !list.length && 'lh-visually-hidden')} aria-live="polite">{list.length} {list.length === 1 ? 'customer' : 'customers'}</p>
