@@ -183,6 +183,7 @@ export const SCENARIO_NAMES = {
   'customers-empty': 'No customers yet',
   'customer-new': 'New customer',
   customer: 'Customer: Acme Corp',
+  'customer-open': 'Customers: Acme Corp open beside the table',
   'customer-person': 'Customer: Alan Rutledge',
   'customer-northwind': 'Customer: Northwind Ltd',
   contacts: 'Customers (old link)',
