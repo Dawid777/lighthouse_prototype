@@ -80,9 +80,6 @@ const PaymentList = React.memo(function PaymentList({ preset: initial }) {
   const [sort, setSort] = useState(preset.sort || null);
   const inView = view === 'inbox' ? open : all.filter((b) => b.group === view);
   const bills = sortItems(inView.filter(filters.test), BILL_SORTS, sort);
-  const unpaid = open.filter((b) => b.status !== 'Draft');
-  const unpaidSum = unpaid.reduce((s, b) => s + b.amount, 0);
-  const lateCount = unpaid.filter((b) => /late/.test(b.status)).length;
   const openBill = (k) => (IOS ? toast(`${state.bills.find((x) => x.id === k).vendor}: bill details open here in the product`) : (dockedNow() ? navAside : go)(`#/payments/${k}`));
   const rows = bills.map((b) => ({ id: b.id, Vendor: <Named icon="file">{b.vendor}</Named>, VendorText: b.vendor, Invoice: b.invoice, Due: b.due, Amount: fmt(b.amount), Status: <Tone tone={b.tone}>{b.status}</Tone> }));
   const viewEmpty = { approval: 'No bills to pay', scheduled: 'Nothing scheduled', paid: 'No bills paid yet', inbox: 'Nothing to pay' }[view];
@@ -113,8 +110,7 @@ const PaymentList = React.memo(function PaymentList({ preset: initial }) {
         {nothing || (
           <>
             <FilterTags filters={filters} shown={bills.length} noun={['bill', 'bills']} />
-            {/* User, Dec 14, 2026: no big number or summary between the header and the table on the web; the iPhone keeps “To pay, USDC”. */}
-            {IOS && <Stat size="l" value={fmt(unpaidSum)} description={lateCount ? `${lateCount} ${lateCount === 1 ? 'bill is' : 'bills are'} overdue` : 'Nothing is overdue'}>To pay, USDC</Stat>}
+            {/* User, Dec 14, 2026: no big number or summary between the header and the list, on the web and the iPhone. */}
             {/* Lighthouse 2.0 (user, Dec 14, 2026): from 1024 up the views sit in the PageHeader title row, centred (Serenity PageHeader Navigation); below 1024 in their own row under the title. */}
             {!IOS && !headViews && <div className="lh-views-row"><TableBar part="views" views={VIEWS} value={view} onChange={setView} /></div>}
             {!wide && inView.length > 0 && <div className="lh-sort-row"><SortButton sorts={BILL_SORTS} sort={sort} onSortChange={setSort} /></div>}
