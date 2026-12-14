@@ -125,7 +125,6 @@ const canPay = (c) => c.recipient || !c.customer;
 function ContactList({ view0, preset, openId }) {
   const roomy = useMedia('(min-width: 768px)');
   const wide1024 = useMedia('(min-width: 1024px)');
-  const wide1280 = useMedia('(min-width: 1280px)');
   const all = useContacts();
   const [view, setView] = useState(view0);
   const search = useHeaderSearch({ label: 'Search customers', placeholder: 'Search customers', query: preset.query });
@@ -135,7 +134,7 @@ function ContactList({ view0, preset, openId }) {
   const list = empty ? [] : all.filter(inView(view)).filter((c) => `${c.name} ${c.email || ''}`.toLowerCase().includes(q.toLowerCase()));
   const changeView = (v) => { setView(v); history.replaceState(null, '', v === 'all' ? '#/customers' : `#/customers/${v}`); };
   const openRow = (k) => (dockedNow() ? navAside : go)(`#/customers/${k}`);
-  const slim = wide1024 && !wide1280 && !!openId;
+  const slim = wide1024 && !!openId; // as Figma 1.0.d: How you pay them hides while the panel is open
   const noneYet = <EmptyState title="No customers yet" description="Add the people and companies you pay or send invoices to." action={<Button size="s" variant="outlined" tone="secondary" onPress={() => setAdding(true)}>New customer</Button>} />;
   const noMatch = <EmptyState title={`No results for “${q}”`} description="Check the spelling or try another word." action={<Button size="s" variant="outlined" tone="secondary" onPress={search.clear}>Clear search</Button>} />;
   const rows = list.map((c) => ({
