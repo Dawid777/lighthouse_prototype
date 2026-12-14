@@ -2,6 +2,8 @@ import React from 'react';
 import {
   TextField as AriaTextField, NumberField as AriaNumberField, Select as AriaSelect, RadioGroup, Radio, Checkbox as AriaCheckbox,
   Label, Input, TextArea as AriaTextArea, Group, Text, FieldError, Button as AriaButton, SelectValue, Popover, ListBox, ListBoxItem,
+  DatePicker as AriaDatePicker, I18nProvider, DateInput, DateSegment, Dialog as AriaDialog, Calendar as AriaCalendar, CalendarGrid, CalendarCell, Heading,
+  CalendarGridHeader, CalendarHeaderCell, CalendarGridBody, CalendarStateContext,
 } from 'react-aria-components';
 import { cx } from './Button.jsx';
 import { Icon } from '../icons.jsx';
@@ -151,5 +153,72 @@ export function OTPField({ label, description, errorMessage, value, onChange, le
       </div>
       <FieldFoot description={description} errorMessage={errorMessage} />
     </AriaTextField>
+  );
+}
+
+// Serenity Calendar (beta; library Token recipe): Previous and Next (Button: Icon ghost secondary s) around the month
+// (Body/Strong/Large), the weekday letters in Caption/Medium Text/Tertiary, one CalendarCell per day at Component
+// height/Field/S, Gap/2 between rows. Today has a dot, the selected day the black circle (Fill/Inverse/Default), days out
+// of bounds Text/Disabled. months=2 shows two months side by side, Gap/24 apart, Previous over the first and Next over the
+// second. today: the prototype's own today (its data lives in Oct 2026), so the dot marks that day, not the real one.
+function MonthTitle({ offset }) {
+  const state = React.useContext(CalendarStateContext);
+  const d = state.visibleRange.start.add({ months: offset });
+  return <span className="text-body-strong-large srn-calendar-title">{new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(d.toDate('UTC'))}</span>;
+}
+const navClass = ({ isFocusVisible, isHovered, isDisabled }) => cx('srn-calendar-nav', isHovered && 'is-hovered', isDisabled && 'is-disabled', isFocusVisible && 'effect-focus-neutral');
+export function Calendar({ months = 1, today, ...props }) {
+  return (
+    <AriaCalendar {...props} visibleDuration={{ months }} className={cx('srn-calendar', today && 'has-own-today')}>
+      <header className="srn-calendar-head">
+        <AriaButton slot="previous" aria-label="Previous month" className={navClass}><Icon name="chevron-left" size={16} /></AriaButton>
+        <Heading className="lh-visually-hidden" />
+        <div className="srn-calendar-titles">{Array.from({ length: months }, (_, i) => <MonthTitle key={i} offset={i} />)}</div>
+        <AriaButton slot="next" aria-label="Next month" className={navClass}><Icon name="chevron-right" size={16} /></AriaButton>
+      </header>
+      <div className="srn-calendar-months">
+        {Array.from({ length: months }, (_, i) => (
+          <CalendarGrid key={i} offset={{ months: i }} weekdayStyle="narrow" className="srn-calendar-grid">
+            <CalendarGridHeader>{(day) => <CalendarHeaderCell className="text-caption-medium srn-calendar-weekday">{day}</CalendarHeaderCell>}</CalendarGridHeader>
+            <CalendarGridBody>
+              {(date) => (
+                <CalendarCell date={date} data-day-today={today ? (date.compare(today) === 0 || undefined) : undefined}
+                  className={({ isSelected, isFocusVisible, isHovered, isPressed, isDisabled, isUnavailable, isOutsideMonth }) => cx('srn-calendar-cell', 'text-body-medium', 'motion-feedback-hover',
+                    isSelected && 'is-selected', isHovered && 'is-hovered', isPressed && 'is-pressed', isDisabled && 'is-disabled', isUnavailable && 'is-unavailable', isOutsideMonth && 'is-outside', isFocusVisible && 'effect-focus-neutral')} />
+              )}
+            </CalendarGridBody>
+          </CalendarGrid>
+        ))}
+      </div>
+    </AriaCalendar>
+  );
+}
+
+// Serenity DatePicker (beta; get_component "DatePicker"): the date as segments in the InputGroup (typed), the calendar
+// Button: Icon at the end (aria-label "Calendar"), and the Calendar in a Popover under the field. The segment order follows
+// the locale (en-GB in Lighthouse: day, month, year, Monday first), as the Figma field draws it. SR-175: two months from
+// 768, one at 390; a press on a day picks it and closes the calendar, no Apply. SR-174: every date field is a DatePicker.
+// Serenity DatePicker (beta) for the consoles (desktop only, from 1024): typed segments (en-GB, day first, Monday first),
+// the calendar Button: Icon, two months in a Popover (SR-175); a press on a day picks it and closes it, no Apply. Ported
+// from the web app's Fields.jsx (Dec 14, 2026: every date field is a DatePicker, SR-174).
+export function DatePicker({ label, optional, description, errorMessage, size = 's', className, today, ...props }) {
+  return (
+    <I18nProvider locale="en-GB">
+      <AriaDatePicker {...props} className={cx('srn-field', 'srn-datepicker', className)}>
+        <FieldLabel optional={optional}>{label}</FieldLabel>
+        <Group className={groupClass(size)}>
+          <DateInput className="srn-input srn-date-input text-body-large num">
+            {(seg) => <DateSegment segment={seg} className={({ isPlaceholder, isFocused }) => cx('srn-date-segment', isPlaceholder && 'is-placeholder', isFocused && 'is-focused', seg.type === 'literal' && 'is-literal')} />}
+          </DateInput>
+          <AriaButton aria-label="Calendar" className={({ isFocusVisible, isHovered }) => cx('srn-date-button', isHovered && 'is-hovered', isFocusVisible && 'effect-focus-neutral')}><Icon name="calendar" size={16} /></AriaButton>
+        </Group>
+        <FieldFoot description={description} errorMessage={errorMessage} />
+        <Popover offset={4} placement="bottom start" className="srn-popover srn-popover--calendar effect-elevation-overlay motion-enter-slide motion-exit-slide">
+          <AriaDialog className="srn-calendar-dialog" aria-label={label}>
+            <Calendar months={2} today={today} />
+          </AriaDialog>
+        </Popover>
+      </AriaDatePicker>
+    </I18nProvider>
   );
 }

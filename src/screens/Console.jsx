@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { Form, MenuTrigger } from 'react-aria-components';
 import { Button, ButtonGroup, ButtonIcon, cx } from '../serenity/Button.jsx';
-import { TextField, Select, TextArea, NumberField } from '../serenity/Fields.jsx';
+import { TextField, Select, TextArea, NumberField, DatePicker } from '../serenity/Fields.jsx';
+import { parseDate } from '@internationalized/date';
 import { Dialog, Modal, Popover, Menu, MenuItem, toast } from '../serenity/Overlays.jsx';
 import { DescriptionList, EmptyState, Avatar } from '../serenity/Content.jsx';
 import { Banner } from '../serenity/Status.jsx';
@@ -383,7 +384,7 @@ function Breach({ preset = {} }) {
 }
 
 function Reporting() {
-  const [rec, setRec] = useState({ ref: '', date: 'Nov 24, 2026', body: 'Cayman Islands FRA' });
+  const [rec, setRec] = useState({ ref: '', date: parseDate('2026-11-24'), body: 'Cayman Islands FRA' });
   const [filed, setFiled] = useState(false);
   const [err, setErr] = useState('');
   return (
@@ -395,10 +396,11 @@ function Reporting() {
         <KV title="Status" items={[['Preparing', 'Done, data complete 9:40am Nov 24, 2026'], ['Generated', 'Done, 9:55am Nov 24, 2026'], ['Filed', filed ? `Done, ${rec.ref}` : 'Waiting for the filing record'], ['Linked case', 'TM-8790, escalated by Priya Nair'], ['Decision', 'Sam Park, Nov 22, 2026']]} />
       </Pair>
       <Sec title="Filing record" className="lh-form-col">
-        {filed ? <DescriptionList columns items={[['Reference', rec.ref], ['Submitted', rec.date], ['Regulator', rec.body]]} /> : (
+        {filed ? <DescriptionList columns items={[['Reference', rec.ref], ['Submitted', rec.date ? `${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][rec.date.month - 1]} ${rec.date.day}, ${rec.date.year}` : '—'], ['Regulator', rec.body]]} /> : (
           <Form onSubmit={(e) => { e.preventDefault(); if (!rec.ref.trim()) { setErr('Enter the reference the regulator gave you.'); return; } setFiled(true); toast('Filing recorded', 'success'); }} className="lh-stack lh-stack--24">
             <TextField label="Submission reference" placeholder="FRA-2026-11-04417" value={rec.ref} onChange={(x) => { setRec({ ...rec, ref: x }); setErr(''); }} isInvalid={!!err} errorMessage={err} />
-            <TextField label="Date submitted" value={rec.date} onChange={(x) => setRec({ ...rec, date: x })} />
+            {/* Every date field is a DatePicker (SR-174, Dec 14, 2026); a filing can't be dated after the console's today, Nov 24, 2026. */}
+            <DatePicker label="Date submitted" value={rec.date} onChange={(d) => setRec({ ...rec, date: d })} maxValue={parseDate('2026-11-24')} today={parseDate('2026-11-24')} />
             <Select label="Regulator" items={['Cayman Islands FRA', 'UAE FIU', 'Singapore STRO']} selectedKey={rec.body} onSelectionChange={(x) => setRec({ ...rec, body: x })} />
             <div className="lh-console-actions"><Button type="submit" size="m">Save filing record</Button></div>
           </Form>
