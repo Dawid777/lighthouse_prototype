@@ -11,6 +11,7 @@ import { cx, Button } from './Button.jsx';
 import { Badge } from './Content.jsx';
 import { Icon, VisaMark } from '../icons.jsx';
 import { Checkbox } from './Fields.jsx';
+import { HeaderCompact } from './headerFit.js';
 
 // Badge tones of the Figma file (green, red, amber, azure, yellow, neutral) on their subtle fills.
 export function Tone({ tone = 'neutral', children }) { return <Badge tone={tone}>{children}</Badge>; }
@@ -198,10 +199,12 @@ export function Breadcrumbs({ items }) {
 // 2.0 PageHeader; Dec 14, 2026), and below 1280 it drops to its own row under it (centred with togglesCentred, SR-217).
 // navCentred: kept for the screens that pass it; the centring needs only toggles.
 // "A tablet width uses desktop while it fits, then mobile" (PageHeader breakpoint): from 1024 the bar measures the natural
-// widths of the title, the switch and the actions and keeps them in one row while they fit (is-nav-inline); when they
-// don't (1024 with long actions, a docked panel open) the switch takes its own centred row under the title.
+// widths of the title, the switch and the actions and keeps them in one row while they fit (is-nav-inline). When they
+// don't, the secondary action moves into More first (HeaderCompact; user, decision 1A, Dec 14, 2026); only when even that
+// doesn't fit does the switch take its own row under the title.
 function useNavInline(barRef, hasNav) {
-  const [inline, setInline] = React.useState(false);
+  const [fit, setFit] = React.useState({ inline: false, compact: false });
+  const secW = React.useRef(0);
   React.useLayoutEffect(() => {
     const bar = barRef.current;
     if (!bar || !hasNav) return undefined;
@@ -222,7 +225,16 @@ function useNavInline(barRef, hasNav) {
       const gw = natural(g && g.querySelector('.srn-segmented, .srn-tablist'));
       const aw = a ? a.scrollWidth : 0;
       const gap = parseFloat(getComputedStyle(bar).columnGap) || 16;
-      setInline(mq.matches && Math.ceil(tw + gw + aw + gap * 2) <= bar.clientWidth);
+      const room = bar.clientWidth;
+      const sec = a && a.querySelector('[data-secondary] > *');
+      if (sec) secW.current = sec.getBoundingClientRect().width + (parseFloat(getComputedStyle(a).columnGap) || 0);
+      const fullAw = sec ? aw : aw + secW.current;
+      const compactAw = sec ? aw - secW.current : aw;
+      const fits = (w) => Math.ceil(tw + gw + w + gap * 2) <= room;
+      if (!mq.matches) setFit((f) => (f.inline || f.compact ? { inline: false, compact: false } : f));
+      else if (fits(fullAw)) setFit((f) => (f.inline && !f.compact ? f : { inline: true, compact: false }));
+      else if (secW.current && fits(compactAw)) setFit((f) => (f.inline && f.compact ? f : { inline: true, compact: true }));
+      else setFit((f) => (!f.inline && !f.compact ? f : { inline: false, compact: false }));
     };
     check();
     const ro = new ResizeObserver(check);
@@ -230,12 +242,12 @@ function useNavInline(barRef, hasNav) {
     mq.addEventListener('change', check);
     return () => { ro.disconnect(); mq.removeEventListener('change', check); };
   }, [barRef, hasNav]);
-  return hasNav && inline;
+  return hasNav ? fit : { inline: false, compact: false };
 }
 
 export function Header({ title, caption, crumbs, badges, toggles, actions, description, inline, togglesCentred, navCentred, titleHiddenOnPhone }) {
   const barRef = React.useRef(null);
-  const navInline = useNavInline(barRef, !!(inline && toggles));
+  const { inline: navInline, compact } = useNavInline(barRef, !!(inline && toggles));
   if (inline) {
     return (
       <header className={cx('srn-page-header', 'srn-page-header--rich', 'srn-page-header--inline', togglesCentred && 'is-toggles-centred', navCentred && 'is-nav-centred')}>
@@ -244,7 +256,7 @@ export function Header({ title, caption, crumbs, badges, toggles, actions, descr
         <div ref={barRef} className={cx('srn-page-bar', toggles && 'has-nav', navInline && 'is-nav-inline')}>
           <h1 className={cx('text-subtitle-large', 'srn-page-title', titleHiddenOnPhone && 'is-hidden-phone')}>{title}{caption && <span className="srn-page-caption num"> {caption}</span>}</h1>
           {toggles && <div className="srn-page-toggles">{toggles}</div>}
-          {actions && <div className="srn-page-actions">{actions}</div>}
+          {actions && <div className="srn-page-actions"><HeaderCompact.Provider value={compact}>{actions}</HeaderCompact.Provider></div>}
         </div>
         {description && <p className="text-body-medium lh-secondary">{description}</p>}
       </header>

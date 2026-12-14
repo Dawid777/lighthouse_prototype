@@ -113,7 +113,7 @@ const TransactionList = React.memo(function TransactionList({ open, preset = {} 
             { id: 'export', label: 'Export as CSV', icon: 'download', onPress: () => toast('Transactions exported', 'success', { description: `${shown.length} rows as CSV` }) },
             { id: 'statement', label: 'Download statement', icon: 'file', onPress: () => toast('Statement downloaded', 'success', { description: 'November 2026, PDF' }) },
           ]}
-          secondary={{ id: 'add', label: 'Add money', onPress: () => open({ kind: 'add-money' }) }}
+          secondary={{ id: 'add', label: 'Add money', icon: 'arrow-down-left', onPress: () => open({ kind: 'add-money' }) }}
           primary={!roomy && !IOS ? undefined : { id: 'send', label: 'Send money', icon: 'send', onPress: () => go('#/transactions/send') }} />
       </>} />
       {/* Lighthouse 2.0 (Dec 11, 2026): the views in their own row under the title at every width, as in Figma. */}

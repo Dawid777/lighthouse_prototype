@@ -171,7 +171,7 @@ function HomeWidgets({ open, load: initialLoad, noReminder }) {
             { id: 'details', label: 'Account details', icon: 'bank', description: 'Account and routing numbers to get paid', onPress: () => toast('Account details open here in the product') },
             { id: 'statements', label: 'Statements', icon: 'file', onPress: () => toast('Statements open here in the product') },
           ]}
-          secondary={{ id: 'add', label: 'Add money', onPress: () => open({ kind: 'add-money' }) }}
+          secondary={{ id: 'add', label: 'Add money', icon: 'arrow-down-left', onPress: () => open({ kind: 'add-money' }) }}
           primary={{ id: 'send', label: 'Send money', onPress: () => sendTo(open) }} />
       </div>
     )}>Home</PageHeader>
