@@ -89,6 +89,10 @@ export function ToCustomers({ parts = [] }) {
 // the docked panel beside the table (as Cards, Tasks, Transactions and Payments); its page is #/customers/<id>/page. Below
 // 1024 and on iOS a customer opens its page at #/customers/<id>.
 const dockedNow = () => !IOS && window.matchMedia('(min-width: 1024px)').matches;
+// The list stays mounted while a customer opens beside it (the page keeps its key), so the view the hash names is applied
+// here, and closing the panel goes back to the view it was opened from.
+const lastView = { id: 'all', closing: false };
+const viewHash = (v) => (v === 'all' ? '#/customers' : `#/customers/${v}`);
 export function Contacts({ parts = [], preset: initial }) {
   const preset = usePreset('customers', initial) || {};
   const docked = useWide() && !IOS;
@@ -100,7 +104,7 @@ export function Contacts({ parts = [], preset: initial }) {
   const openId = isView ? undefined : a;
   return (
     <>
-      <OpenRow id={docked ? openId : undefined}><ContactList view0={isView ? a || 'all' : 'all'} preset={preset} openId={openId} /></OpenRow>
+      <OpenRow id={docked ? openId : undefined}><ContactList view0={isView ? a || 'all' : lastView.id} viewFromHash={isView ? a || 'all' : null} preset={preset} openId={openId} /></OpenRow>
       {docked && <ContactAside id={openId} />}
     </>
   );
@@ -122,7 +126,7 @@ const canPay = (c) => c.recipient || !c.customer;
 // header (Serenity 2.0 Tables 1.4), the views (All, Pay you, You pay), the count and the table: Type first (as Status in the
 // other 2.0 tables), Name, How you pay them, Last payment and Pay / Invoice in the row. No balances: what is owed lives in
 // Invoices and Payments, and the open customer's panel links to it. Below 768 the 2.0 rows with the last payment under the name.
-function ContactList({ view0, preset, openId }) {
+function ContactList({ view0, viewFromHash, preset, openId }) {
   const roomy = useMedia('(min-width: 768px)');
   const wide1024 = useMedia('(min-width: 1024px)');
   const all = useContacts();
@@ -132,7 +136,14 @@ function ContactList({ view0, preset, openId }) {
   const [adding, setAdding] = useState(!!preset.newOpen);
   const empty = !!preset.empty;
   const list = empty ? [] : all.filter(inView(view)).filter((c) => `${c.name} ${c.email || ''}`.toLowerCase().includes(q.toLowerCase()));
-  const changeView = (v) => { setView(v); history.replaceState(null, '', v === 'all' ? '#/customers' : `#/customers/${v}`); };
+  React.useEffect(() => {
+    if (!viewFromHash) return;
+    // Closing the panel lands on #/customers (so the slide-out starts at once); the view it was opened from stays.
+    if (lastView.closing) { lastView.closing = false; if (lastView.id !== 'all') history.replaceState(null, '', viewHash(lastView.id)); return; }
+    setView(viewFromHash);
+  }, [viewFromHash]);
+  lastView.id = view;
+  const changeView = (v) => { setView(v); history.replaceState(null, '', viewHash(v)); };
   const openRow = (k) => (dockedNow() ? navAside : go)(`#/customers/${k}`);
   const slim = wide1024 && !!openId; // as Figma 1.0.d: How you pay them hides while the panel is open
   const noneYet = <EmptyState title="No customers yet" description="Add the people and companies you pay or send invoices to." action={<Button size="s" variant="outlined" tone="secondary" onPress={() => setAdding(true)}>New customer</Button>} />;
@@ -185,7 +196,7 @@ function ContactList({ view0, preset, openId }) {
 function ContactAside({ id }) {
   const all = useContacts();
   const c = id && all.find((x) => x.id === id);
-  const close = () => navAside('#/customers');
+  const close = () => { lastView.closing = true; navAside('#/customers'); };
   const typeText = c && { Both: 'Pays you and gets paid', Customer: 'Pays you', Recipient: 'Gets paid', New: 'No payments or invoices yet' }[c.type];
   const open = c ? [
     ...c.invoices.filter((i) => i.status === 'unpaid' || i.status === 'overdue').map((i) => ({ id: i.id, href: `#/invoices/${i.id}`, label: `${i.id}, due ${i.due}`, value: fmt(invTotal(i)) })),
