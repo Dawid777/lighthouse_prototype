@@ -415,8 +415,14 @@ try {
       await d.getByRole('textbox', { name: 'Email' }).fill('hello@lumenstudio.co');
       await d.getByRole('button', { name: 'Save customer' }).click();
       await page.waitForTimeout(600);
-      check('Customers: the new customer is in the list', (await page.getByRole('rowheader', { name: /Lumen Studio Pte Ltd/ }).count()) === 1);
-      await page.getByRole('rowheader', { name: /Acme Corp/ }).click();
+      check('Customers: the new customer is in the list', (await page.getByRole('option', { name: /Lumen Studio Pte Ltd/ }).count()) === 1);
+      // Preview E: picking a customer shows them beside the list; Open page opens their page.
+      await page.getByRole('option', { name: /Adobe/ }).click();
+      await page.waitForTimeout(300);
+      check('Customers (E): picking a customer shows them beside the list', (await page.getByRole('heading', { name: 'Adobe', level: 2 }).count()) === 1);
+      await page.getByRole('option', { name: /Acme Corp/ }).click();
+      await page.waitForTimeout(300);
+      await page.getByRole('button', { name: 'Open page' }).click();
       await page.waitForTimeout(600);
       check('Customers: a row opens the customer', (await page.getByRole('heading', { name: 'Acme Corp', level: 1 }).count()) === 1);
       await page.getByRole('button', { name: 'Send money' }).first().click();
@@ -441,16 +447,16 @@ try {
       check('Customers: the search icon turns into a focused field', (await sb.count()) === 1 && (await sb.evaluate((e) => e === document.activeElement)));
       await sb.fill('north');
       await page.waitForTimeout(300);
-      check('Customers: the search narrows the list', (await page.getByRole('rowheader', { name: /Northwind/ }).count()) === 2 && (await page.getByRole('rowheader', { name: /Acme Corp/ }).count()) === 0);
+      check('Customers: the search narrows the list', (await page.getByRole('option', { name: /Northwind/ }).count()) === 2 && (await page.getByRole('option', { name: /Acme Corp/ }).count()) === 0);
       await sb.fill('Vertex');
       await page.waitForTimeout(300);
       check('Customers: no results says so with Clear search', (await page.getByText('No results for “Vertex”').count()) === 1);
       await page.getByRole('button', { name: 'Clear search' }).first().click();
       await page.waitForTimeout(300);
-      check('Customers: Clear search shows every customer again', (await page.getByRole('rowheader', { name: /Acme Corp/ }).count()) === 1);
+      check('Customers: Clear search shows every customer again', (await page.getByRole('option', { name: /Acme Corp/ }).count()) === 1);
       await page.goto(`${ORIGIN}/?theme=light#/customers/you-pay`);
       await page.waitForTimeout(600);
-      check('Customers: the You pay view lists who you pay', (await page.getByRole('rowheader', { name: /AWS/ }).count()) === 1 && (await page.getByRole('rowheader', { name: /Alex Smith/ }).count()) === 0);
+      check('Customers: the You pay view lists who you pay', (await page.getByRole('option', { name: /AWS/ }).count()) === 1 && (await page.getByRole('option', { name: /Alex Smith/ }).count()) === 0);
       await page.goto(`${ORIGIN}/?theme=light#/contacts/acme-corp`);
       await page.waitForTimeout(700);
       check('Customers: an old #/contacts address opens the customer', page.url().endsWith('#/customers/acme-corp'), page.url());

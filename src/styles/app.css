@@ -752,3 +752,27 @@ button.lh-task-card { cursor: pointer; }
 .lh-header-search--row { width: 100%; }
 .lh-header-search .srn-field-group { gap: var(--gap-8); padding-inline: var(--gap-12) var(--gap-4); }
 .lh-header-search input::-webkit-search-cancel-button { display: none; }
+
+/* Exploration E (Customers, Figma 1418:14760; preview only): the list and the chosen customer side by side from 1024. */
+.lh-split { display: grid; grid-template-columns: var(--size-320) minmax(var(--size-0), 1fr); gap: var(--gap-24); align-items: start; }
+.lh-split-list { display: flex; flex-direction: column; gap: var(--gap-4); outline: none; }
+.lh-split-item { display: flex; align-items: center; gap: var(--gap-12); padding: var(--gap-8) var(--gap-12); border-radius: var(--radius-container-l); cursor: pointer; outline: none; }
+.lh-split-item[data-hovered] { background: var(--color-fill-tertiary-hover); }
+.lh-split-item[data-selected] { background: var(--color-surface-sunken); }
+.lh-split-text { display: flex; flex-direction: column; gap: var(--gap-2); min-width: var(--size-0); }
+.lh-split-text > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lh-split-panel { position: sticky; top: var(--gap-16); display: flex; flex-direction: column; gap: var(--gap-32); padding: var(--gap-32); border-radius: var(--radius-container-xl); background: var(--color-surface-sunken); }
+.lh-split-head { display: flex; align-items: center; gap: var(--gap-20); min-width: var(--size-0); }
+.lh-split-head .lh-split-text > * { white-space: normal; }
+.lh-split-balances { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap-16); }
+.lh-split-balance { display: flex; flex-direction: column; gap: var(--gap-4); padding: var(--gap-20); border-radius: var(--radius-container-l); background: var(--color-surface-default); }
+.lh-split-activity { display: flex; flex-direction: column; gap: var(--gap-12); }
+.lh-split-acts { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.lh-split-act { display: flex; align-items: center; justify-content: space-between; gap: var(--gap-12); padding: var(--gap-8) var(--gap-12); margin-inline: calc(var(--gap-12) * -1); border-radius: var(--radius-container-l); color: inherit; text-decoration: none; }
+.lh-split-act:hover { background: var(--color-fill-tertiary-hover); }
+.lh-face { flex: none; display: inline-flex; align-items: center; justify-content: center; border-radius: var(--radius-control-full); object-fit: cover; color: var(--color-text-primary); }
+.lh-face--m { width: var(--size-40); height: var(--size-40); }
+.lh-face--xxl { width: var(--size-80); height: var(--size-80); }
+.lh-face--sunken { background: var(--color-surface-sunken); }
+.lh-face--default { background: var(--color-surface-default); }
+.lh-focus-link:focus-visible { outline: none; box-shadow: inset 0 0 0 var(--size-2) var(--color-stroke-focus-neutral); }

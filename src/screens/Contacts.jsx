@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Form, Button as AriaButton } from 'react-aria-components';
+import { Form, Button as AriaButton, ListBox, ListBoxItem } from 'react-aria-components';
 import { Button, ButtonGroup, cx } from '../serenity/Button.jsx';
 import { TextField, Select } from '../serenity/Fields.jsx';
 import { Dialog, Modal, toast } from '../serenity/Overlays.jsx';
@@ -94,6 +94,73 @@ export function Contacts({ parts = [], preset: initial }) {
   return <ContactList view0={a || 'all'} preset={preset} />;
 }
 
+// Exploration E (Figma 1418:14760, Dec 14, 2026; preview only): the list and the chosen customer side by side, from 1024.
+// The face is the person's photo, else two initials on a plate (the local Avatar: Initials, departs from SR-291 to test it).
+const initials = (n) => { const w = n.replace(/[^A-Za-z0-9& ]/g, '').split(' ').filter((x) => x && x !== '&'); return (w.length === 1 ? w[0].slice(0, 2) : w[0][0] + w[1][0]).toUpperCase(); };
+function Face({ c, size = 'm', tone = 'sunken' }) {
+  if (c.photo) return <img className={cx('srn-avatar', 'lh-face', `lh-face--${size}`)} src={c.photo} alt="" />;
+  return <span className={cx('lh-face', 'lh-face--initials', `lh-face--${size}`, `lh-face--${tone}`, size === 'xxl' ? 'text-subtitle-large' : 'text-label-strong-medium')} aria-hidden="true">{initials(c.name)}</span>;
+}
+const oneLine = (c) => (c.owes ? `Owes you ${fmt(c.owes)}` : c.youOwe ? `You owe ${fmt(c.youOwe)}` : c.lighthouse ? 'On Lighthouse' : c.pay ? c.pay.short : 'No payments or invoices yet');
+function activityOf(c) {
+  return [
+    ...c.invoices.map((i) => ({ id: i.id, href: `#/invoices/${i.id}`, title: `Invoice ${i.id}`, desc: i.status === 'paid' ? `Paid ${i.paidOn}` : i.status === 'cancelled' ? 'Cancelled' : `Due ${i.due}`, value: fmt(invTotal(i)) })),
+    ...c.bills.map((b) => ({ id: `bill-${b.id}`, href: `#/payments/${b.id}`, title: `Bill ${b.invoice}`, desc: b.group === 'paid' ? `Paid ${b.paidOn || b.due}` : b.group === 'scheduled' ? `Auto-pay ${b.due}` : `Due ${b.due}`, value: `−${fmt(b.amount)}` })),
+    ...c.sent.map((r) => ({ id: `sent-${r.id}`, href: '#/transactions', title: 'You paid', desc: r.when, value: `−${fmt(r.amount)}` })),
+  ].slice(0, 5);
+}
+function ContactSplit({ list, selected, onSelect, empty }) {
+  const c = list.find((x) => x.id === selected) || list[0];
+  if (!c) return empty;
+  const typeText = { Both: 'Pays you and gets paid', Customer: 'Pays you', Recipient: 'Gets paid', New: 'No payments or invoices yet' }[c.type];
+  const sub = [typeText, c.email, c.place, c.lighthouse && !c.email ? 'On Lighthouse' : null].filter(Boolean).join(' · ');
+  const act = activityOf(c);
+  return (
+    <div className="lh-split">
+      <ListBox aria-label="Customers" selectionMode="single" disallowEmptySelection selectedKeys={[c.id]}
+        onSelectionChange={(k) => { const id = [...k][0]; if (id) onSelect(id); }} className="lh-split-list">
+        {list.map((x) => (
+          <ListBoxItem key={x.id} id={x.id} textValue={x.name}
+            className={({ isFocusVisible }) => cx('lh-split-item', 'motion-feedback-hover', isFocusVisible && 'effect-focus-inset-neutral')}>
+            {({ isSelected }) => (<>
+              <Face c={x} tone={isSelected ? 'default' : 'sunken'} />
+              <span className="lh-split-text"><span className="text-body-strong-large">{x.name}</span><span className="text-body-small lh-secondary">{oneLine(x)}</span></span>
+            </>)}
+          </ListBoxItem>
+        ))}
+      </ListBox>
+      <section className="lh-split-panel" aria-labelledby="split-name">
+        <div className="lh-split-head">
+          <Face c={c} size="xxl" tone="default" />
+          <div className="lh-split-text"><h2 id="split-name" className="text-subtitle-large">{c.name}</h2><p className="text-body-medium lh-secondary">{sub}</p></div>
+        </div>
+        <div className="lh-split-balances">
+          <div className="lh-split-balance"><span className="text-body-medium lh-secondary">Owes you</span><span className="text-subtitle-large num">{fmt(c.owes)}</span></div>
+          <div className="lh-split-balance"><span className="text-body-medium lh-secondary">You owe</span><span className="text-subtitle-large num">{fmt(c.youOwe)}</span></div>
+        </div>
+        <ButtonGroup>
+          <Button size="m" onPress={() => go(`#/transactions/send/${c.personId || c.id}`)}>Send money</Button>
+          <Button size="m" variant="outlined" tone="secondary" onPress={() => go(`#/invoices/new/${c.id}`)}>New invoice</Button>
+          <Button size="m" variant="ghost" tone="secondary" onPress={() => go(`#/customers/${c.id}`)}>Open page</Button>
+        </ButtonGroup>
+        <div className="lh-split-activity">
+          <h3 className="text-subtitle-small">Recent activity</h3>
+          {act.length ? (
+            <ul className="lh-split-acts">
+              {act.map((a) => (
+                <li key={a.id}><a href={a.href} className="lh-split-act motion-feedback-hover lh-focus-link">
+                  <span className="lh-split-text"><span className="text-body-strong-large">{a.title}</span><span className="text-body-small lh-secondary">{a.desc}</span></span>
+                  <span className="text-body-strong-large num">{a.value}</span>
+                </a></li>
+              ))}
+            </ul>
+          ) : <p className="text-body-medium lh-secondary">Invoices you send them and money you send them show up here.</p>}
+        </div>
+      </section>
+    </div>
+  );
+}
+
 // The people and companies at the top (Figma 1.0 Recent): the ones you deal with most, as in Send money and Wise.
 const RECENT = ['Alan Rutledge', 'Acme Corp', 'Kristin Watson', 'Orion Labs', 'Northwind Ltd', 'Sam Park'];
 
@@ -108,6 +175,8 @@ function ContactList({ view0, preset }) {
   const search = useHeaderSearch({ label: 'Search customers', placeholder: 'Search customers', query: preset.query });
   const { q } = search;
   const [adding, setAdding] = useState(!!preset.newOpen);
+  const [picked, setPicked] = useState(preset.picked || 'acme-corp');
+  const split = wide1024 && !IOS;
   const empty = !!preset.empty;
   const list = empty ? [] : all.filter(inView(view)).filter((c) => `${c.name} ${c.email || ''}`.toLowerCase().includes(q.toLowerCase()));
   const recent = RECENT.map((n) => all.find((c) => c.name === n)).filter(Boolean);
@@ -124,7 +193,13 @@ function ContactList({ view0, preset }) {
       <Header inline title="Customers" actions={<PageActions tools={empty ? null : search.tool}
         more={empty ? [] : [{ id: 'export', label: 'Export as CSV', icon: 'download', onPress: () => toast('Customers exported', 'success', { description: `${list.length} rows as CSV` }) }]}
         primary={{ id: 'new', label: 'New customer', icon: 'plus', onPress: () => setAdding(true) }} />} />
-      {empty ? <div className="lh-section">{noneYet}</div> : (
+      {!empty && split && (
+        <div className="lh-section lh-stack">
+          <div className="lh-views-row"><TableBar part="views" views={VIEWS} value={view} onChange={changeView} /></div>
+          <ContactSplit list={list} selected={picked} onSelect={setPicked} empty={q ? noMatch : noneYet} />
+        </div>
+      )}
+      {empty ? <div className="lh-section">{noneYet}</div> : split ? null : (
         <div className="lh-section lh-stack">
           <section className="lh-block" aria-labelledby="h-recent">
             <h2 id="h-recent" className="text-subtitle-small">Recent</h2>
