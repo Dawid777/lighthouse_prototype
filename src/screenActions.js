@@ -481,16 +481,18 @@ const LISTS = [
     ['Preview', 'Shows the invoice as the customer sees it.'],
     TABS,
   ] },
-  { path: 'customers/customers', title: 'Customers: Customers view', actions: [
+  { path: 'customers/pay-you', title: 'Customers: Pay you view', actions: [
     ['New customer', 'Opens a sheet to add one.'],
-    ['Views', 'All, Customers and Recipients.'],
-    ['A contact', 'Opens what they owe, how you pay them and their activity.'],
+    ['Search', 'The search icon turns into a field in the header; the list narrows as you type.'],
+    ['Views', 'All, Pay you and You pay.'],
+    ['A customer', 'Opens what they owe, how you pay them and their activity.'],
     TABS,
   ] },
-  { path: 'customers/recipients', title: 'Customers: Recipients view', actions: [
+  { path: 'customers/you-pay', title: 'Customers: You pay view', actions: [
     ['New customer', 'Opens a sheet to add one.'],
-    ['Views', 'All, Customers and Recipients.'],
-    ['A contact', 'Opens what you owe them, how you pay them and their activity.'],
+    ['Search', 'The search icon turns into a field in the header; the list narrows as you type.'],
+    ['Views', 'All, Pay you and You pay.'],
+    ['A customer', 'Opens what you owe them, how you pay them and their activity.'],
     TABS,
   ] },
   { path: 'customers/*', title: 'Customer', actions: [
@@ -503,10 +505,10 @@ const LISTS = [
   ] },
   { path: 'customers', title: 'Customers', actions: [
     ['New customer', 'Opens a sheet to add one.'],
-    ['Recent', 'Opens a contact you deal with often.'],
-    ['Views', 'All, Customers and Recipients.'],
-    ['Search customers', 'Narrows the list as you type.'],
-    ['A contact', 'Opens it.'],
+    ['Search', 'The search icon turns into a field in the header; the list narrows as you type, X clears it.'],
+    ['Recent', 'Opens a customer you deal with often.'],
+    ['Views', 'All, Pay you and You pay.'],
+    ['A customer', 'Opens it.'],
     TABS,
   ] },
   { path: 'invoices/reminders', title: 'Reminders', actions: [

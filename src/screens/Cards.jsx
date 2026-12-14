@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal, flushSync } from 'react-dom';
-import { Form, MenuTrigger, SearchField, Input, Group, Link as AriaLink } from 'react-aria-components';
+import { Form, MenuTrigger, Link as AriaLink } from 'react-aria-components';
 import { Button, ButtonGroup, ButtonIcon, Link, cx } from '../serenity/Button.jsx';
 import { TextField, NumberField, Select } from '../serenity/Fields.jsx';
 import { Dialog, Modal, Popover, Menu, MenuItem, MenuSection, toast } from '../serenity/Overlays.jsx';
@@ -25,6 +25,7 @@ const CARD_SORTS = [{ id: 'Card', label: 'Card', kind: 'text', get: (c) => c.nam
 import { CARD_DESIGNS } from '../seed.js';
 import { fmt, signed, compactK } from '../format.js';
 import { Chart, BarPlot } from '../serenity/Chart.jsx';
+import { useHeaderSearch } from '../serenity/HeaderSearch.jsx';
 import { PageActions } from '../serenity/PageActions.jsx';
 import { useFilters, FilterButton, FiltersDialog, FilterTags, NoMatches, SortButton, sortItems } from '../serenity/Filters.jsx';
 import { IOS, stepUp } from '../platform.js';
@@ -132,8 +133,9 @@ function CardList({ preset = {}, selected: openId }) {
   const roomy = useMedia('(min-width: 1280px)');
   const slim = full && !roomy && !!openId;
   const [saved, setSaved] = useState('all');
-  const [searching, setSearching] = useState(false);
-  const [query, setQuery] = useState('');
+  // Search as Serenity 2.0 Tables 1.4 (SR-212, decision 1A, Dec 14, 2026): the icon turns into the field in the header.
+  const search = useHeaderSearch({ label: 'Search cards', placeholder: 'Search by card or last 4 digits', query: preset.query });
+  const query = search.q;
   const filters = useFilters(CARD_FIELDS, preset.status ? { status: [preset.status] } : undefined, preset.filtersOpen);
   const [sort, setSort] = useState(preset.sort || null);
   const listed = load === 'empty' ? [] : state.cards.filter((c) => c.listed !== false);
@@ -143,14 +145,14 @@ function CardList({ preset = {}, selected: openId }) {
   const actions = (
     <>
       <PageActions
-        tools={<>{iconButton('Search cards', 'search-s', { onPress: () => { setSearching(!searching); if (searching) setQuery(''); } })}<FilterButton filters={filters} /></>}
+        tools={<>{search.tool}<FilterButton filters={filters} /></>}
         more={[{ id: 'export', label: 'Export as CSV', icon: 'download', onPress: () => exportCsv(cards) }]}
         primary={{ id: 'new', label: 'New card', icon: 'plus', onPress: () => go('#/cards/new') }} />
     </>
   );
   const empty = filters.applied
     ? <NoMatches filters={filters} what="cards" size="s" />
-    : <EmptyState size="s" headingLevel={2} icon="credit-card" title="No cards match" description="Try another name or card number." action={<Button size="s" variant="outlined" tone="secondary" onPress={() => setQuery('')}>Clear search</Button>} />;
+    : <EmptyState size="s" headingLevel={2} icon="credit-card" title="No cards match" description="Try another name or card number." action={<Button size="s" variant="outlined" tone="secondary" onPress={search.clear}>Clear search</Button>} />;
 
   return (
     <>
@@ -188,16 +190,7 @@ function CardList({ preset = {}, selected: openId }) {
         </div>
       )}
       {IOS && <ApprovalDialog isOpen={approving} onClose={() => setApproving(false)} expired={preset.expired} />}
-      {searching && (
-        <div className="lh-section lh-search-row">
-          <SearchField aria-label="Search cards" value={query} onChange={setQuery} onEscape={() => setSearching(false)} autoFocus className="srn-field">
-            <Group className={({ isFocusWithin }) => cx('srn-field-group', 'srn-size-l', isFocusWithin ? 'effect-focus-neutral' : 'effect-field-default')}>
-              <span className="lh-muted" aria-hidden="true"><Icon name="search-s" size={16} /></span>
-              <Input placeholder="Search by card or last 4 digits" className="srn-input text-body-large" />
-            </Group>
-          </SearchField>
-        </div>
-      )}
+      {search.row}
       {/* FilterBar (SR-189): "Status is Suspended" with Clear all and the result count, only while a filter applies. */}
       {filters.applied && load !== 'error' && <div className="lh-section"><FilterTags filters={filters} shown={cards.length} /></div>}
       {/* On a phone the list sorts from the Sort button over it (SR-287); from 768 the column headers sort. */}

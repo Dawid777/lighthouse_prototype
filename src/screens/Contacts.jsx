@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { Form, Button as AriaButton } from 'react-aria-components';
-import { Button, ButtonGroup } from '../serenity/Button.jsx';
+import { Button, ButtonGroup, cx } from '../serenity/Button.jsx';
 import { TextField, Select } from '../serenity/Fields.jsx';
 import { Dialog, Modal, toast } from '../serenity/Overlays.jsx';
 import { Stat, DescriptionList, EmptyState, Avatar } from '../serenity/Content.jsx';
@@ -9,6 +9,7 @@ import { GridList, GridListItem } from '../serenity/GridList.jsx';
 import { RowList, Named } from '../serenity/RowList.jsx';
 import { TableBar } from '../serenity/TableBar.jsx';
 import { PageActions } from '../serenity/PageActions.jsx';
+import { useHeaderSearch } from '../serenity/HeaderSearch.jsx';
 import { useStore } from '../data.js';
 import { fmt } from '../format.js';
 import { IOS } from '../platform.js';
@@ -18,9 +19,12 @@ import { PEOPLE } from './Home.jsx';
 // Customers (Figma 👷 Design: Customers, section 1. Customers (Lighthouse 2.0); built as Contacts Dec 11, 2026, renamed Customers
 // Dec 14, 2026): one list of the companies and people you pay or invoice. It replaces Invoices › Customers (2A). Type is never chosen by hand: a contact is
 // a Customer once you invoice them, a Recipient once you pay them (a bill, a transfer, a Lighthouse account), Both when both.
-// Routes: #/customers (All), #/customers/customers, #/customers/recipients, #/customers/<id>; the old #/contacts addresses redirect.
+// Routes: #/customers (All), #/customers/pay-you, #/customers/you-pay, #/customers/<id>; the old #/contacts addresses and the old
+// view ids (customers, recipients) redirect.
 const go = (h) => { location.hash = h; };
-export const VIEWS = [{ id: 'all', label: 'All' }, { id: 'customers', label: 'Customers' }, { id: 'recipients', label: 'Recipients' }];
+// Dec 14, 2026 (decision 3A): the views say who pays whom, so no view repeats the tab's name.
+export const VIEWS = [{ id: 'all', label: 'All' }, { id: 'pay-you', label: 'Pay you' }, { id: 'you-pay', label: 'You pay' }];
+const OLD_VIEWS = { customers: 'pay-you', recipients: 'you-pay' };
 export const slug = (s) => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const invTotal = (inv) => inv.items.reduce((s, [, q, p]) => s + q * p, 0);
 const hash = (s) => [...s].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7);
@@ -71,7 +75,7 @@ export function useContacts() {
   const { state } = useStore();
   return useMemo(() => buildContacts(state), [state]);
 }
-const inView = (view) => (c) => view === 'all' || (view === 'customers' ? c.type === 'Customer' || c.type === 'Both' : c.type === 'Recipient' || c.type === 'Both');
+const inView = (view) => (c) => view === 'all' || (view === 'pay-you' ? c.type === 'Customer' || c.type === 'Both' : c.type === 'Recipient' || c.type === 'Both');
 const ContactAvatar = ({ c, size = 'm' }) => (c.photo ? <Avatar src={c.photo} size={size} /> : <Avatar icon={c.icon} size={size} />);
 const Muted = ({ v }) => (v ? fmt(v) : <span className="lh-secondary">0.00</span>);
 
@@ -83,7 +87,9 @@ export function ToCustomers({ parts = [] }) {
 
 export function Contacts({ parts = [], preset: initial }) {
   const preset = usePreset('customers', initial) || {};
-  const [a] = parts;
+  const [a0] = parts;
+  const a = OLD_VIEWS[a0] || a0;
+  React.useEffect(() => { if (OLD_VIEWS[a0]) history.replaceState(null, '', `#/customers/${OLD_VIEWS[a0]}`); }, [a0]);
   if (a && !VIEWS.some((v) => v.id === a)) return <Contact id={a} />;
   return <ContactList view0={a || 'all'} preset={preset} />;
 }
@@ -91,21 +97,23 @@ export function Contacts({ parts = [], preset: initial }) {
 // The people and companies at the top (Figma 1.0 Recent): the ones you deal with most, as in Send money and Wise.
 const RECENT = ['Alan Rutledge', 'Acme Corp', 'Kristin Watson', 'Orion Labs', 'Northwind Ltd', 'Sam Park'];
 
-// 1.0 Contacts: New contact, Recent, the views (All, Customers, Recipients), the search, the count and the table (Type first,
+// 1.0 Customers: New customer and the search in the header (Serenity 2.0 Tables 1.4: the icon turns into the field in place;
+// Figma 1.0.b and 1.0.c), Recent, the views (All, Pay you, You pay), the count and the table (Type first,
 // as Status in the other 2.0 tables); below 768 the 2.0 rows with the Type first and what is open under the name.
 function ContactList({ view0, preset }) {
   const roomy = useMedia('(min-width: 768px)');
   const wide1024 = useMedia('(min-width: 1024px)');
   const all = useContacts();
   const [view, setView] = useState(view0);
-  const [q, setQ] = useState('');
+  const search = useHeaderSearch({ label: 'Search customers', placeholder: 'Search customers', query: preset.query });
+  const { q } = search;
   const [adding, setAdding] = useState(!!preset.newOpen);
   const empty = !!preset.empty;
   const list = empty ? [] : all.filter(inView(view)).filter((c) => `${c.name} ${c.email || ''}`.toLowerCase().includes(q.toLowerCase()));
   const recent = RECENT.map((n) => all.find((c) => c.name === n)).filter(Boolean);
   const changeView = (v) => { setView(v); history.replaceState(null, '', v === 'all' ? '#/customers' : `#/customers/${v}`); };
   const noneYet = <EmptyState title="No customers yet" description="Add the people and companies you pay or send invoices to." action={<Button size="s" variant="outlined" tone="secondary" onPress={() => setAdding(true)}>New contact</Button>} />;
-  const noMatch = <EmptyState title={`No results for “${q}”`} description="Check the spelling or try another word." action={<Button size="s" variant="outlined" tone="secondary" onPress={() => setQ('')}>Clear search</Button>} />;
+  const noMatch = <EmptyState title={`No results for “${q}”`} description="Check the spelling or try another word." action={<Button size="s" variant="outlined" tone="secondary" onPress={search.clear}>Clear search</Button>} />;
   const sub = (c) => (c.owes ? 'Owes you' : c.youOwe ? 'You owe' : c.pay ? c.pay.short : c.type === 'New' ? 'No payments or invoices yet' : 'No payment details');
   const rows = list.map((c) => ({
     id: c.id, Status: <Tone tone="neutral">{c.type}</Tone>, StatusText: c.type, Name: <Named icon={c.icon}>{c.name}</Named>, NameText: c.name,
@@ -113,7 +121,7 @@ function ContactList({ view0, preset }) {
   }));
   return (
     <>
-      <Header inline title="Customers" actions={<PageActions
+      <Header inline title="Customers" actions={<PageActions tools={empty ? null : search.tool}
         more={empty ? [] : [{ id: 'export', label: 'Export as CSV', icon: 'download', onPress: () => toast('Customers exported', 'success', { description: `${list.length} rows as CSV` }) }]}
         primary={{ id: 'new', label: 'New customer', icon: 'plus', onPress: () => setAdding(true) }} />} />
       {empty ? <div className="lh-section">{noneYet}</div> : (
@@ -134,8 +142,9 @@ function ContactList({ view0, preset }) {
           </section>
           {IOS ? <SegmentedControl label="View" items={VIEWS} value={view} onChange={changeView} />
             : <div className="lh-views-row"><TableBar part="views" views={VIEWS} value={view} onChange={changeView} /></div>}
-          <TextField aria-label="Search customers" size="l" placeholder="Search by name or email" value={q} onChange={setQ} />
-          <p className="text-body-small lh-secondary" aria-live="polite">{list.length} {list.length === 1 ? 'customer' : 'customers'}</p>
+          {search.rowBare}
+          {/* No count over No results (Serenity 2.0 Tables 1.5, Figma 1.0.c): the EmptyState says it. */}
+          <p className={cx('text-body-small lh-secondary', q && !list.length && 'lh-visually-hidden')} aria-live="polite">{list.length} {list.length === 1 ? 'customer' : 'customers'}</p>
           {IOS || !roomy
             ? (list.length
               ? <RowList id="contacts" label="Customers" onAction={(k) => go(`#/customers/${k}`)}

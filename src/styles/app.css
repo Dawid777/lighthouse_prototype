@@ -624,7 +624,8 @@ button.lh-task-card { cursor: pointer; }
    One column of 880 at the start of the Pane (SR-019), Gap/40 between blocks, the page title in Subtitle/Large, one big
    number per page (Stat l) with its actions under it, rows with an Entity icon and Status first wherever a list shows one. */
 .lh-pane > .lh-page { width: 100%; max-width: calc(var(--size-480) + var(--size-320) + var(--size-80) + var(--gap-16) * 2 + var(--gap-32) * 2); padding: var(--gap-32) var(--gap-32) var(--gap-128); }
-@media (max-width: 1023px) { .lh-pane > .lh-page { padding: var(--gap-16) var(--gap-16) var(--gap-96); } }
+/* 768–1023: the content edge 36 from the screen, as Serenity 2.0 Tables 768 (Content Gap/24 plus the header's Gap/12; SR-285). */
+@media (max-width: 1023px) { .lh-pane > .lh-page { padding: var(--gap-16) var(--gap-20) var(--gap-96); } }
 @media (max-width: 767px) { .lh-pane > .lh-page { padding: var(--gap-8) var(--gap-0) var(--gap-96); } }
 .lh-title { display: flex; align-items: center; gap: var(--gap-12); padding-inline: var(--gap-16); }
 .lh-title h1 { margin: var(--gap-0); }
@@ -744,3 +745,10 @@ button.lh-task-card { cursor: pointer; }
 .lh-contact-section { gap: var(--gap-8); }
 .lh-contact-section .srn-dl { margin-inline: calc(var(--gap-12) * -1); }
 .lh-contact-section .srn-dl--columns .srn-dl-item { min-height: 0; padding-block: var(--gap-8); grid-template-columns: var(--size-128) minmax(0, 1fr); }
+
+/* Search in the header (Serenity 2.0 Tables 1.4, SR-200, SR-212): the field takes the search icon's place, Size/320; below 768 it
+   opens full width under the views. */
+.lh-header-search { width: var(--size-320); align-self: center; }
+.lh-header-search--row { width: 100%; }
+.lh-header-search .srn-field-group { gap: var(--gap-8); padding-inline: var(--gap-12) var(--gap-4); }
+.lh-header-search input::-webkit-search-cancel-button { display: none; }
