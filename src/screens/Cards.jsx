@@ -33,7 +33,8 @@ import { IOS, stepUp } from '../platform.js';
 // 1.0 list (the saved views next to the title, no Subscriptions: comments #48 and #49, Dec 8, 2026; Table with select boxes and Pagination from 1024, a list below; one cardholder, so no Cardholder column and no groups, decision 1B, Dec 8, 2026),
 // 1.0.b Card cancelled (the row gone, Toast), 1.1 card (Overview) and its states, 1.2 Edit card, 1.3 New card, 1.4 Card
 // ready, 1.5 Transactions, 1.6 Spend controls. iOS adds Add to Apple Wallet and the 3-D Secure approval (2.1.t–2.1.w).
-// Routes: #/cards, #/cards/new, #/cards/<id>, #/cards/<id>/edit, #/cards/<id>/transactions, #/cards/<id>/ready.
+// Routes: #/cards, #/cards/new, #/cards/<id>, #/cards/<id>/settings (#/cards/<id>/edit goes there too),
+// #/cards/<id>/transactions, #/cards/<id>/ready.
 const go = (h) => { location.hash = h; };
 const statusTone = { Active: 'green', Suspended: 'red', Frozen: 'azure', Unavailable: 'neutral' };
 const txTone = { Paid: 'green', Declined: 'red', 'Receipt missing': 'amber', Pending: 'neutral' };
@@ -67,7 +68,9 @@ export function Cards({ parts = [], preset, open }) {
   useEffect(() => { if (p.toast) { const [title, tone, extra] = p.toast; toast(title, tone, extra); } }, [p]);
   const docked = useWide() && !IOS;
   if (id === 'new') return <NewCard />;
-  if (id && sub === 'edit') return <EditCard id={id} />;
+  // 1.2 Card settings (decisions 1A 2A 3A, Dec 14, 2026): one page for everything you change on a card, in place of Edit card
+  // and the Spend controls dialog. The old address #/cards/<id>/edit opens it too.
+  if (id && (sub === 'settings' || sub === 'edit')) return <CardSettings id={id} preset={p} />;
   // 1.4 Card ready (Dec 11, 2026): on the web a centred Modal over the Cards list, where the new card already shows;
   // on the iPhone still its own screen with Add to Apple Wallet (iOS 2.1).
   if (id && sub === 'ready') return IOS ? <CardReady id={id} /> : <><CardList preset={p} /><CardReadyModal id={id} /></>;
@@ -75,7 +78,7 @@ export function Cards({ parts = [], preset, open }) {
   return (
     <>
       <CardList preset={p} selected={docked ? id : undefined} />
-      {docked && <CardAside id={id} preset={p} />}
+      {docked && <CardAside id={id} preset={p} open={open} />}
     </>
   );
 }
@@ -83,9 +86,9 @@ export function Cards({ parts = [], preset, open }) {
 const dockedNow = () => !IOS && window.matchMedia('(min-width: 1024px)').matches;
 // The page of a card is #/cards/<id>/overview; #/cards/<id> is the docked panel from 1024 (and the page below it).
 const cardPage = (id) => `#/cards/${id}/overview`;
-// Edit card goes back where it was opened from: the panel or the card's page.
-let editBack = null;
-const editCard = (id, from) => { editBack = { id, h: from }; go(`#/cards/${id}/edit`); };
+// Card settings goes back where it was opened from: the panel or the card's page.
+let settingsBack = null;
+const openSettings = (id, from) => { settingsBack = { id, h: from }; go(`#/cards/${id}/settings`); };
 
 // Opening another card swaps the panel; opening and closing it morph the two Panes (Expand/Morph, View Transitions API),
 // as on Tasks: the update callback waits with timers, never requestAnimationFrame, until the list names the open card.
@@ -290,12 +293,12 @@ function useConfirm(initial = null) {
 }
 
 // What a card can do, with its dialogs: Show details (passkey first), Freeze (asks first), Copy billing address, Report lost or
-// stolen, Spend controls. The card's page and the docked panel share it, so both ask the same way. page(id) is where the
+// stolen. Card settings is its own page (openSettings). The card's page and the docked panel share it, so both ask the same way. page(id) is where the
 // card shows after it is replaced.
 function useCardActions(c, preset = {}, page = (x) => `#/cards/${x}`) {
   const { dispatch } = useStore();
   const id = c && c.id;
-  // dialog: report · freeze · reveal (shown or ended) · spend
+  // dialog: report · freeze · reveal (shown or ended)
   const [dialog, setDialog] = useState(preset.cancel ? 'report' : preset.dialog || null);
   const [left, setLeft] = useState(preset.reveal === 'ended' ? 0 : REVEAL_SECONDS);
   const [help, setHelp] = useState(false);
@@ -358,12 +361,12 @@ function useCardActions(c, preset = {}, page = (x) => `#/cards/${x}`) {
           ) : <p className="text-body-medium lh-secondary">We hid the details after 5 minutes to keep them safe. Show them again if you still need them.</p>}
         </Dialog>
       </Modal>
-      <SpendControls card={c} isOpen={dialog === 'spend'} onClose={() => setDialog(null)} confirm={confirm} />
       {confirmDialog}
     </>
   );
 
-  return { dialog, setDialog, reveal, freeze, copyAddress, dialogs };
+  const settings = () => openSettings(id, location.hash);
+  return { dialog, setDialog, reveal, freeze, copyAddress, settings, dialogs };
 }
 
 // What a card's page shows beyond its numbers (Dec 11, 2026, "the page is too empty"): where this month's spending went, the
@@ -396,7 +399,7 @@ function cardInsights(c) {
     ['Online payments', 'On'],
     physical ? ['In shops and contactless', 'On'] : ['Apple Pay and Google Pay', 'On'],
     ['Apple Pay', c.id === 'c3' ? 'On, iPhone 16 Pro, added May 5, 2026' : 'Not added'],
-    physical && ['ATM withdrawals', 'Off. Turn on Cash withdrawals in Spend controls'],
+    physical && ['ATM withdrawals', 'Off. Turn on Cash withdrawals in Settings'],
     ['Payments abroad', 'On, no foreign transaction fee'],
   ].filter(Boolean);
   const activity = c.id === 'c3' ? [
@@ -418,7 +421,7 @@ function CardDetail({ id, tab, preset, open }) {
   const c = state.cards.find((x) => x.id === id);
   // The card's page keeps its own route: #/cards/<id>/overview from 1024 on the web, #/cards/<id> below it and on iOS.
   const here = (x) => (dockedNow() ? cardPage(x) : `#/cards/${x}`);
-  const { setDialog, reveal, freeze, copyAddress, dialogs } = useCardActions(c, preset, here);
+  const { setDialog, reveal, freeze, copyAddress, settings, dialogs } = useCardActions(c, preset, here);
   // Every hook runs before the early returns below (a replaced card renders null for one pass, React #300).
   const roomy = useMedia('(min-width: 768px)');
   if (!c) {
@@ -441,7 +444,7 @@ function CardDetail({ id, tab, preset, open }) {
   const header = (
     <Header inline togglesCentred title={c.name} caption={`••${c.last4}`} crumbs={[{ label: 'Cards', href: '#/cards' }, { label: c.name }]}
       toggles={toggles}
-      actions={unavailable ? undefined : <PageActions more={more} primary={{ id: 'edit', label: 'Edit', icon: 'edit', onPress: () => editCard(id, location.hash) }} />} />
+      actions={unavailable ? undefined : <PageActions more={more} primary={{ id: 'settings', label: 'Settings', icon: 'settings', onPress: settings }} />} />
   );
   const meter = <Meter label="Spent this month" value={Math.min(100, (c.spent / c.limit) * 100)} valueLabel={`${fmt(c.spent)} of ${fmt(c.limit)} USDC`} tone="neutral" />;
 
@@ -578,7 +581,7 @@ function CardDetail({ id, tab, preset, open }) {
   );
   const controls = (
     <section className="lh-stack" aria-labelledby="card-controls">
-      <div className="lh-row-between"><H2 id="card-controls">Spend controls</H2>{!unavailable && <Button size="s" variant="ghost" tone="secondary" onPress={() => setDialog('spend')}>Edit</Button>}</div>
+      <div className="lh-row-between"><H2 id="card-controls">Spend controls</H2>{!unavailable && <Button size="s" variant="ghost" tone="secondary" onPress={settings}>Change</Button>}</div>
       <DescriptionList columns items={[
         ['Per payment', ctl.perPayment ? `${fmt(ctl.perPayment)} USDC` : 'No limit'],
         ['Per day', ctl.perDay ? `${fmt(ctl.perDay)} USDC` : 'No limit'],
@@ -632,13 +635,15 @@ function CardDetail({ id, tab, preset, open }) {
 
 // Figma Cards 1.0.j Card selected: the docked panel. An aside in the second Pane, never a dialog: no ModalOverlay, focus is
 // not trapped and Esc does not close it; its X and ⌘. (Ctrl+. on Windows and Linux) do. Another row swaps what it shows.
-// Focus moves to its title when a card opens. Edit card opens 1.2 Edit card, which comes back here.
-function CardAside({ id, preset }) {
+// Focus moves to its title when a card opens. Dec 14, 2026 (decisions 1A 2A 3A): Settings, Freeze, More (Show details, Copy
+// billing address, Report lost or stolen); the meter says what it spent of its limit; only the facts the card doesn't show
+// (Account, Per payment, Created); Recent with an All transactions link on its title line; Open card page in the footer.
+function CardAside({ id, preset, open }) {
   const { state } = useStore();
   const [slot, setSlot] = useState(null);
   useEffect(() => { setSlot(document.getElementById('lh-aside')); }, []);
   const c = id && state.cards.find((x) => x.id === id);
-  const { reveal, freeze, copyAddress, setDialog, dialogs } = useCardActions(c || undefined, preset, (x) => `#/cards/${x}`);
+  const { reveal, freeze, copyAddress, settings, setDialog, dialogs } = useCardActions(c || undefined, preset, (x) => `#/cards/${x}`);
   const head = useRef(null);
   useEffect(() => {
     if (!c) return undefined;
@@ -655,27 +660,27 @@ function CardAside({ id, preset }) {
   const unavailable = c.status === 'Unavailable';
   const status = c.frozen ? 'Frozen' : c.status;
   const ctl = controlsOf(c);
-  const period = c.period || 'Monthly';
   const more = (
     <MenuTrigger>
       <ButtonIcon size="m" isSquare={false} aria-label="More"><Icon name="more" size={20} /></ButtonIcon>
       <Popover placement="bottom end" className="srn-popover--menu">
         <Menu aria-label="Card actions" onAction={(k) => {
-          if (k === 'page') go(cardPage(c.id));
-          else if (k === 'details') reveal();
+          if (k === 'details') reveal();
           else if (k === 'copy') copyAddress();
-          else if (k === 'spend') setDialog('spend');
           else if (k === 'report') setDialog('report');
         }}>
-          <MenuItem id="page">Open card page</MenuItem>
           {!unavailable && <MenuItem id="details">Show details</MenuItem>}
-          {!unavailable && <MenuItem id="spend">Spend controls</MenuItem>}
           <MenuItem id="copy">Copy billing address</MenuItem>
           {!unavailable && <MenuItem id="report" className="is-danger" description="Blocks it for good and sends a new one">Report lost or stolen</MenuItem>}
         </Menu>
       </Popover>
     </MenuTrigger>
   );
+  const day = (d) => (/^\d/.test(d) ? d.replace(/^\S+\s/, '') : d);
+  const recent = [
+    ...(c.reserved ? [{ id: 'reserved', status: 'Pending', type: 'Card payment', merchant: c.reserved.merchant, date: 'Today', amount: -c.reserved.amount }] : []),
+    ...state.transactions.filter((t) => t.card === `••${c.last4}`).map((t) => ({ id: t.id, status: t.status, type: t.type || 'Card payment', merchant: t.name, date: day(t.date), amount: t.amount })),
+  ].slice(0, 3);
   return createPortal(
     <aside key={c.id} className="lh-aside motion-expand-morph" aria-labelledby="card-aside-title">
       <div className="srn-dialog-head">
@@ -691,20 +696,27 @@ function CardAside({ id, preset }) {
         {c.frozen && <Banner tone="info" title={`Frozen ${c.frozenAt || 'today'} by Dawid`}>Card payments are declined and subscriptions on this card will fail. Unfreeze to use it again.</Banner>}
         <div className="lh-card-aside-actions">
           {!unavailable && c.frozen && <Button size="l" onPress={freeze}>Unfreeze</Button>}
-          {!unavailable && <Button size="l" variant="outlined" tone="secondary" onPress={() => editCard(c.id, location.hash)}>Edit card</Button>}
+          {!unavailable && <Button size="l" variant="outlined" tone="secondary" onPress={settings}>Settings</Button>}
           {!unavailable && !c.frozen && <Button size="l" variant="outlined" tone="secondary" onPress={freeze}>Freeze</Button>}
           {more}
         </div>
-        <Meter label="Spent this month" value={Math.min(100, (c.spent / c.limit) * 100)} valueLabel={`${fmt(c.spent)} USDC`} tone="neutral" />
+        <Meter label="Spent this month" value={Math.min(100, (c.spent / c.limit) * 100)} valueLabel={`${fmt(c.spent)} of ${fmt(c.limit)}`} tone="neutral" />
         <DescriptionList items={[
-          ['Status', status],
-          period === 'Monthly' ? ['Monthly limit', `${fmt(c.limit)} USDC`] : ['Limit', limitText(c)],
-          ['Type', `${c.type} ••${c.last4}`],
           ['Account', c.account],
           ['Per payment', ctl.perPayment ? `${fmt(ctl.perPayment)} USDC` : 'No limit'],
           ['Created', c.created],
         ]} />
-        <div><Button size="l" variant="ghost" tone="secondary" onPress={() => go(`#/cards/${c.id}/transactions`)}>All transactions on this card</Button></div>
+        <section className="lh-stack lh-stack--tight lh-card-aside-recent" aria-labelledby="card-aside-recent">
+          <div className="lh-row-between lh-card-aside-recent-head">
+            <h3 id="card-aside-recent" className="text-subtitle-small">Recent</h3>
+            <Link size="m" tone="secondary" href={`#/cards/${c.id}/transactions`}>All transactions</Link>
+          </div>
+          {recent.length
+            ? <RowList id="card-aside-rows" label={`Recent transactions on ${c.name}`} onAction={(k) => (k === 'reserved' ? go(`#/cards/${c.id}/transactions`) : open && open({ kind: 'detail', key: `tx:${k}` }))}
+                items={recent.map((t) => ({ id: t.id, icon: t.amount > 0 ? 'arrow-down-left' : 'credit-card', title: t.merchant, sub: `${t.status ? `${t.status} · ` : ''}${t.type}`, value: signed(t.amount), positive: t.amount > 0 }))} />
+            : <p className="text-body-medium lh-secondary">No payments on this card yet.</p>}
+        </section>
+        <Button size="l" variant="outlined" tone="secondary" className="lh-wide-button" onPress={() => go(cardPage(c.id))}>Open card page</Button>
       </div>
       {dialogs}
     </aside>,
@@ -712,72 +724,67 @@ function CardAside({ id, preset }) {
   );
 }
 
-// 1.6 Spend controls: limits per payment, day and month, and merchant categories. They only lower what the card can
-// spend and apply to new payments; saving asks for the passkey (Face ID on the iPhone). 1.6.a Toast.
-function SpendControls({ card, isOpen, onClose, confirm }) {
-  const { dispatch } = useStore();
-  const base = controlsOf(card);
-  const [v, setV] = useState(() => ({ ...base, perMonth: card.limit }));
-  useEffect(() => { if (isOpen) setV({ ...controlsOf(card), perMonth: card.limit }); }, [isOpen]); // eslint-disable-line react-hooks/exhaustive-deps
-  const num = (x) => (Number.isFinite(x) && x > 0 ? x : null);
-  const save = () => confirm(() => {
-    dispatch({ type: 'card-controls', id: card.id, controls: { perPayment: num(v.perPayment), perDay: num(v.perDay), categories: v.categories }, perMonth: num(v.perMonth) || card.limit });
-    onClose();
-    toast('Spend controls saved', 'success', { description: 'They apply to new payments.' });
-  });
-  return (
-    <Modal width="m" isOpen={isOpen} onOpenChange={(o) => !o && onClose()}>
-      <Dialog title="Spend controls" isDismissible className="lh-spend-controls"
-        footer={<div className="srn-button-row"><Button slot="close" size="l" variant="outlined" tone="secondary">Cancel</Button><Button size="l" onPress={save}>{IOS ? 'Save with Face ID' : 'Save with passkey'}</Button></div>}>
-        <div className="lh-stack">
-          <p className="text-body-medium lh-secondary">Limits only lower what this card can spend; the account balance stays the most it can spend. Changes apply to new payments, so a payment already approved may still go through.</p>
-          <NumberField label="Per payment, USDC" optional size="l" value={v.perPayment ?? NaN} placeholder="No limit" onChange={(x) => setV({ ...v, perPayment: x })} formatOptions={{ minimumFractionDigits: 2 }} minValue={0} />
-          <NumberField label="Per day, USDC" optional size="l" value={v.perDay ?? NaN} placeholder="No limit" onChange={(x) => setV({ ...v, perDay: x })} formatOptions={{ minimumFractionDigits: 2 }} minValue={0} />
-          <NumberField label="Per month, USDC" optional size="l" value={v.perMonth ?? NaN} placeholder="No limit" onChange={(x) => setV({ ...v, perMonth: x })} formatOptions={{ minimumFractionDigits: 2 }} minValue={0}
-            description={`${fmt(card.spent)} USDC spent this month, resets Jan 1, 2027`} />
-          <section className="lh-stack lh-stack--tight" aria-labelledby="spend-categories">
-            <h3 id="spend-categories" className="text-subtitle-small lh-h2">Merchant categories</h3>
-            <p className="text-body-medium lh-secondary">The merchant picks its category with the card network, so a payment can land in one you don’t expect.</p>
-          </section>
-          {CATEGORIES.map((k) => (
-            <Switch key={k.id} leading isSelected={!!v.categories[k.id]} description={k.description} onChange={(on) => setV({ ...v, categories: { ...v.categories, [k.id]: on } })}>{k.label}</Switch>
-          ))}
-        </div>
-      </Dialog>
-    </Modal>
-  );
-}
-
-// 1.2 Edit card
-function EditCard({ id }) {
+// 1.2 Card settings (Dec 14, 2026, decisions 1A 2A 3A): one page for what you change on a card: its name and account, its
+// limits (per month, per day, per payment) and where it works (merchant categories). It replaces Edit card and the Spend
+// controls dialog, so the monthly limit has one field and one rule. Freeze is not a field here: it acts at once, asks first
+// and can be undone (UX-55), from the card. Saving a change to a limit or a category asks for the passkey (Face ID on the
+// iPhone, 1.2.a); a new name or account saves without it. Limits only lower what the card can spend (PRD 4.2). 1.1.c Toast.
+function CardSettings({ id, preset = {} }) {
   const { state, dispatch } = useStore();
   const c = state.cards.find((x) => x.id === id);
-  const [v, setV] = useState(() => c && { name: c.name, account: c.account, period: c.period || 'Monthly', limit: c.limit, frozen: !!c.frozen });
+  const start = (x) => ({ name: x.name, account: x.account, perMonth: x.limit, ...controlsOf(x), categories: { ...controlsOf(x).categories } });
+  const [v, setV] = useState(() => c && start(c));
   const [err, setErr] = useState('');
-  const back = editBack && editBack.id === id ? editBack.h : `#/cards/${id}`;
+  const back = settingsBack && settingsBack.id === id ? settingsBack.h : `#/cards/${id}`;
+  const num = (x) => (Number.isFinite(x) && x > 0 ? x : null);
+  const apply = (val) => {
+    dispatch({ type: 'card-update', id, patch: { name: val.name.trim(), account: val.account } });
+    dispatch({ type: 'card-controls', id, controls: { perPayment: num(val.perPayment), perDay: num(val.perDay), categories: val.categories }, perMonth: num(val.perMonth) || c.limit });
+    toast('Changes saved', 'success', { description: `${val.name.trim()} ••${c.last4}`, quiet: true });
+    go(back);
+  };
+  const [confirm, confirmDialog] = useConfirm(preset.confirm && c ? () => apply({ ...start(c), perDay: 500 }) : null);
   if (!c) return <Missing what="card" back="#/cards" />;
+  const before = start(c);
+  const limitsChanged = ['perMonth', 'perDay', 'perPayment'].some((k) => (num(v[k]) || null) !== (num(before[k]) || null))
+    || CATEGORIES.some((k) => !!v.categories[k.id] !== !!before.categories[k.id]);
   const save = (e) => {
     e.preventDefault();
     if (!v.name.trim()) { setErr('Name the card.'); return; }
-    if (!(v.limit > 0)) { setErr(''); return; }
-    const patch = { name: v.name.trim(), account: v.account, limit: v.limit, period: v.period };
-    if (v.frozen !== !!c.frozen) dispatch({ type: 'toggle-freeze', id });
-    dispatch({ type: 'card-update', id, patch });
-    toast('Changes saved', 'success', { description: `${patch.name} ••${c.last4}`, quiet: true });
-    go(back);
+    const val = v;
+    if (limitsChanged) confirm(() => apply(val)); else apply(val);
   };
+  const set = (patch) => setV({ ...v, ...patch });
   return (
     <>
-      <Header inline title="Edit card" crumbs={[{ label: 'Cards', href: '#/cards' }, { label: c.name, href: back }, { label: 'Edit card' }]} />
-      <Form onSubmit={save} className="lh-section lh-form lh-form--centred">
-        <TextField label="Card name" size="l" value={v.name} onChange={(x) => { setV({ ...v, name: x }); setErr(''); }} isInvalid={!!err} errorMessage={err} />
-        <Select label="Account" size="l" items={ACCOUNTS} selectedKey={v.account} onSelectionChange={(x) => setV({ ...v, account: x })} />
-        <Select label="Limit type" size="l" items={LIMIT_TYPES} selectedKey={v.period} onSelectionChange={(x) => setV({ ...v, period: x })} />
-        <NumberField label="Amount (USDC)" size="l" value={v.limit} onChange={(x) => setV({ ...v, limit: x })} formatOptions={{ minimumFractionDigits: 2 }} minValue={0}
-          isInvalid={!(v.limit > 0)} errorMessage={!(v.limit > 0) ? 'Enter an amount above 0.00.' : undefined} />
-        <Switch leading isSelected={v.frozen} onChange={(x) => setV({ ...v, frozen: x })} description="Blocks new payments. Keeps the card and its history.">Freeze card</Switch>
+      <Header inline title="Card settings" crumbs={[{ label: 'Cards', href: '#/cards' }, { label: c.name, href: back }, { label: 'Settings' }]} />
+      <Form onSubmit={save} className="lh-section lh-form lh-form--centred lh-card-settings">
+        <div className="lh-stack">
+          <TextField label="Card name" size="l" value={v.name} onChange={(x) => { set({ name: x }); setErr(''); }} isInvalid={!!err} errorMessage={err} />
+          <Select label="Account" size="l" items={ACCOUNTS} selectedKey={v.account} onSelectionChange={(x) => set({ account: x })} />
+        </div>
+        <section className="lh-stack" aria-labelledby="settings-limits">
+          <div className="lh-stack lh-stack--tight">
+            <h2 id="settings-limits" className="text-subtitle-small lh-h2">Limits</h2>
+            <p className="text-body-medium lh-secondary">Limits only lower what this card can spend; your account balance is always the most it can spend. They apply to new payments.</p>
+          </div>
+          <NumberField label="Per month, USDC" optional size="l" value={v.perMonth ?? NaN} placeholder="No limit" onChange={(x) => set({ perMonth: x })} formatOptions={{ minimumFractionDigits: 2 }} minValue={0}
+            description={`${fmt(c.spent)} USDC spent this month, resets Nov 1, 2026`} />
+          <NumberField label="Per day, USDC" optional size="l" value={v.perDay ?? NaN} placeholder="No limit" onChange={(x) => set({ perDay: x })} formatOptions={{ minimumFractionDigits: 2 }} minValue={0} />
+          <NumberField label="Per payment, USDC" optional size="l" value={v.perPayment ?? NaN} placeholder="No limit" onChange={(x) => set({ perPayment: x })} formatOptions={{ minimumFractionDigits: 2 }} minValue={0} />
+        </section>
+        <section className="lh-stack" aria-labelledby="settings-where">
+          <div className="lh-stack lh-stack--tight">
+            <h2 id="settings-where" className="text-subtitle-small lh-h2">Where it works</h2>
+            <p className="text-body-medium lh-secondary">The merchant picks its category with the card network, so a payment can land in one you don’t expect.</p>
+          </div>
+          {CATEGORIES.map((k) => (
+            <Switch key={k.id} leading isSelected={!!v.categories[k.id]} description={k.description} onChange={(on) => set({ categories: { ...v.categories, [k.id]: on } })}>{k.label}</Switch>
+          ))}
+        </section>
         <Button type="submit" size="l" className="lh-wide-button">Save changes</Button>
       </Form>
+      {confirmDialog}
     </>
   );
 }
