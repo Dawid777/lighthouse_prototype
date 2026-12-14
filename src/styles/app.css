@@ -752,3 +752,32 @@ button.lh-task-card { cursor: pointer; }
 .lh-header-search--row { width: 100%; }
 .lh-header-search .srn-field-group { gap: var(--gap-8); padding-inline: var(--gap-12) var(--gap-4); }
 .lh-header-search input::-webkit-search-cancel-button { display: none; }
+
+/* Exploration F (Customers, Figma 1422:14057; preview only), after Mercury: a quiet table and the customer in a panel. */
+.lh-pane > .lh-page:has(.lh-mtable-wrap) { max-width: none; }
+.lh-mtable-wrap { display: grid; grid-template-columns: minmax(var(--size-0), 1fr); gap: var(--gap-24); align-items: start; }
+.lh-mtable-wrap.has-panel { grid-template-columns: minmax(var(--size-0), 1fr) var(--size-320); }
+.lh-mtable-list { display: flex; flex-direction: column; outline: none; }
+.lh-mtable-row { display: grid; grid-template-columns: minmax(var(--size-0), 1fr) var(--size-160) var(--size-160) var(--size-96); gap: var(--gap-16); align-items: center; padding: var(--gap-8) var(--gap-12); }
+.lh-mtable-head { background: var(--color-surface-sunken); }
+.lh-mtable-item { border-bottom: var(--stroke-default) solid var(--color-stroke-subtle); cursor: pointer; outline: none; }
+.lh-mtable-item[data-hovered] { background: var(--color-fill-tertiary-hover); }
+.lh-mtable-item.is-picked { background: var(--color-surface-sunken); }
+.lh-mtable-name { display: flex; align-items: center; gap: var(--gap-12); min-width: var(--size-0); }
+.lh-mtable-name > span:last-child, .lh-mtable-row > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lh-mtable-acts { display: flex; justify-content: flex-end; gap: var(--gap-4); }
+.lh-mpanel { position: sticky; top: var(--gap-16); display: flex; flex-direction: column; gap: var(--gap-24); padding: var(--gap-24); border-radius: var(--radius-container-xl); background: var(--color-surface-sunken); }
+.lh-mpanel-top { display: flex; align-items: center; justify-content: space-between; }
+.lh-mpanel-id { display: flex; flex-direction: column; gap: var(--gap-12); align-items: flex-start; }
+.lh-mpanel-sec { display: flex; flex-direction: column; gap: var(--gap-8); }
+.lh-mpanel-dl { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--gap-8); }
+.lh-mpanel-dl > div, .lh-mpanel-dl > li { display: flex; justify-content: space-between; gap: var(--gap-12); }
+.lh-mpanel-dl dd { margin: 0; text-align: end; }
+.lh-mpanel-link { display: flex; justify-content: space-between; gap: var(--gap-12); width: 100%; color: var(--color-text-primary); text-decoration: none; border-radius: var(--radius-control-s); }
+.lh-mpanel-link:hover .num { text-decoration: underline; }
+.lh-face { flex: none; display: inline-flex; align-items: center; justify-content: center; border-radius: var(--radius-control-full); object-fit: cover; color: var(--color-text-primary); }
+.lh-face--s { width: var(--size-32); height: var(--size-32); }
+.lh-face--xl { width: var(--size-56); height: var(--size-56); }
+.lh-face--sunken { background: var(--color-surface-sunken); }
+.lh-face--default { background: var(--color-surface-default); }
+.lh-focus-link:focus-visible { outline: none; box-shadow: 0 0 0 var(--size-2) var(--color-stroke-focus-neutral); }

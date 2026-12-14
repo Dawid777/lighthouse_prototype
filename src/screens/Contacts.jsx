@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
-import { Form, Button as AriaButton } from 'react-aria-components';
-import { Button, ButtonGroup, cx } from '../serenity/Button.jsx';
+import { Form, Button as AriaButton, GridList as AriaGridList, GridListItem as AriaGridListItem } from 'react-aria-components';
+import { Button, ButtonGroup, ButtonIcon, cx } from '../serenity/Button.jsx';
 import { TextField, Select } from '../serenity/Fields.jsx';
 import { Dialog, Modal, toast } from '../serenity/Overlays.jsx';
 import { Stat, DescriptionList, EmptyState, Avatar } from '../serenity/Content.jsx';
@@ -15,6 +15,7 @@ import { fmt } from '../format.js';
 import { IOS } from '../platform.js';
 import { useMedia, usePreset } from '../hooks.js';
 import { PEOPLE } from './Home.jsx';
+import { Icon } from '../icons.jsx';
 
 // Customers (Figma 👷 Design: Customers, section 1. Customers (Lighthouse 2.0); built as Contacts Dec 11, 2026, renamed Customers
 // Dec 14, 2026): one list of the companies and people you pay or invoice. It replaces Invoices › Customers (2A). Type is never chosen by hand: a contact is
@@ -94,6 +95,91 @@ export function Contacts({ parts = [], preset: initial }) {
   return <ContactList view0={a || 'all'} preset={preset} />;
 }
 
+// Exploration F (Figma 1422:14057, Dec 14, 2026; preview only), after Mercury Recipients: from 1024 a quiet table with no
+// balances (how you pay them, the last payment, Pay and Invoice in the row) and the chosen customer in a panel beside it,
+// where what is open links to Invoices and Payments. The face is the photo, else two initials (departs from SR-291, to test).
+const initials = (n) => { const w = n.replace(/[^A-Za-z0-9& ]/g, '').split(' ').filter((x) => x && x !== '&'); return (w.length === 1 ? w[0].slice(0, 2) : w[0][0] + w[1][0]).toUpperCase(); };
+function Face({ c, size = 's', tone = 'sunken' }) {
+  if (c.photo) return <img className={cx('srn-avatar', 'lh-face', `lh-face--${size}`)} src={c.photo} alt="" />;
+  return <span className={cx('lh-face', `lh-face--${size}`, `lh-face--${tone}`, size === 's' ? 'text-caption-strong-medium' : 'text-subtitle-small')} aria-hidden="true">{initials(c.name)}</span>;
+}
+function lastPayment(c) {
+  if (c.sent.length) return `You paid ${c.sent[0].when}`;
+  const bill = c.bills.find((b) => b.group === 'paid');
+  if (bill) return `You paid ${bill.paidOn || bill.due}`;
+  const inv = c.invoices.find((i) => i.status === 'paid');
+  if (inv) return `Paid you ${inv.paidOn}`;
+  return 'Never';
+}
+function ContactPanel({ c, onClose }) {
+  const typeText = { Both: 'Pays you and gets paid', Customer: 'Pays you', Recipient: 'Gets paid', New: 'No payments or invoices yet' }[c.type];
+  const sub = [typeText, c.email, c.place, c.lighthouse && !c.email ? 'On Lighthouse' : null].filter(Boolean).join(' · ');
+  const open = [
+    ...c.invoices.filter((i) => i.status === 'unpaid' || i.status === 'overdue').map((i) => ({ id: i.id, href: `#/invoices/${i.id}`, label: `${i.id}, due ${i.due}`, value: fmt(invTotal(i)) })),
+    ...c.bills.filter((b) => b.group !== 'paid').map((b) => ({ id: `b-${b.id}`, href: `#/payments/${b.id}`, label: `Bill, due ${b.due}`, value: fmt(b.amount) })),
+  ];
+  const paid = [
+    ...c.invoices.filter((i) => i.status === 'paid').map((i) => ({ id: i.id, label: `Paid you, ${i.paidOn}`, value: fmt(invTotal(i)) })),
+    ...c.sent.map((r) => ({ id: `s-${r.id}`, label: `You paid, ${r.when}`, value: fmt(r.amount) })),
+    ...c.bills.filter((b) => b.group === 'paid').map((b) => ({ id: `p-${b.id}`, label: `You paid, ${b.paidOn || b.due}`, value: fmt(b.amount) })),
+  ].slice(0, 3);
+  return (
+    <section className="lh-mpanel" aria-labelledby="mp-name">
+      <div className="lh-mpanel-top"><span className="text-label-small lh-secondary">Customer</span>
+        <ButtonIcon size="s" isSquare={false} aria-label="Close" onPress={onClose}><Icon name="close" size={16} /></ButtonIcon></div>
+      <div className="lh-mpanel-id">
+        <Face c={c} size="xl" tone="default" />
+        <h2 id="mp-name" className="text-subtitle-large">{c.name}</h2>
+        <p className="text-body-small lh-secondary">{sub}</p>
+      </div>
+      <ButtonGroup>
+        {(c.recipient || !c.customer) && <Button size="s" onPress={() => go(`#/transactions/send/${c.personId || c.id}`)}>Pay</Button>}
+        {c.customer && <Button size="s" variant={c.recipient ? 'outlined' : undefined} tone={c.recipient ? 'secondary' : undefined} onPress={() => go(`#/invoices/new/${c.id}`)}>Invoice</Button>}
+        <Button size="s" variant="outlined" tone="secondary" onPress={() => go(`#/customers/${c.id}`)}>Edit</Button>
+      </ButtonGroup>
+      <div className="lh-mpanel-sec"><h3 className="text-label-strong-medium">How you pay them</h3>
+        {c.pay ? <dl className="lh-mpanel-dl">{c.pay.rows.map(([k, v]) => <div key={k}><dt className="text-body-medium lh-secondary">{k}</dt><dd className="text-body-medium">{v}</dd></div>)}</dl>
+          : <p className="text-body-medium lh-secondary">No payment details yet.</p>}
+      </div>
+      {open.length > 0 && (
+        <div className="lh-mpanel-sec"><h3 className="text-label-strong-medium">Open now</h3>
+          <ul className="lh-mpanel-dl">{open.map((o) => <li key={o.id}><a className="lh-mpanel-link lh-focus-link text-body-medium" href={o.href}><span className="lh-secondary">{o.label}</span><span className="num">{o.value} ›</span></a></li>)}</ul>
+        </div>
+      )}
+      <div className="lh-mpanel-sec"><h3 className="text-label-strong-medium">Last payments</h3>
+        {paid.length ? <ul className="lh-mpanel-dl">{paid.map((o) => <li key={o.id} className="text-body-medium"><span className="lh-secondary">{o.label}</span><span className="num">{o.value}</span></li>)}</ul>
+          : <p className="text-body-medium lh-secondary">No payments yet.</p>}
+      </div>
+    </section>
+  );
+}
+function ContactTableF({ list, picked, onPick, empty }) {
+  if (!list.length) return empty;
+  const c = picked && list.find((x) => x.id === picked);
+  return (
+    <div className={cx('lh-mtable-wrap', c && 'has-panel')}>
+      <div className="lh-mtable">
+        <div className="lh-mtable-row lh-mtable-head text-label-small lh-secondary" aria-hidden="true"><span>Name</span><span>How you pay them</span><span>Last payment</span><span /></div>
+        <AriaGridList aria-label="Customers" layout="stack" onAction={(k) => onPick(k)} className="lh-mtable-list">
+          {list.map((x) => (
+            <AriaGridListItem key={x.id} id={x.id} textValue={x.name}
+              className={({ isFocusVisible }) => cx('lh-mtable-row', 'lh-mtable-item', x.id === picked && 'is-picked', isFocusVisible && 'effect-focus-inset-neutral')}>
+              <span className="lh-mtable-name"><Face c={x} tone={x.id === picked ? 'default' : 'sunken'} /><span className="text-body-strong-large">{x.name}</span></span>
+              <span className={cx('text-body-medium', !x.pay && 'lh-secondary')}>{x.pay ? x.pay.short : 'Not added'}</span>
+              <span className="text-body-medium lh-secondary">{lastPayment(x)}</span>
+              <span className="lh-mtable-acts">
+                {(x.recipient || !x.customer) && <ButtonIcon size="s" isSquare={false} aria-label={`Pay ${x.name}`} onPress={() => go(`#/transactions/send/${x.personId || x.id}`)}><Icon name="send" size={16} /></ButtonIcon>}
+                {x.customer && <ButtonIcon size="s" isSquare={false} aria-label={`Invoice ${x.name}`} onPress={() => go(`#/invoices/new/${x.id}`)}><Icon name="file" size={16} /></ButtonIcon>}
+              </span>
+            </AriaGridListItem>
+          ))}
+        </AriaGridList>
+      </div>
+      {c && <ContactPanel c={c} onClose={() => onPick(null)} />}
+    </div>
+  );
+}
+
 // The people and companies at the top (Figma 1.0 Recent): the ones you deal with most, as in Send money and Wise.
 const RECENT = ['Alan Rutledge', 'Acme Corp', 'Kristin Watson', 'Orion Labs', 'Northwind Ltd', 'Sam Park'];
 
@@ -108,6 +194,8 @@ function ContactList({ view0, preset }) {
   const search = useHeaderSearch({ label: 'Search customers', placeholder: 'Search customers', query: preset.query });
   const { q } = search;
   const [adding, setAdding] = useState(!!preset.newOpen);
+  const [picked, setPicked] = useState(preset.picked === undefined ? 'acme-corp' : preset.picked);
+  const mercury = wide1024 && !IOS;
   const empty = !!preset.empty;
   const list = empty ? [] : all.filter(inView(view)).filter((c) => `${c.name} ${c.email || ''}`.toLowerCase().includes(q.toLowerCase()));
   const recent = RECENT.map((n) => all.find((c) => c.name === n)).filter(Boolean);
@@ -124,7 +212,13 @@ function ContactList({ view0, preset }) {
       <Header inline title="Customers" actions={<PageActions tools={empty ? null : search.tool}
         more={empty ? [] : [{ id: 'export', label: 'Export as CSV', icon: 'download', onPress: () => toast('Customers exported', 'success', { description: `${list.length} rows as CSV` }) }]}
         primary={{ id: 'new', label: 'New customer', icon: 'plus', onPress: () => setAdding(true) }} />} />
-      {empty ? <div className="lh-section">{noneYet}</div> : (
+      {!empty && mercury && (
+        <div className="lh-section lh-stack">
+          <div className="lh-views-row"><TableBar part="views" views={VIEWS} value={view} onChange={changeView} /></div>
+          <ContactTableF list={list} picked={picked} onPick={setPicked} empty={q ? noMatch : noneYet} />
+        </div>
+      )}
+      {empty ? <div className="lh-section">{noneYet}</div> : mercury ? null : (
         <div className="lh-section lh-stack">
           <section className="lh-block" aria-labelledby="h-recent">
             <h2 id="h-recent" className="text-subtitle-small">Recent</h2>
