@@ -5,16 +5,18 @@ import { Popover, Menu, MenuItem } from './Overlays.jsx';
 import { Icon } from '../icons.jsx';
 import { useMedia } from '../hooks.js';
 import { IOS } from '../platform.js';
+import { HeaderCompact } from './headerFit.js';
 
 // PageHeader actions (Dec 10, 2026, decision of 11:20pm: one order on every screen):
 // [primary, solid] [secondary, outlined] [tool icons: Search, Filters, Share] [More ⋯ last].
 // One primary and at most one secondary per screen; everything else sits in More. This departs from SR-200 and SR-276
 // (Serenity puts the create action last on a list); SR-217 already puts More last on a record page.
-// Below 768 and on iPhone the secondary moves to the top of More, the primary stays.
+// Below 768 and on iPhone the secondary moves to the top of More, the primary stays; so does it when the PageHeader has no
+// room for it beside the view switch (HeaderCompact, decision 1A, Dec 14, 2026).
 // An action is { id, label, onPress, icon?, description?, danger?, file? }; `file` makes it a FileTrigger (Upload bill).
 // The icon shows only in More; the header buttons are text only, as in Figma.
 export function PageActions({ tools, more = [], secondary, primary }) {
-  const roomy = useMedia('(min-width: 768px)') && !IOS;
+  const roomy = useMedia('(min-width: 768px)') && !IOS && !React.useContext(HeaderCompact);
   const menu = [...(!roomy && secondary ? [secondary] : []), ...more].filter(Boolean);
   const size = roomy ? 'm' : 's';
   // iPhone (Dec 11, 2026): every header action is a Button: Icon in the Toolbar: Bar trailing capsule (ios.css lifts the
@@ -47,7 +49,7 @@ export function PageActions({ tools, more = [], secondary, primary }) {
   return (
     <>
       {primary && button(primary, true)}
-      {roomy && secondary && button(secondary, false)}
+      {roomy && secondary && <span data-secondary="" style={{ display: 'contents' }}>{button(secondary, false)}</span>}
       {tools}
       {moreMenu}
     </>

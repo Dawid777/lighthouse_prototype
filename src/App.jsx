@@ -458,7 +458,7 @@ export function App({ initial, initialTheme, lab = false }) {
           <div className="lh-pane">
             {/* The page keeps its key while an item opens beside it or over it (Cards, Tasks; Dec 11, 2026 also Transactions and
                 Payments), so the list is not mounted again with the page fade: only the docked panel slides in. */}
-            <div key={(route === 'tasks' && !isNarrow) || (route === 'cards' && !isCompact && rest.length <= 1 && rest[0] !== 'new') || (route === 'transactions' && rest[0] !== 'send') || route === 'payments' || (route === 'invoices' && !isCompact && rest.length <= 1 && !['new', 'reminders', 'customers'].includes(rest[0])) ? route : `${route}/${rest.join('/')}`} className="lh-page motion-navigate-fade">
+            <div key={(route === 'tasks' && !isNarrow) || (route === 'cards' && !isCompact && rest.length <= 1 && rest[0] !== 'new') || (route === 'transactions' && rest[0] !== 'send') || route === 'payments' || (route === 'invoices' && !isCompact && rest.length <= 1 && !['new', 'reminders', 'customers'].includes(rest[0])) || (route === 'customers' && !isCompact && rest[1] !== 'page') ? route : `${route}/${rest.join('/')}`} className="lh-page motion-navigate-fade">
               {route === 'home' ? (lab ? <HomeLab open={open} /> : <Home open={open} preset={preset && preset.route === 'home' ? preset.preset : undefined} />)
                 : route === 'cards' ? <Cards parts={rest} preset={preset && preset.route === 'cards' ? preset.preset : undefined} open={open} />
                 : route === 'transactions' ? <Transactions parts={rest} open={open} preset={preset && preset.route === 'transactions' ? preset.preset : undefined} />

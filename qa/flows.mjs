@@ -487,6 +487,11 @@ try {
       await page.goto(`${ORIGIN}/?theme=light#/customers/you-pay`);
       await page.waitForTimeout(600);
       check('Customers: the You pay view lists who you pay', (await page.getByRole('rowheader', { name: /AWS/ }).count()) === 1 && (await page.getByRole('rowheader', { name: /Alex Smith/ }).count()) === 0);
+      await page.getByRole('rowheader', { name: /AWS/ }).click();
+      await page.waitForTimeout(700);
+      await page.locator('aside.lh-aside').getByRole('button', { name: 'Close' }).click();
+      await page.waitForTimeout(700);
+      check('Customers: closing the panel keeps the view it was opened from', (await page.locator('aside.lh-aside').count()) === 0 && (await page.getByRole('rowheader', { name: /Alex Smith/ }).count()) === 0 && page.url().endsWith('#/customers/you-pay'), page.url());
       await page.goto(`${ORIGIN}/?theme=light#/contacts/acme-corp`);
       await page.waitForTimeout(700);
       check('Customers: an old #/contacts address opens the customer', page.url().endsWith('#/customers/acme-corp') && (await page.locator('aside.lh-aside').getByRole('heading', { name: 'Acme Corp' }).count()) === 1, page.url());

@@ -627,7 +627,9 @@ button.lh-task-card { cursor: pointer; }
 .lh-pane > .lh-page { width: 100%; max-width: calc(var(--size-480) + var(--size-320) + var(--size-80) + var(--gap-16) * 2 + var(--gap-32) * 2); padding: var(--gap-32) var(--gap-32) var(--gap-128); }
 /* 768–1023: the content edge 36 from the screen, as Serenity 2.0 Tables 768 (Content Gap/24 plus the header's Gap/12; SR-285). */
 @media (max-width: 1023px) { .lh-pane > .lh-page { padding: var(--gap-16) var(--gap-20) var(--gap-96); } }
-@media (max-width: 767px) { .lh-pane > .lh-page { padding: var(--gap-8) var(--gap-0) var(--gap-96); } }
+/* Below 768 the content edge is 28 from the screen, as Serenity 2.0 Tables 390 (Content Gap/16 plus the header's Gap/12;
+   decision 2A, Dec 14, 2026): the page adds Gap/12 to the sections' Gap/16. */
+@media (max-width: 767px) { .lh-pane > .lh-page { padding: var(--gap-8) var(--gap-12) var(--gap-96); } }
 .lh-title { display: flex; align-items: center; gap: var(--gap-12); padding-inline: var(--gap-16); }
 .lh-title h1 { margin: var(--gap-0); }
 .lh-hero { display: flex; flex-direction: column; gap: var(--gap-24); }
