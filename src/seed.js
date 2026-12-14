@@ -19,6 +19,16 @@ export const cards = [
   { id: 'c7', name: 'Spare card', last4: '3745', type: 'Physical', kind: 'debit', holder: 'Dawid', balance: 1163, spent: 837, limit: 2000, status: 'Active', account: 'Operating ••4417', created: 'Aug 9, 2026', design: 'sand' },
   { id: 'c8', name: 'Grocery / meals', last4: '4928', type: 'Virtual', kind: 'debit', holder: 'Dawid', balance: 500, spent: 0, limit: 500, status: 'Active', account: 'Operating ••4417', created: 'Aug 9, 2026', design: 'forest' },
   { id: 'c9', name: 'Vendor payments', last4: '6112', type: 'Virtual', kind: 'credit', holder: 'Dawid', balance: 2013, spent: 2987, limit: 5000, status: 'Active', account: 'Card float ••6034', created: 'Sep 1, 2026', design: 'graphite' },
+  // Dec 14, 2026: eight more cards so the list reads as a real one (one person's cards for tools, trips, rent and bills).
+  // Limit used covers every tone: neutral, warning from 75% (Software tools, Conference trip) and danger at 100% (Coworking).
+  { id: 'c10', name: 'Software tools', last4: '2281', type: 'Virtual', kind: 'credit', holder: 'Dawid', balance: 87.7, spent: 412.3, limit: 500, status: 'Active', account: 'Card float ••6034', created: 'Sep 14, 2026', design: 'graphite' },
+  { id: 'c11', name: 'Client dinners', last4: '7719', type: 'Virtual', kind: 'debit', holder: 'Dawid', balance: 331.6, spent: 268.4, limit: 600, status: 'Active', account: 'Operating ••4417', created: 'Sep 20, 2026', design: 'forest' },
+  { id: 'c12', name: 'Conference trip', last4: '5402', type: 'Virtual', kind: 'credit', holder: 'Dawid', balance: 350, spent: 1150, limit: 1500, status: 'Active', account: 'Card float ••6034', created: 'Sep 22, 2026', design: 'photo' },
+  { id: 'c13', name: 'Equipment', last4: '9036', type: 'Physical', kind: 'debit', holder: 'Dawid', balance: 3000, spent: 0, limit: 3000, status: 'Frozen', frozen: true, frozenAt: 'Oct 3, 2026', account: 'Operating ••4417', created: 'Sep 25, 2026', design: 'sand' },
+  { id: 'c14', name: 'Domains and hosting', last4: '1187', type: 'Virtual', kind: 'credit', holder: 'Dawid', balance: 104, spent: 96, limit: 200, status: 'Active', account: 'Card float ••6034', created: 'Oct 1, 2026', design: 'aurora' },
+  { id: 'c15', name: 'Coworking', last4: '3390', type: 'Virtual', kind: 'debit', holder: 'Dawid', balance: 0, spent: 350, limit: 350, status: 'Active', account: 'Operating ••4417', created: 'Oct 1, 2026', design: 'graphite' },
+  { id: 'c16', name: 'Phone and internet', last4: '6625', type: 'Virtual', kind: 'debit', holder: 'Dawid', balance: 70.1, spent: 79.9, limit: 150, status: 'Active', account: 'Operating ••4417', created: 'Oct 2, 2026', design: 'forest' },
+  { id: 'c17', name: 'Online courses', last4: '8840', type: 'Virtual', kind: 'credit', holder: 'Dawid', balance: 300, spent: 0, limit: 300, status: 'Active', account: 'Card float ••6034', created: 'Oct 6, 2026', design: 'aurora' },
 ];
 
 // Card transactions (Figma Cards 1.5): group is the date heading of the phone list.
