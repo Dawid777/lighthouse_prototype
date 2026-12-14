@@ -367,7 +367,8 @@
    spare width, which stays at the end of the table; cells keep one line, and a table wider than its Pane scrolls. */
 @media (min-width: 1024px) and (max-width: 1279px) {
   .lh-console .srn-page-header--inline .srn-page-bar { flex-wrap: wrap; row-gap: var(--gap-8); }
-  .lh-console .srn-page-header--inline .srn-page-toggles { order: 3; flex: 1 1 100%; justify-content: flex-start; }
+  /* Centred, as SR-217 and the PageHeader Navigation slot (Dec 14, 2026; was at the start). */
+  .lh-console .srn-page-header--inline .srn-page-toggles { order: 3; flex: 1 1 100%; justify-content: center; }
 }
 /* Console tables fit their columns by SR-207, as every Table (components.css). */
 
