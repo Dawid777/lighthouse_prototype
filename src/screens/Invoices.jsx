@@ -93,6 +93,7 @@ function InvoiceList({ preset = {} }) {
   const rows = list.map((i) => ({ id: i.id, Customer: <Named icon={person(i.customer) ? 'user' : 'buildings'}>{i.customer}</Named>, CustomerText: i.customer, Invoice: i.status === 'draft' ? 'Draft' : i.id, Due: i.due, Amount: fmt(totalOf(i)), Status: <Tone tone={st(i).tone}>{st(i).label}</Tone> }));
   const roomy = useMedia('(min-width: 768px)');
   const wide1024 = useMedia('(min-width: 1024px)');
+  const headViews = wide1024 && !IOS;
   const empty = view === 'drafts'
     ? <EmptyState title="No drafts" description="Invoices you start but don’t send are saved here automatically." />
     : <EmptyState title="No invoices yet" description="Create one in under a minute. Customers pay by card, bank transfer or USDC." action={<Button size="s" variant="outlined" tone="secondary" href="#/invoices/new">New invoice</Button>} />;
@@ -105,7 +106,7 @@ function InvoiceList({ preset = {} }) {
             { id: 'export', label: 'Export as CSV', icon: 'download', onPress: () => toast('Invoices exported', 'success', { description: `${list.length} rows as CSV` }) },
           ]}
           secondary={!by('overdue').length ? undefined : { id: 'remind', label: 'Send reminders', onPress: () => toast(`Reminders sent to ${by('overdue').length} customers`, 'success') }}
-          primary={{ id: 'new', label: 'New invoice', icon: 'plus', onPress: () => go('#/invoices/new') }} />} toggles={IOS ? <SegmentedControl label="View" items={LIST_VIEWS} value={view} onChange={setView} /> : undefined} />
+          primary={{ id: 'new', label: 'New invoice', icon: 'plus', onPress: () => go('#/invoices/new') }} />} toggles={IOS ? <SegmentedControl label="View" items={LIST_VIEWS} value={view} onChange={setView} /> : headViews && state.invoices.length > 0 ? <TableBar part="views" views={LIST_VIEWS} value={view} onChange={setView} /> : undefined} />
       {/* On the iPhone the create action is the + in the toolbar (iOS 2.4.a, SR-077); the web keeps the button. */}
       <div className="lh-section lh-stack">
         <FilterTags filters={filters} shown={list.length} noun={['invoice', 'invoices']} />
@@ -114,7 +115,8 @@ function InvoiceList({ preset = {} }) {
           <Stat size="l" value={fmt(outstanding)} description={`${owed.length} unpaid, ${by('overdue').length} overdue`}>Owed to you, USDC</Stat>
         )}
         {/* Lighthouse 2.0 (Dec 11, 2026): the saved views under the big number at every width, as in Figma. */}
-        {!IOS && state.invoices.length > 0 && <div className="lh-views-row"><TableBar part="views" views={LIST_VIEWS} value={view} onChange={setView} /></div>}
+        {/* Lighthouse 2.0 (user, Dec 14, 2026): from 1024 up the views sit in the PageHeader title row, centred (Serenity PageHeader Navigation); below 1024 in their own row under the title. */}
+        {!IOS && !headViews && state.invoices.length > 0 && <div className="lh-views-row"><TableBar part="views" views={LIST_VIEWS} value={view} onChange={setView} /></div>}
         {(IOS || !roomy) && inView.length > 0 && <div className="lh-sort-row"><SortButton sorts={INV_SORTS} sort={sort} onSortChange={setSort} /></div>}
         {filters.applied && !list.length
           ? <NoMatches filters={filters} what="invoices" />

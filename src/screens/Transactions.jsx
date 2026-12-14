@@ -89,6 +89,7 @@ const TransactionList = React.memo(function TransactionList({ open, preset = {} 
   const count = (f) => counted.filter(f).length;
   const roomy = useMedia('(min-width: 768px)') && !IOS;
   const desk = useMedia('(min-width: 1280px)') && !IOS;
+  const headViews = useMedia('(min-width: 1024px)') && !IOS;
   const desktop = useWide();
   // Figma Transactions 1.0.e and iOS 1.3.a Bank transfer pending (decision 1A, Dec 2, 2026): the transfer in progress sits on
   // top until the money is added, and opens its status (Add money 2.3); it is not counted in the sums or the balance.
@@ -98,8 +99,9 @@ const TransactionList = React.memo(function TransactionList({ open, preset = {} 
   const days = [...new Set(shown.map(dayOf))];
   return (
     <>
-      {/* The view switch sits in the PageHeader title row, right of the title, from 1280 up (Figma 1.0.a All, Dec 9, 2026); below 1280 it keeps its row under the PageHeader. */}
+      {/* Lighthouse 2.0 (user, Dec 14, 2026): from 1024 up the views sit in the PageHeader title row, centred (Serenity PageHeader Navigation); below 1024 in their own row under the title. */}
       <Header inline togglesCentred navCentred title={IOS ? 'Activity' : 'Transactions'}
+        toggles={headViews && load === 'ready' ? <TableBar part="views" views={DIRECTIONS} value={dir} onChange={setDir} /> : undefined}
         actions={<>
         <PageActions
           tools={<FilterButton filters={filters} />}
@@ -115,7 +117,7 @@ const TransactionList = React.memo(function TransactionList({ open, preset = {} 
           primary={!roomy && !IOS ? undefined : { id: 'send', label: 'Send money', icon: 'send', onPress: () => go('#/transactions/send') }} />
       </>} />
       {/* Lighthouse 2.0 (Dec 11, 2026): the views in their own row under the title at every width, as in Figma. */}
-      {!IOS && load === 'ready' && <div className="lh-section lh-views-row"><TableBar part="views" views={DIRECTIONS} value={dir} onChange={setDir} /></div>}
+      {!IOS && !headViews && load === 'ready' && <div className="lh-section lh-views-row"><TableBar part="views" views={DIRECTIONS} value={dir} onChange={setDir} /></div>}
       {load !== 'ready' ? (
         <div className="lh-section">
           {load === 'error'

@@ -156,12 +156,14 @@ function CardList({ preset = {}, selected: openId }) {
 
   return (
     <>
-      <Header inline navCentred title="Cards" actions={actions} />
+      {/* Lighthouse 2.0 (user, Dec 14, 2026): from 1024 up the views sit in the PageHeader title row, centred (Serenity PageHeader Navigation); below 1024 in their own row under the title. */}
+      <Header inline navCentred title="Cards" actions={actions}
+        toggles={full && !IOS && load === 'ready' ? <TableBar part="views" views={CARD_VIEWS} value={saved} onChange={setSaved} /> : undefined} />
       {/* Lighthouse 2.0, Dec 11, 2026 (user, 19:43): on the web no number and no row of big cards over the list. The
           list names every card with its thumbnail, and a card's picture shows where it opens: in the docked panel
           from 1024, on its page below. The iPhone keeps the number and the cards (iOS 2.0 Cards) until decided. */}
       {/* The saved views, and on a phone Sort under them in the same block (as Payments). */}
-      {load === 'ready' && !IOS && (
+      {load === 'ready' && !IOS && !full && (
         <div className="lh-section lh-stack">
           <div className="lh-views-row"><TableBar part="views" views={CARD_VIEWS} value={saved} onChange={setSaved} /></div>
           {!wide && listed.length > 0 && <div className="lh-sort-row"><SortButton sorts={CARD_SORTS} sort={sort} onSortChange={setSort} /></div>}
