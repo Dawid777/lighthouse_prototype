@@ -15,10 +15,10 @@ import { IOS } from '../platform.js';
 import { useMedia, usePreset } from '../hooks.js';
 import { PEOPLE } from './Home.jsx';
 
-// Contacts (Figma 👷 Design: Contacts, section 1. Contacts (Lighthouse 2.0), Dec 11, 2026; decisions 1A–4A): one list of the
-// companies and people you pay or invoice. It replaces Invoices › Customers (2A). Type is never chosen by hand: a contact is
+// Customers (Figma 👷 Design: Customers, section 1. Customers (Lighthouse 2.0); built as Contacts Dec 11, 2026, renamed Customers
+// Dec 14, 2026): one list of the companies and people you pay or invoice. It replaces Invoices › Customers (2A). Type is never chosen by hand: a contact is
 // a Customer once you invoice them, a Recipient once you pay them (a bill, a transfer, a Lighthouse account), Both when both.
-// Routes: #/contacts (All), #/contacts/customers, #/contacts/recipients, #/contacts/<id>.
+// Routes: #/customers (All), #/customers/customers, #/customers/recipients, #/customers/<id>; the old #/contacts addresses redirect.
 const go = (h) => { location.hash = h; };
 export const VIEWS = [{ id: 'all', label: 'All' }, { id: 'customers', label: 'Customers' }, { id: 'recipients', label: 'Recipients' }];
 export const slug = (s) => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
@@ -75,8 +75,14 @@ const inView = (view) => (c) => view === 'all' || (view === 'customers' ? c.type
 const ContactAvatar = ({ c, size = 'm' }) => (c.photo ? <Avatar src={c.photo} size={size} /> : <Avatar icon={c.icon} size={size} />);
 const Muted = ({ v }) => (v ? fmt(v) : <span className="lh-secondary">0.00</span>);
 
+// #/contacts/… (the name until Dec 14, 2026) opens the same place under #/customers/….
+export function ToCustomers({ parts = [] }) {
+  React.useEffect(() => { location.replace(`#/customers${parts.length ? `/${parts.join('/')}` : ''}`); }, [parts.join('/')]); // eslint-disable-line react-hooks/exhaustive-deps
+  return null;
+}
+
 export function Contacts({ parts = [], preset: initial }) {
-  const preset = usePreset('contacts', initial) || {};
+  const preset = usePreset('customers', initial) || {};
   const [a] = parts;
   if (a && !VIEWS.some((v) => v.id === a)) return <Contact id={a} />;
   return <ContactList view0={a || 'all'} preset={preset} />;
@@ -97,8 +103,8 @@ function ContactList({ view0, preset }) {
   const empty = !!preset.empty;
   const list = empty ? [] : all.filter(inView(view)).filter((c) => `${c.name} ${c.email || ''}`.toLowerCase().includes(q.toLowerCase()));
   const recent = RECENT.map((n) => all.find((c) => c.name === n)).filter(Boolean);
-  const changeView = (v) => { setView(v); history.replaceState(null, '', v === 'all' ? '#/contacts' : `#/contacts/${v}`); };
-  const noneYet = <EmptyState title="No contacts yet" description="Add the people and companies you pay or send invoices to." action={<Button size="s" variant="outlined" tone="secondary" onPress={() => setAdding(true)}>New contact</Button>} />;
+  const changeView = (v) => { setView(v); history.replaceState(null, '', v === 'all' ? '#/customers' : `#/customers/${v}`); };
+  const noneYet = <EmptyState title="No customers yet" description="Add the people and companies you pay or send invoices to." action={<Button size="s" variant="outlined" tone="secondary" onPress={() => setAdding(true)}>New contact</Button>} />;
   const noMatch = <EmptyState title={`No results for “${q}”`} description="Check the spelling or try another word." action={<Button size="s" variant="outlined" tone="secondary" onPress={() => setQ('')}>Clear search</Button>} />;
   const sub = (c) => (c.owes ? 'Owes you' : c.youOwe ? 'You owe' : c.pay ? c.pay.short : c.type === 'New' ? 'No payments or invoices yet' : 'No payment details');
   const rows = list.map((c) => ({
@@ -107,9 +113,9 @@ function ContactList({ view0, preset }) {
   }));
   return (
     <>
-      <Header inline title="Contacts" actions={<PageActions
-        more={empty ? [] : [{ id: 'export', label: 'Export as CSV', icon: 'download', onPress: () => toast('Contacts exported', 'success', { description: `${list.length} rows as CSV` }) }]}
-        primary={{ id: 'new', label: 'New contact', icon: 'plus', onPress: () => setAdding(true) }} />} />
+      <Header inline title="Customers" actions={<PageActions
+        more={empty ? [] : [{ id: 'export', label: 'Export as CSV', icon: 'download', onPress: () => toast('Customers exported', 'success', { description: `${list.length} rows as CSV` }) }]}
+        primary={{ id: 'new', label: 'New customer', icon: 'plus', onPress: () => setAdding(true) }} />} />
       {empty ? <div className="lh-section">{noneYet}</div> : (
         <div className="lh-section lh-stack">
           <section className="lh-block" aria-labelledby="h-recent">
@@ -117,7 +123,7 @@ function ContactList({ view0, preset }) {
             <ul className="lh-people lh-people--contacts" aria-labelledby="h-recent">
               {recent.map((c) => (
                 <li key={c.id}>
-                  <AriaButton onPress={() => go(`#/contacts/${c.id}`)} aria-label={c.name}
+                  <AriaButton onPress={() => go(`#/customers/${c.id}`)} aria-label={c.name}
                     className={({ isFocusVisible }) => ['lh-person', 'motion-feedback-press', isFocusVisible && 'effect-focus-neutral'].filter(Boolean).join(' ')}>
                     <ContactAvatar c={c} />
                     <span className="text-caption-medium lh-person-name">{c.short}</span>
@@ -128,14 +134,14 @@ function ContactList({ view0, preset }) {
           </section>
           {IOS ? <SegmentedControl label="View" items={VIEWS} value={view} onChange={changeView} />
             : <div className="lh-views-row"><TableBar part="views" views={VIEWS} value={view} onChange={changeView} /></div>}
-          <TextField aria-label="Search contacts" size="l" placeholder="Search by name or email" value={q} onChange={setQ} />
-          <p className="text-body-small lh-secondary" aria-live="polite">{list.length} {list.length === 1 ? 'contact' : 'contacts'}</p>
+          <TextField aria-label="Search customers" size="l" placeholder="Search by name or email" value={q} onChange={setQ} />
+          <p className="text-body-small lh-secondary" aria-live="polite">{list.length} {list.length === 1 ? 'customer' : 'customers'}</p>
           {IOS || !roomy
             ? (list.length
-              ? <RowList id="contacts" label="Contacts" onAction={(k) => go(`#/contacts/${k}`)}
+              ? <RowList id="contacts" label="Customers" onAction={(k) => go(`#/customers/${k}`)}
                   items={list.map((c) => ({ id: c.id, status: c.type, tone: 'neutral', icon: c.icon, title: c.name, sub: sub(c), value: c.owes ? fmt(c.owes) : c.youOwe ? fmt(c.youOwe) : undefined }))} />
               : (q ? noMatch : noneYet))
-            : <Table variant="lh2" label="Contacts" rows={rows} onAction={(k) => go(`#/contacts/${k}`)} empty={q ? noMatch : noneYet}
+            : <Table variant="lh2" label="Customers" rows={rows} onAction={(k) => go(`#/customers/${k}`)} empty={q ? noMatch : noneYet}
                 columns={[{ id: 'Status', label: 'Type', width: wide1024 ? '14%' : '17%' }, { label: 'Name', strong: true, width: wide1024 ? '30%' : '37%' },
                   wide1024 && { id: 'Pay', label: 'Pay to', muted: true, width: '20%' }, { id: 'Owes', label: 'They owe you', align: 'end', strong: true, width: wide1024 ? '18%' : '23%' },
                   { id: 'YouOwe', label: 'You owe', align: 'end', strong: true }].filter(Boolean)} />}
@@ -162,13 +168,13 @@ export function NewContactDialog({ isOpen, onOpenChange, initialName = '', onAdd
     dispatch({ type: 'contact-create', contact: { name: v.name.trim(), email: v.email.trim(), place: v.country, kind: v.kind === 'Person' ? 'person' : 'company', payMethod: v.pay || undefined } });
     onAdded && onAdded(v.name.trim());
     onOpenChange(false);
-    toast('Contact added', 'success', { description: v.name.trim() });
+    toast('Customer added', 'success', { description: v.name.trim() });
   };
   return (
     <Modal isOpen={isOpen} onOpenChange={onOpenChange} width="m">
       <Form onSubmit={save} validationBehavior="aria">
-        <Dialog title="New contact" footer={<ButtonGroup><Button slot="close" variant="outlined" tone="secondary" size="m">Cancel</Button><Button type="submit" size="m">Save contact</Button></ButtonGroup>}>
-          <SegmentedControl label="Contact type" items={['Company', 'Person']} value={v.kind} onChange={(x) => setV({ ...v, kind: x })} />
+        <Dialog title="New customer" footer={<ButtonGroup><Button slot="close" variant="outlined" tone="secondary" size="m">Cancel</Button><Button type="submit" size="m">Save customer</Button></ButtonGroup>}>
+          <SegmentedControl label="Customer type" items={['Company', 'Person']} value={v.kind} onChange={(x) => setV({ ...v, kind: x })} />
           <TextField label={v.kind === 'Company' ? 'Company name' : 'Full name'} size="l" autoFocus value={v.name} onChange={(x) => setV({ ...v, name: x })} isInvalid={!!nameErr} errorMessage={nameErr} />
           <TextField label="Email" type="email" size="l" value={v.email} onChange={(x) => setV({ ...v, email: x })} isInvalid={!!emailErr} errorMessage={emailErr} />
           <Select label="Country" size="l" items={['Singapore', 'United Arab Emirates', 'United Kingdom', 'United States', 'Germany', 'Portugal', 'Poland']} selectedKey={v.country} onSelectionChange={(x) => setV({ ...v, country: x })} />
@@ -189,8 +195,8 @@ function Contact({ id }) {
   if (!c) {
     return (
       <>
-        <Header title="Contact" crumbs={[{ label: 'Contacts', href: '#/contacts' }, { label: 'Contact' }]} />
-        <div className="lh-section"><EmptyState title="This contact isn’t here any more" description="It may have been deleted." action={<Button size="s" variant="outlined" tone="secondary" href="#/contacts">Go to Contacts</Button>} /></div>
+        <Header title="Customer" crumbs={[{ label: 'Customers', href: '#/customers' }, { label: 'Customer' }]} />
+        <div className="lh-section"><EmptyState title="This customer isn’t here any more" description="It may have been deleted." action={<Button size="s" variant="outlined" tone="secondary" href="#/contacts">Go to Customers</Button>} /></div>
       </>
     );
   }
@@ -206,19 +212,19 @@ function Contact({ id }) {
   const sendHref = `#/transactions/send/${c.personId || c.id}`;
   const copyEmail = () => { try { navigator.clipboard.writeText(c.email); } catch { /* */ } toast('Email copied', 'success', { description: c.email }); };
   const more = [
-    { id: 'edit', label: 'Edit', icon: 'edit', onPress: () => toast('Contact details open here') },
+    { id: 'edit', label: 'Edit', icon: 'edit', onPress: () => toast('Customer details open here') },
     c.email && { id: 'copy', label: 'Copy email', icon: 'copy', onPress: copyEmail },
-    { id: 'delete', label: 'Delete contact', icon: 'close-circle', danger: true, description: 'Their invoices and payments stay', onPress: () => toast('Contact deleted') },
+    { id: 'delete', label: 'Delete customer', icon: 'close-circle', danger: true, description: 'Their invoices and payments stay', onPress: () => toast('Customer deleted') },
   ].filter(Boolean);
   return (
     <>
-      <Header title={c.name} crumbs={[{ label: 'Contacts', href: '#/contacts' }, { label: c.name }]}
+      <Header title={c.name} crumbs={[{ label: 'Customers', href: '#/customers' }, { label: c.name }]}
         actions={<PageActions more={more} secondary={{ id: 'invoice', label: 'New invoice', onPress: () => go(`#/invoices/new/${c.id}`) }} primary={{ id: 'send', label: 'Send money', icon: 'send', onPress: () => go(sendHref) }} />} />
       <div className="lh-section lh-stack">
         <Stat size="l" value={fmt(big[0])} description={desc}>{big[1]}</Stat>
       </div>
       <section className="lh-section lh-stack lh-contact-section" aria-labelledby="ct-details"><H2 id="ct-details">Details</H2>
-        <DescriptionList items={[['Type', typeText], other, c.isNew ? ['Added', 'Today'] : ['Contact since', 'Jul 2, 2026']]} />
+        <DescriptionList items={[['Type', typeText], other, c.isNew ? ['Added', 'Today'] : ['Customer since', 'Jul 2, 2026']]} />
       </section>
       <section className="lh-section lh-stack lh-contact-section" aria-labelledby="ct-pay"><H2 id="ct-pay">How you pay them</H2>
         {c.pay ? <DescriptionList items={c.pay.rows} />

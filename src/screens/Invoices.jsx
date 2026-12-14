@@ -37,8 +37,8 @@ const LIST_VIEWS = [{ id: 'all', label: 'All' }, { id: 'unpaid', label: 'Unpaid'
 // Invoices (Figma 55:12505): 1.0 the list (All · Unpaid · Paid · Drafts) and its empty states, 1.1 New invoice (customer,
 // items, preview, sent, errors), 1.2 invoice details (unpaid, paid, overdue, draft, cancelled; More menu, payment link,
 // mark as paid, cancel, reminders), 1.4 Reminders. Routes: #/invoices, #/invoices/new, #/invoices/new/<contact>,
-// #/invoices/<id>, #/invoices/reminders. 1.3 Customers moved to Contacts (decision 2A, Dec 11, 2026): #/invoices/customers
-// and #/invoices/customers/<id> now open Contacts › Customers and the contact.
+// #/invoices/<id>, #/invoices/reminders. 1.3 Customers moved to its own tab, Customers (Dec 11 and 14, 2026):
+// #/invoices/customers and #/invoices/customers/<id> open #/customers/customers and the customer.
 const go = (h) => { location.hash = h; };
 export const totalOf = (inv) => inv.items.reduce((s, [, q, p]) => s + q * p, 0);
 const STATUS = {
@@ -100,7 +100,7 @@ function InvoiceList({ preset = {} }) {
     <>
       <Header inline togglesCentred navCentred title="Invoices" actions={<PageActions tools={<FilterButton filters={filters} />}
           more={[
-            { id: 'customers', label: 'Contacts', icon: 'contacts', onPress: () => go('#/contacts/customers') },
+            { id: 'customers', label: 'Customers', icon: 'user', onPress: () => go('#/customers/customers') },
             { id: 'reminders', label: 'Reminder settings', icon: 'notifications', onPress: () => go('#/invoices/reminders') },
             { id: 'export', label: 'Export as CSV', icon: 'download', onPress: () => toast('Invoices exported', 'success', { description: `${list.length} rows as CSV` }) },
           ]}
@@ -151,7 +151,7 @@ function NewInvoice({ to }) {
   // The next free number (the list holds INV-0015 to INV-0034 since Dec 10, 2026).
   const [no] = useState(() => { let n; do { n = `INV-${String(nextNo++).padStart(4, '0')}`; } while (state.invoices.some((i) => i.id === n)); return n; });
   const total = totalOf(inv);
-  // Bill to lists every contact (Figma 👷 Design: Contacts, 1.3): customers first by name, then the rest; New contact last.
+  // Bill to lists everyone in Customers (Figma 👷 Design: Customers, 1.3), by name; New customer last.
   const c = contacts.find((x) => x.name === inv.customer);
   const check = () => {
     const e = {};
@@ -201,13 +201,13 @@ function NewInvoice({ to }) {
   const typed = inv.customer.trim();
   const about = (x) => `${x.type === 'Both' ? 'Customer and recipient' : x.type === 'New' ? 'Contact' : x.type} · ${x.email || (x.pay ? x.pay.short : 'no email yet')}`;
   const custItems = [...contacts.filter((x) => !typed || c || x.name.toLowerCase().includes(typed.toLowerCase())).map((x) => ({ id: x.name, label: x.name, description: about(x) })),
-    ...(!c && typed ? [{ id: '__new', label: `New contact “${typed}”`, leading: <Icon name="plus" size={16} /> }] : [])];
+    ...(!c && typed ? [{ id: '__new', label: `New customer “${typed}”`, leading: <Icon name="plus" size={16} /> }] : [])];
   return (
     <div className="lh-narrow">
       <Header title="New invoice" crumbs={[{ label: 'Invoices', href: '#/invoices' }, { label: 'New invoice' }]} />
       <Form onSubmit={(e) => { e.preventDefault(); if (check()) setStep('preview'); }} validationBehavior="aria" className="lh-section lh-form lh-form--wide">
         <Stat size="l" value={fmt(total)}>Total, USDC</Stat>
-        <ComboBox label="Bill to" placeholder="Search contacts" items={custItems} allowsCustomValue
+        <ComboBox label="Bill to" placeholder="Search customers" items={custItems} allowsCustomValue
           selectedKey={c ? c.name : null} defaultInputValue={inv.customer} description={c ? (c.email || about(c)) : undefined}
           onSelectionChange={(k) => { if (k === '__new') { setCust({ ...cust, name: typed }); setCustOpen(true); } else if (k) { setInv({ ...inv, customer: k }); setErrors({ ...errors, customer: undefined }); } }}
           onInputChange={(t) => { if (!contacts.some((x) => x.name === t)) setInv((x) => ({ ...x, customer: t })); }} isInvalid={!!errors.customer} errorMessage={errors.customer} />
@@ -328,11 +328,11 @@ function InvoiceDetail({ id }) {
   );
 }
 
-// Contacts › Customers replaced Invoices › Customers (decision 2A, Dec 11, 2026): the old addresses open their new place.
+// The Customers tab replaced Invoices › Customers (Dec 11 and 14, 2026): the old addresses open their new place.
 function ToContacts({ id }) {
   const { state } = useStore();
   const c = id && state.customers.find((x) => x.id === id);
-  React.useEffect(() => { location.replace(c ? `#/contacts/${c.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}` : '#/contacts/customers'); }, [c]);
+  React.useEffect(() => { location.replace(c ? `#/customers/${c.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}` : '#/customers/customers'); }, [c]);
   return null;
 }
 
