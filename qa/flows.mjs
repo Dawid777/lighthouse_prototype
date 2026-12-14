@@ -358,6 +358,7 @@ try {
       await page.waitForTimeout(300);
       const found = await page.locator('.srn-table-body .srn-table-row').count();
       check('Cards: search narrows the list to Spare card', found === 1, String(found));
+      check('Cards: the search field sits in the header, where the icon was', (await page.locator('.srn-page-header .lh-header-search, header .lh-header-search').count()) === 1 && (await page.getByRole('button', { name: 'Search cards' }).count()) === 0);
     });
     await part('Transfer', async () => {
       await page.goto(`${ORIGIN}/?theme=light#/payments`);
@@ -429,7 +430,27 @@ try {
       await page.keyboard.press('Escape');
       await page.goto(`${ORIGIN}/?theme=light#/invoices/customers`);
       await page.waitForTimeout(700);
-      check('Customers: the old Invoices › Customers address opens the Customers tab', page.url().endsWith('#/customers/customers') && (await page.getByRole('heading', { name: 'Customers', level: 1 }).count()) === 1, page.url());
+      check('Customers: the old Invoices › Customers address opens the Customers tab', page.url().endsWith('#/customers/pay-you') && (await page.getByRole('heading', { name: 'Customers', level: 1 }).count()) === 1, page.url());
+      // Search (Serenity 2.0 Tables 1.4): the header icon turns into the field in place; it filters; X clears; no results.
+      await page.goto(`${ORIGIN}/?theme=light#/customers`);
+      await page.waitForTimeout(700);
+      check('Customers: no search field until the search icon is pressed', (await page.getByRole('searchbox', { name: 'Search customers' }).count()) === 0);
+      await page.getByRole('button', { name: 'Search customers' }).click();
+      await page.waitForTimeout(300);
+      const sb = page.getByRole('searchbox', { name: 'Search customers' });
+      check('Customers: the search icon turns into a focused field', (await sb.count()) === 1 && (await sb.evaluate((e) => e === document.activeElement)));
+      await sb.fill('north');
+      await page.waitForTimeout(300);
+      check('Customers: the search narrows the list', (await page.getByRole('rowheader', { name: /Northwind/ }).count()) === 2 && (await page.getByRole('rowheader', { name: /Acme Corp/ }).count()) === 0);
+      await sb.fill('Vertex');
+      await page.waitForTimeout(300);
+      check('Customers: no results says so with Clear search', (await page.getByText('No results for “Vertex”').count()) === 1);
+      await page.getByRole('button', { name: 'Clear search' }).first().click();
+      await page.waitForTimeout(300);
+      check('Customers: Clear search shows every customer again', (await page.getByRole('rowheader', { name: /Acme Corp/ }).count()) === 1);
+      await page.goto(`${ORIGIN}/?theme=light#/customers/you-pay`);
+      await page.waitForTimeout(600);
+      check('Customers: the You pay view lists who you pay', (await page.getByRole('rowheader', { name: /AWS/ }).count()) === 1 && (await page.getByRole('rowheader', { name: /Alex Smith/ }).count()) === 0);
       await page.goto(`${ORIGIN}/?theme=light#/contacts/acme-corp`);
       await page.waitForTimeout(700);
       check('Customers: an old #/contacts address opens the customer', page.url().endsWith('#/customers/acme-corp'), page.url());

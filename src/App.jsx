@@ -90,6 +90,7 @@ export const SCREENS = {
   // Tasks 63:5057, Settings 66:5057)
   // Cards (Figma 25:7122): every frame has its preset.
   cards: { route: 'cards' },
+  'cards-search': { route: 'cards', preset: { query: 'aws' } },
   'cards-empty': { route: 'cards', preset: { list: 'empty' } },
   'cards-error': { route: 'cards', preset: { list: 'error' } },
   'cards-suspended': { route: 'cards', preset: { status: 'Suspended' } },
@@ -167,8 +168,12 @@ export const SCREENS = {
   // Customers (Figma 👷 Design: Customers): built as Contacts on Dec 11, 2026, renamed Customers on Dec 14, 2026; the contacts-*
   // ids stay as aliases so old links work.
   customers: { route: 'customers' },
-  'customers-customers': { route: 'customers', step: 'customers' },
-  'customers-recipients': { route: 'customers', step: 'recipients' },
+  'customers-pay-you': { route: 'customers', step: 'pay-you' },
+  'customers-you-pay': { route: 'customers', step: 'you-pay' },
+  'customers-search': { route: 'customers', preset: { query: 'north' } },
+  'customers-no-results': { route: 'customers', preset: { query: 'Vertex' } },
+  'customers-customers': { route: 'customers', step: 'pay-you' },
+  'customers-recipients': { route: 'customers', step: 'you-pay' },
   'customers-empty': { route: 'customers', preset: { empty: true } },
   'customer-new': { route: 'customers', preset: { newOpen: true } },
   customer: { route: 'customers', step: 'acme-corp' },
@@ -346,7 +351,7 @@ export function App({ initial, initialTheme, lab = false }) {
       { id: 'act-invoice', label: 'New invoice', run: () => { location.hash = '#/invoices/new'; } },
       { id: 'go-mm', label: 'Money movement', run: () => { location.hash = '#/money-movement'; } },
       { id: 'go-move', label: 'Move money', run: () => { location.hash = '#/move-money'; } },
-      { id: 'go-customers', label: 'Customers', run: () => { location.hash = '#/customers/customers'; } },
+      { id: 'go-customers', label: 'Customers', run: () => { location.hash = '#/customers'; } },
       { id: 'go-settings', label: 'Settings', run: () => { location.hash = '#/settings'; } },
       { id: 'go-help', label: 'Get help', run: () => { location.hash = '#/help'; } },
       { id: 'go-preferences', label: 'Preferences', run: () => { location.hash = '#/settings/preferences'; } },
