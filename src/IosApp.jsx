@@ -170,12 +170,14 @@ export function IosApp({ initial, initialTheme }) {
       onAction={alertTry} onOther={alertPassword} onCancel={alertCancel}>Try again, or sign in with your password.</Alert></>;
 
   const tab = TAB_ROOTS[route] || 'more';
-  const pushed = !TAB_ROOTS[route] || rest.length > 0;
+  // A bill opens as a sheet over the list (#/payments/<bill>), so the page stays the Payments tab.
+  const onSheet = route === 'payments' && rest.length === 1;
+  const pushed = !TAB_ROOTS[route] || (rest.length > 0 && !onSheet);
   // Page motion. A view switch inside a screen (a card's Overview and Transactions, Money in and Money spent) keeps the
   // page, so its SelectionIndicator slides (Feedback/Indicator). Another tab fades through (Navigate/Fade); deeper in the
   // same tab slides in from the end, back up from the start (Navigate/Axis).
   const path = parts.join('/');
-  const viewKey = SWITCH_SEGMENTS.includes(parts.at(-1)) && parts.length > 1 ? parts.slice(0, -1).join('/') : path;
+  const viewKey = onSheet ? route : SWITCH_SEGMENTS.includes(parts.at(-1)) && parts.length > 1 ? parts.slice(0, -1).join('/') : path;
   const depth = pushed ? (TAB_ROOTS[route] ? 0 : 1) + rest.length : 0;
   // Full-screen flows (sign up, sign in, verification) are steps: forward, or back when the step is the one before.
   const focus = !!FOCUS_ROUTES[route];
@@ -230,7 +232,7 @@ export function IosApp({ initial, initialTheme }) {
     { name: 'Actions', items: [
       { id: 'act-send', label: 'Send money', run: () => open({ kind: 'send' }) },
       { id: 'act-add', label: 'Add money', run: () => open({ kind: 'add-money' }) },
-      { id: 'act-transfer', label: 'Move money', run: () => open({ kind: 'transfer' }) },
+      { id: 'act-transfer', label: 'Transfer funds', run: () => open({ kind: 'transfer' }) },
       { id: 'act-card', label: 'New card', run: () => { location.hash = '#/cards/new'; } },
       { id: 'act-invoice', label: 'New invoice', run: () => { location.hash = '#/invoices/new'; } },
     ] },

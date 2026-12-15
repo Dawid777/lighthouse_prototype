@@ -3,6 +3,7 @@ import { ModalOverlay, Modal as AriaModal, Dialog as AriaDialog, Heading } from 
 import { useFocusRing } from 'react-aria';
 import { Button, ButtonIcon, cx } from '../serenity/Button.jsx';
 import { Icon, Jewel } from '../icons.jsx';
+import { useStore } from '../data.js';
 
 // The iPhone chrome of the iOS prototype (Figma 👷 Design: iOS app), drawn from the Serenity 2 iOS components: StatusBar,
 // Toolbar: Bar, Tabs: Bar, HomeIndicator, BiometricPrompt and Alert. The operating system draws the status bar, the home
@@ -183,12 +184,15 @@ export function WelcomeBack({ onFaceId, busy }) {
 
 // 1.4 More: the person and company, then Business, Account and Support, and Log out (outlined). The prototype adds the map.
 const MORE = [
-  ['Business', [['Invoices', '#/invoices', '3 overdue'], ['Customers', '#/customers'], ['Tasks', '#/tasks', '6 waiting'], ['Money movement', '#/money-movement']]],
+  ['Business', [['Invoices', '#/invoices', 'overdue'], ['Customers', '#/customers'], ['Tasks', '#/tasks', 'todo'], ['Money movement', '#/money-movement']]],
   ['Account', [['Settings', '#/settings'], ['Preferences', '#/settings/preferences'], ['Privacy and data', '#/settings/privacy']]],
   ['Support', [['Help', '#/help']]],
   ['Prototype', [['Prototype map', '#/map']]],
 ];
 export function More({ onLogout }) {
+  // The same numbers as the pages themselves: overdue invoices and the To do column of Tasks.
+  const { state } = useStore();
+  const count = { overdue: [state.invoices.filter((i) => i.status === 'overdue').length, 'overdue'], todo: [state.tasks.filter((t) => t.status === 'To do').length, 'to do'] };
   return (
     <div className="ios-more">
       <h1 className="text-subtitle-large srn-page-title ios-more-title">More</h1>
@@ -204,7 +208,7 @@ export function More({ onLogout }) {
               <li key={label}>
                 <FocusLink href={href} className="ios-row motion-feedback-hover">
                   <span className="text-body-large">{label}</span>
-                  <span className="ios-row-trailing">{meta && <span className="text-body-medium lh-secondary">{meta}</span>}<Icon name="chevron-right" size={20} /></span>
+                  <span className="ios-row-trailing">{count[meta]?.[0] > 0 && <span className="text-body-medium lh-secondary num">{count[meta].join(' ')}</span>}<Icon name="chevron-right" size={20} /></span>
                 </FocusLink>
               </li>
             ))}

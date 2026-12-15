@@ -172,7 +172,7 @@ export function SignIn({ preset = {} }) {
   else if (step === 'failed') body = (<>{h('We couldn’t confirm it’s you')}{p('Your account stays protected and nothing has changed. If you think this is a mistake, contact us again.')}<Button size="l" variant="outlined" tone="secondary" onPress={() => setStep('contact')}>Contact support again</Button></>);
   else body = (<>{h('This link has expired')}{p('Links work for 24 hours. Contact us again and we’ll send a new one.')}<Button size="l" onPress={() => setStep('contact')}>Contact support</Button></>);
   return (
-    <AuthLayout mediaBelow footer homeHref="#/signin">
+    <AuthLayout footer homeHref="#/signin">
       <div key={step} className="lh-signin-body">{body}</div>
     </AuthLayout>
   );

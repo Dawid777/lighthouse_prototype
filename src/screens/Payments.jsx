@@ -16,7 +16,7 @@ import { GridList, GridListItem } from '../serenity/GridList.jsx';
 import { Header, Table, Tone, SegmentedControl, H2 } from '../serenity/Data.jsx';
 import { useStore } from '../data.js';
 import { PageActions } from '../serenity/PageActions.jsx';
-import { IOS } from '../platform.js';
+import { IOS, stepUp } from '../platform.js';
 import { moneyMovement } from '../seed.js';
 import { useFilters, FilterButton, FiltersDialog, FilterTags, NoMatches, SortButton, sortItems, orderName } from '../serenity/Filters.jsx';
 import { fmt, signed, compactK } from '../format.js';
@@ -52,7 +52,7 @@ const BILL_SORTS = [
 
 // Dec 10, 2026: a bill opens in a panel with Pay now and Put on auto-pay; the list stays. Route #/payments/<bill>. Dec 11,
 // 2026: from 1024 it slides in beside the list as the docked panel, as Cards and Tasks do (Sheet § Docked panel); 768–1023 a
-// Sheet from the end edge, below 768 a centred Modal (SR-276).
+// Sheet from the end edge, below 768 a centred Modal (SR-276); on the iPhone the app's bottom sheet, and Face ID before a payment.
 const dockedNow = () => !IOS && window.matchMedia('(min-width: 1024px)').matches;
 export function Payments({ preset: initial, parts = [] }) {
   const docked = useWide() && !IOS;
@@ -60,7 +60,7 @@ export function Payments({ preset: initial, parts = [] }) {
   return (
     <>
       <OpenRow id={docked ? id : undefined}><PaymentList preset={initial} hasPanel={docked && !!id} /></OpenRow>
-      {!IOS && (docked ? <BillAside id={id} /> : <BillPanel key={id || 'none'} id={id} />)}
+      {docked ? <BillAside id={id} /> : <BillPanel key={id || 'none'} id={id} />}
     </>
   );
 }
@@ -80,7 +80,7 @@ const PaymentList = React.memo(function PaymentList({ preset: initial, hasPanel 
   const [sort, setSort] = useState(preset.sort || null);
   const inView = view === 'inbox' ? open : all.filter((b) => b.group === view);
   const bills = sortItems(inView.filter(filters.test), BILL_SORTS, sort);
-  const openBill = (k) => (IOS ? toast(`${state.bills.find((x) => x.id === k).vendor}: bill details open here in the product`) : (dockedNow() ? navAside : go)(`#/payments/${k}`));
+  const openBill = (k) => (dockedNow() ? navAside : go)(`#/payments/${k}`);
   const rows = bills.map((b) => ({ id: b.id, Vendor: <Named icon="file">{b.vendor}</Named>, VendorText: b.vendor, Invoice: b.invoice, Due: b.due, Amount: fmt(b.amount), Status: <Tone tone={b.tone}>{b.status}</Tone> }));
   const viewEmpty = { approval: 'No bills to pay', scheduled: 'Nothing scheduled', paid: 'No bills paid yet', inbox: 'Nothing to pay' }[view];
   // Page actions at the top right in the PageHeader on every width (comment #47, Dec 8, 2026); below 768 Upload bill moves into More.
@@ -114,7 +114,7 @@ const PaymentList = React.memo(function PaymentList({ preset: initial, hasPanel 
             {filters.applied && !bills.length
               ? <NoMatches filters={filters} what="bills" />
               : wide
-              ? <Table variant="lh2" label={`Bills: ${VIEWS.find((v) => v.id === view).label}`} sorts={BILL_SORTS} sort={sort} onSortChange={setSort} columns={tight ? [{ label: 'Status', width: '30%' }, { label: 'Vendor', strong: true }, { label: 'Amount', align: 'end', strong: true, width: '22%' }] : [{ label: 'Vendor', strong: true, width: !wide1024 ? '36%' : roomier ? '29.5%' : '28%' }, { label: 'Status', width: wide1024 && roomier ? '16%' : '18%' }, wide1024 && { label: 'Invoice', muted: true, width: '18%' }, { id: 'Due', label: view === 'paid' ? 'Paid on' : 'Due', muted: true, width: wide1024 ? '16%' : '22%' }, { label: 'Amount', align: 'end', strong: true }].filter(Boolean)} rows={rows}
+              ? <Table variant="lh2" label={`Bills: ${VIEWS.find((v) => v.id === view).label}`} sorts={BILL_SORTS} sort={sort} onSortChange={setSort} columns={tight ? [{ label: 'Status', width: '30%' }, { label: 'Vendor', strong: true }, { label: 'Amount', align: 'end', strong: true, width: '22%' }] : [{ label: 'Vendor', strong: true, width: !wide1024 ? '36%' : roomier ? '29.5%' : '28%' }, { label: 'Status', width: !wide1024 ? '23%' : roomier ? '16%' : '18%' }, wide1024 && { label: 'Invoice', muted: true, width: '18%' }, { id: 'Due', label: view === 'paid' ? 'Paid on' : 'Due', muted: true, width: wide1024 ? '16%' : '18%' }, { label: 'Amount', align: 'end', strong: true }].filter(Boolean)} rows={rows}
                   onAction={openBill} empty={<EmptyState title={viewEmpty} description="Bills you upload or forward to bills@firefly.lighthouse.co land here." />} />
               : bills.length
                 // Lighthouse 2.0 (Figma 2.0 Payments 390): one list, Status first, in the order of the groups (or of the sort).
@@ -137,7 +137,7 @@ function useBill(id, close) {
   const { state, dispatch } = useStore();
   const [pending, setPending] = useState(false);
   const b = id && state.bills.find((x) => x.id === id);
-  const pay = () => { setPending(true); setTimeout(() => { dispatch({ type: 'bill-pay', id: b.id }); toast(`Paid ${b.vendor}`, 'success', { description: `${fmt(b.amount)} USDC from Operating ••4417` }); close(); }, 600); };
+  const pay = async () => { if (IOS && !(await stepUp())) return; setPending(true); setTimeout(() => { dispatch({ type: 'bill-pay', id: b.id }); toast(`Paid ${b.vendor}`, 'success', { description: `${fmt(b.amount)} USDC from Operating ••4417` }); close(); }, 600); };
   const schedule = () => { dispatch({ type: 'bill-schedule', id: b.id }); toast(`${b.vendor} is on auto-pay`, 'success', { description: `Pays on ${b.due}` }); close(); };
   let footer;
   if (b && b.group === 'paid') footer = <Button size="m" variant="outlined" tone="secondary" onPress={() => toast('The receipt downloads in the product')}>Download receipt</Button>;
@@ -173,7 +173,7 @@ function BillAside({ id }) {
 
 // 768–1023 a Sheet from the end edge, below 768 a centred Modal (Dialog isDismissible).
 function BillPanel({ id }) {
-  const wide = useMedia('(min-width: 768px)');
+  const wide = useMedia('(min-width: 768px)') && !IOS;
   const close = () => go('#/payments');
   const { b, footer, facts } = useBill(id, close);
   const body = b && <Dialog isDismissible title={b.vendor} footer={<ButtonGroup>{footer}</ButtonGroup>}>{facts}</Dialog>;

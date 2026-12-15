@@ -203,7 +203,7 @@ function CardList({ preset = {}, selected: openId }) {
                 <Table variant="lh2" label="Cards" className="lh-cards-table" sorts={CARD_SORTS} sort={sort} onSortChange={setSort}
                   columns={slim
                     ? [{ label: 'Status', width: '27%' }, { label: 'Card', strong: true, width: '43%' }, { id: 'Limit', label: 'Limit used' }]
-                    : [{ label: 'Status', width: '16%' }, { label: 'Card', strong: true, width: full ? '32%' : '40%' }, ...(full ? [{ label: 'Type', muted: true, width: '13%' }] : []), { id: 'Limit', label: 'Limit used', width: '20%' }, { id: 'Spent', label: 'Spent this month', align: 'end', strong: true }]}
+                    : [{ label: 'Status', width: full ? '16%' : '20%' }, { label: 'Card', strong: true, width: full ? '32%' : '39%' }, ...(full ? [{ label: 'Type', muted: true, width: '13%' }] : []), { id: 'Limit', label: 'Limit used', width: '20%' }, { id: 'Spent', label: 'Spent this month', align: 'end', strong: true }]}
                   rows={cards.map((c) => {
                     const used = limitUsed(c);
                     return {
@@ -267,7 +267,7 @@ function useConfirm(initial = null) {
   const ask = (run) => { if (IOS) { stepUp().then((ok) => ok && run()); } else setPending(() => run); };
   const dialog = (
     <Modal isOpen={!!pending} onOpenChange={(o) => !o && setPending(null)}>
-      <Dialog title="Confirm it’s you" subtitle="Use your passkey to continue. It keeps your card safe if someone else has your laptop."
+      <Dialog title="Confirm it’s you" subtitle="Use your passkey to continue. It keeps your card safe if someone else has your device."
         footer={(
           <ButtonGroup>
             <Button slot="close" size="m" variant="outlined" tone="secondary">Cancel</Button>
@@ -411,6 +411,7 @@ function CardDetail({ id, tab, preset, open }) {
   const { setDialog, reveal, freeze, copyAddress, settings, dialogs } = useCardActions(c, preset, here);
   // Every hook runs before the early returns below (a replaced card renders null for one pass, React #300).
   const roomy = useMedia('(min-width: 768px)');
+  const roomier = useMedia('(min-width: 1280px)');
   if (!c) {
     const replaced = state.cards.find((x) => x.id === `${id}r`);
     if (replaced) { go(here(replaced.id)); return null; }
@@ -447,7 +448,7 @@ function CardDetail({ id, tab, preset, open }) {
           {wide
             // Lighthouse 2.0 (Dec 11, 2026): the 2.0 table (Status first, the merchant with its icon, amounts without USDC)
             // and, on a phone, the 2.0 rows by day.
-            ? <Table variant="lh2" label={`${c.name} transactions`} columns={[{ label: 'Merchant', strong: true, width: '29.5%' }, { label: 'Type', muted: true, width: '18%' }, { label: 'Date', muted: true, width: '16%' }, { label: 'Amount', align: 'end', strong: true }, { label: 'Status', width: '16%' }]}
+            ? <Table variant="lh2" label={`${c.name} transactions`} columns={[{ label: 'Merchant', strong: true, width: roomier ? '29.5%' : '28%' }, { label: 'Type', muted: true, width: roomier ? '18%' : '15%' }, { label: 'Date', muted: true, width: roomier ? '16%' : '19%' }, { label: 'Amount', align: 'end', strong: true }, { label: 'Status', width: roomier ? '16%' : '20%' }]}
                 rows={txs.map((t) => ({ id: t.id, Merchant: <Named icon={t.amount > 0 ? 'arrow-down-left' : 'credit-card'}>{t.merchant}</Named>, MerchantText: t.merchant, Type: t.type, Date: t.date, Amount: signed(t.amount), Status: <Tone tone={txTone[t.status] || 'neutral'}>{t.status}</Tone> }))} onAction={openTx} />
             : groups.map((g) => (
               <RowList key={g} id={`tx-${g.replace(/\W+/g, '-')}`} heading={g} onAction={openTx}
@@ -745,7 +746,7 @@ function CardSettings({ id, preset = {} }) {
   return (
     <>
       <Header inline title="Card settings" crumbs={[{ label: 'Cards', href: '#/cards' }, { label: c.name, href: back }, { label: 'Settings' }]} />
-      <Form onSubmit={save} className="lh-section lh-form lh-form--centred lh-card-settings">
+      <Form onSubmit={save} className="lh-section lh-form lh-form--page lh-card-settings">
         <div className="lh-stack">
           <TextField label="Card name" size="l" value={v.name} onChange={(x) => { set({ name: x }); setErr(''); }} isInvalid={!!err} errorMessage={err} />
           <Select label="Account" size="l" items={ACCOUNTS} selectedKey={v.account} onSelectionChange={(x) => set({ account: x })} />
@@ -845,7 +846,7 @@ function NewCard() {
   return (
     <>
       {header}
-      <Form onSubmit={create} className="lh-section lh-form lh-form--centred">
+      <Form onSubmit={create} className="lh-section lh-form lh-form--page">
         <div className="lh-card-visual">{card}</div>
         {fields}
       </Form>
