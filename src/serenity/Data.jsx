@@ -194,10 +194,11 @@ export function Breadcrumbs({ items }) {
 }
 
 // Serenity PageHeader with its parts: Breadcrumbs, the title (Subtitle/Medium) with a caption and Badges, a SegmentedControl
-// and the page actions at the trailing edge. inline (the Cards frames): Badges sit above the title; from 1280 up the
-// SegmentedControl or Tabs (toggles, the Navigation slot) is centred on the title row, a grid of 1fr auto 1fr (Serenity
-// 2.0 PageHeader; Dec 14, 2026), and below 1280 it drops to its own row under it (centred with togglesCentred, SR-217).
-// navCentred: kept for the screens that pass it; the centring needs only toggles.
+// and the page actions at the trailing edge. inline (the Cards frames): Badges sit above the title; from 1024 the
+// SegmentedControl or Tabs (toggles, the Navigation slot) sits right after the title, Gap/24, at the start of the title
+// row (user, decision 1B, Dec 15, 2026; a departure from the centred Serenity Navigation slot); when it doesn't fit it
+// takes its own row under the title, at the start (centred under the iPhone's large title with togglesCentred).
+// navCentred: kept for the screens that pass it; the layout needs only toggles.
 // "A tablet width uses desktop while it fits, then mobile" (PageHeader breakpoint): from 1024 the bar measures the natural
 // widths of the title, the switch and the actions and keeps them in one row while they fit (is-nav-inline). When they
 // don't, the secondary action moves into More first (HeaderCompact; user, decision 1A, Dec 14, 2026); only when even that
