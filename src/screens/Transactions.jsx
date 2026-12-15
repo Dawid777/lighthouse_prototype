@@ -10,6 +10,7 @@ import { useContacts } from './Contacts.jsx';
 import { Header, Table, Tone, Switch, DropZone, H2, Item } from '../serenity/Data.jsx';
 import { SearchField, Input, Group, Button as AriaButton, NumberField as AriaNumberField } from 'react-aria-components';
 import { Icon } from '../icons.jsx';
+import { txIcon } from '../txIcon.js';
 import { useStore } from '../data.js';
 import { IOS, stepUp } from '../platform.js';
 import { usePreset, useWide, useMedia } from '../hooks.js';
@@ -44,8 +45,6 @@ const TX_SORTS = [
   { id: 'Amount', label: 'Amount', kind: 'number', get: (t) => t.amount },
 ];
 const dayOf = (t) => t.date.split(' ').slice(1).join(' ');
-// The icon of a transaction, as on Home's Activity (Figma 2.0): money in, a transfer, a bill, a card payment.
-const txIcon = (t) => (t.amount > 0 ? 'arrow-down-left' : /transfer|withdrawal/i.test(t.type || '') ? 'switch-horizontal' : /bill|invoice/i.test(t.type || '') ? 'file' : 'credit-card');
 const BANK_PENDING = { id: 'bank-pending', name: 'Bank transfer', type: 'Deposit, from 10,000.00 AED', sub: 'Waiting for your bank', date: '2:05pm Dec 1, 2026', amount: 2714.05, status: 'Waiting for your bank' };
 const describe = (t, card) => {
   const time = t.date.split(' ')[0];
