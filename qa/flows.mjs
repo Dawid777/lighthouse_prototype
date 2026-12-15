@@ -515,6 +515,16 @@ try {
       // Docked panel (Figma Tasks 1.2.b, the default): the task opens beside the board, no dialog.
       await page.goto(`${ORIGIN}/?theme=light#/tasks`);
       await page.waitForTimeout(600);
+      // Sorting (Dec 15, 2026): the sort icon in the PageHeader, after Filters, opens the Menu of the orders.
+      const header = page.locator('.srn-page-header');
+      const sortIcon = header.getByRole('button', { name: 'Sort', exact: true });
+      check('Tasks: the sort icon is in the header and no Sort row stands over the board', (await sortIcon.count()) === 1 && (await page.locator('.lh-sort-row').count()) === 0);
+      const amounts = () => page.getByRole('list', { name: 'Done' }).getByRole('listitem').allInnerTexts();
+      const before = await amounts();
+      await sortIcon.click();
+      await page.getByRole('menuitemradio', { name: 'Date: oldest first' }).click();
+      await page.waitForTimeout(400);
+      check('Tasks: choosing an order sorts the board and names the icon', (await header.getByRole('button', { name: 'Sorted by Date: oldest first' }).count()) === 1 && (await amounts()).join() !== before.join());
       await page.getByRole('button', { name: /Send a proof of address/ }).first().click();
       await page.waitForTimeout(800);
       const aside = page.locator('aside.lh-aside');

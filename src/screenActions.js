@@ -549,6 +549,7 @@ const LISTS = [
   ] },
   { path: 'tasks', title: 'Tasks', actions: [
     BACK,
+    ['Filters and Sort', 'Narrow the board by kind or status, or order the cards by date or amount.'],
     ['A task card', 'Opens what we need from you and its one action.'],
     TABS,
   ] },
