@@ -511,6 +511,23 @@ try {
       await page.waitForTimeout(700);
       check('Customers: an old #/contacts address opens the customer', page.url().endsWith('#/customers/acme-corp') && (await page.locator('aside.lh-aside').getByRole('heading', { name: 'Acme Corp' }).count()) === 1, page.url());
     });
+    // Sorting on a phone (decision 2A, Dec 15, 2026): the sort icon in the header of every list, as on Tasks.
+    await part('Sort on a phone', async () => {
+      const size = page.viewportSize();
+      await page.setViewportSize({ width: 390, height: 844 });
+      for (const [route, order] of [['cards', 'Spent this month: high to low'], ['payments', 'Amount: high to low'], ['transactions', 'Amount: high to low'], ['invoices', 'Amount: high to low']]) {
+        await page.goto(`${ORIGIN}/?theme=light#/${route}`);
+        await page.waitForTimeout(600);
+        const header = page.locator('.srn-page-header');
+        const row = page.locator('.lh-rows .lh-row').first();
+        const before = await row.innerText();
+        await header.getByRole('button', { name: 'Sort', exact: true }).click();
+        await page.getByRole('menuitemradio', { name: order }).click();
+        await page.waitForTimeout(400);
+        check(`Sort on a phone: ${route} sorts from the header icon`, (await header.getByRole('button', { name: `Sorted by ${order}` }).count()) === 1 && (await row.innerText()) !== before, before.replace(/\s+/g, ' '));
+      }
+      await page.setViewportSize(size);
+    });
     await part('Tasks', async () => {
       // Docked panel (Figma Tasks 1.2.b, the default): the task opens beside the board, no dialog.
       await page.goto(`${ORIGIN}/?theme=light#/tasks`);
@@ -518,7 +535,7 @@ try {
       // Sorting (Dec 15, 2026): the sort icon in the PageHeader, after Filters, opens the Menu of the orders.
       const header = page.locator('.srn-page-header');
       const sortIcon = header.getByRole('button', { name: 'Sort', exact: true });
-      check('Tasks: the sort icon is in the header and no Sort row stands over the board', (await sortIcon.count()) === 1 && (await page.locator('.lh-sort-row').count()) === 0);
+      check('Tasks: the sort icon is in the header, the only Sort on the page', (await sortIcon.count()) === 1 && (await page.getByRole('button', { name: 'Sort', exact: true }).count()) === 1);
       const amounts = () => page.getByRole('list', { name: 'Done' }).getByRole('listitem').allInnerTexts();
       const before = await amounts();
       await sortIcon.click();

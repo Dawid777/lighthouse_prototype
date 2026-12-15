@@ -86,7 +86,7 @@ function TaskList({ preset = {}, selected }) {
   const any = open.length + done.length > 0;
   return (
     <>
-      <Header inline title="Tasks" description={caption} actions={<><FilterButton filters={filters} />{any && <SortButton isIcon sorts={SORTS} sort={sort} onSortChange={setSort} />}</>} />
+      <Header inline title="Tasks" description={caption} actions={<><FilterButton filters={filters} />{any && <SortButton sorts={SORTS} sort={sort} onSortChange={setSort} />}</>} />
       <div className="lh-section lh-stack">
         <FilterTags filters={filters} shown={shown} />
         {!any

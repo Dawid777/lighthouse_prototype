@@ -411,6 +411,7 @@ const LISTS = [
     ['Manage or Subscriptions', 'Switches between all cards and the cards that pay subscriptions.'],
     ['Search cards', 'Finds a card by name or last 4 digits.'],
     ['Filters', 'Shows cards of one status: Active, Frozen or Suspended.'],
+    ['Sort', 'Orders the cards by name or by what they spent this month.'],
     ['More', 'Export as CSV downloads the cards shown.'],
     ['New card', 'Opens New card.'],
     ['A card', 'Opens the card.'],
@@ -435,6 +436,7 @@ const LISTS = [
   ] },
   { path: 'transactions', title: 'Activity', actions: [
     ['Filter', 'Shows one type, for example card payments. Remove the filter or Clear all to see everything.'],
+    ['Sort', 'Orders the list by merchant, date or amount.'],
     ['Pending bank transfer', 'When one is waiting, it’s at the top. Tap it for its status.'],
     ['A transaction', 'Opens its details and receipt.'],
     ['Add money or Try again', 'Shown when there are no transactions, or when they can’t load.'],
@@ -444,6 +446,7 @@ const LISTS = [
   // ——— Payments, money movement
   { path: 'payments', title: 'Payments', actions: [
     ['Inbox, To pay, Scheduled, Paid', 'Switches the list of bills.'],
+    ['Filters and Sort', 'Narrow the bills by status or amount, or order them by vendor, due date or amount.'],
     ['Recipients', 'Prototype only: a note says recipients open.'],
     ['More', 'Copies the email address that forwards bills to the Inbox.'],
     ['Send money', 'Opens Send money.'],
@@ -535,6 +538,7 @@ const LISTS = [
   { path: 'invoices', title: 'Invoices', actions: [
     BACK,
     ['All, Unpaid, Paid, Drafts', 'Switches the list.'],
+    ['Filters and Sort', 'Narrow the invoices by status or customer, or order them by customer, number, due date or amount.'],
     ['Customers', 'Opens Customers.'],
     ['New invoice', 'Opens New invoice.'],
     ['An invoice', 'Opens it.'],

@@ -104,7 +104,7 @@ const TransactionList = React.memo(function TransactionList({ open, preset = {} 
         toggles={headViews && load === 'ready' ? <TableBar part="views" views={DIRECTIONS} value={dir} onChange={setDir} /> : undefined}
         actions={<>
         <PageActions
-          tools={<FilterButton filters={filters} />}
+          tools={<><FilterButton filters={filters} />{!roomy && load === 'ready' && list.length > 0 && <SortButton sorts={TX_SORTS} sort={sort} onSortChange={setSort} />}</>}
           more={[
             // Lighthouse 2.0 (decision 2A, Dec 11, 2026): on a phone the long title keeps the row, so Send money moves to
             // the top of More and the header keeps its icons (SR-276).
@@ -129,8 +129,6 @@ const TransactionList = React.memo(function TransactionList({ open, preset = {} 
         {/* FilterBar (Tag: Filter "Type is Card payments", Clear all, the result count), only while the filter applies. */}
         <FilterTags filters={filters} shown={list.length} />
         {/* Lighthouse 2.0 (Figma Gen Z, section A, 3.0 Activity): no numbers strip, the list itself, Status first. */}
-        {/* A phone list sorts from the Sort button over it (SR-287); from 768 the column headers sort. */}
-        {!roomy && list.length > 0 && <div className="lh-sort-row"><SortButton sorts={TX_SORTS} sort={sort} onSortChange={setSort} /></div>}
         {/* Tables B2: a table from 768 (Status after the merchant, SR-205; below 1024 without the Type column), a list by day on a phone. */}
         {filters.applied && !list.length
           ? <NoMatches filters={filters} what="transactions" />

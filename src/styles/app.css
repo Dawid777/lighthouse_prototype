@@ -571,9 +571,9 @@ button.lh-task-card { cursor: pointer; }
 .lh-filter-count { position: absolute; inset-block-start: calc(var(--gap-4) * -1); inset-inline-end: calc(var(--gap-4) * -1); min-width: var(--size-16); height: var(--size-16);
   padding-inline: var(--gap-4); border-radius: var(--radius-control-full); background: var(--color-fill-inverse-default); color: var(--color-text-oninverse-default);
   display: grid; place-items: center; }
-/* The sort Button: Icon of a PageHeader: a dot on its corner while an order applies. */
+/* The sort Button: Icon of a PageHeader: a dot at the icon's corner while an order applies. */
 .lh-sort-trigger { position: relative; }
-.lh-sort-dot { position: absolute; inset-block-start: var(--gap-4); inset-inline-end: var(--gap-4); width: var(--size-8); height: var(--size-8); border-radius: var(--radius-control-full); background: var(--color-fill-inverse-default); }
+.lh-sort-dot { position: absolute; inset-block-start: calc(50% - var(--gap-16)); inset-inline-end: calc(50% - var(--gap-16)); width: var(--size-8); height: var(--size-8); border-radius: var(--radius-control-full); background: var(--color-fill-inverse-default); }
 .lh-filters { display: flex; flex-direction: column; }
 .lh-check-group { display: flex; flex-direction: column; gap: var(--gap-12); padding-block: var(--gap-4) var(--gap-12); }
 
@@ -588,9 +588,6 @@ button.lh-task-card { cursor: pointer; }
 .lh-kpi-aside { margin: var(--gap-0); }
 /* Dialog: Filters on a phone (Figma Tasks 1.0.f at 390): Cancel as wide as its label, Apply fills the rest. */
 .lh-filters-foot--phone > :last-child { flex: 1 1 auto; }
-
-/* The Sort button row of a phone list (Dec 10, 2026; SR-287; Tasks sorts from its PageHeader): the button at the start. */
-.lh-sort-row { display: flex; align-items: center; justify-content: space-between; gap: var(--gap-8); }
 
 /* Home reminder card (Figma 1.0.b, version J): Surface/Default, a Stroke/Subtle line, Corner radius/Container/M; padding
    Gap/16 and Gap/20 at the start, Gap/16 between the text, the Button and the dismiss. The title row wraps (Gap/8), the
