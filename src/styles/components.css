@@ -766,13 +766,20 @@ a.srn-button { text-decoration: none; }
   .srn-segment { min-height: var(--size-40); }
   .srn-tab { padding-block: var(--gap-12); }
 }
+/* A phone: up to five actions (the main one, Search, Filters, Sort, More) stand edge to edge, so they fit beside the title
+   at 390; the narrowest phones (360) take the buttons at Size/40. */
+@media (max-width: 767px) {
+  .srn-page-bar { column-gap: var(--gap-12); }
+  .srn-page-bar .srn-page-actions { gap: var(--gap-0); }
+}
+@media (max-width: 389px) { .srn-page-bar .srn-page-actions .srn-button-icon.srn-size-s[data-rac] { min-width: var(--size-40); width: var(--size-40); height: var(--size-40); } }
 /* The switch doesn't fit beside the title (below 1024, or a narrow Pane): its own row under the title row, at the start,
    on the web and on the iPhone (decisions 1B and 1A, Dec 15, 2026). */
 .srn-page-bar.has-nav:not(.is-nav-inline) { flex-wrap: wrap; row-gap: var(--gap-16); }
 .srn-page-bar.has-nav:not(.is-nav-inline) > .srn-page-toggles { order: 3; flex: 1 1 100%; justify-content: flex-start; }
-/* A ghost Button alone in its row (the views on a phone, Sort) keeps its text on the title's edge (SR-285): only its hover
+/* A ghost Button alone in its row (the views on a phone) keeps its text on the title's edge (SR-285): only its hover
    fill reaches past it. */
-.srn-page-toggles > .srn-table-bar.is-narrow > .srn-button, .lh-sort-row > .srn-button { margin-inline-start: calc((var(--gap-16) + var(--stroke-default)) * -1); }
+.srn-page-toggles > .srn-table-bar.is-narrow > .srn-button { margin-inline-start: calc((var(--gap-16) + var(--stroke-default)) * -1); }
 /* One line for the title while the bar measures it, so the measure is the same in both layouts. */
 @media (min-width: 1024px) { .srn-page-bar.has-nav > .srn-page-title { white-space: nowrap; } }
 @media (max-width: 767px) {

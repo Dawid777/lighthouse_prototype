@@ -87,7 +87,7 @@ const PaymentList = React.memo(function PaymentList({ preset: initial, hasPanel 
   const upload = <FileTrigger onSelect={(f) => f && f[0] && toast(`${f[0].name} added to the Inbox`, 'success')}><Button size={wide || IOS ? 'm' : 's'} variant="outlined" tone="secondary">Upload bill</Button></FileTrigger>;
   const copyEmail = () => { try { navigator.clipboard.writeText('bills@firefly.lighthouse.co'); } catch { /* */ } toast('Email address copied', 'success', { description: 'bills@firefly.lighthouse.co' }); };
   const tools = (
-    <PageActions tools={<FilterButton filters={filters} />}
+    <PageActions tools={<><FilterButton filters={filters} />{!wide && load === 'ready' && inView.length > 0 && <SortButton sorts={BILL_SORTS} sort={sort} onSortChange={setSort} />}</>}
       more={[
         { id: 'recipients', label: 'Recipients', icon: 'users', onPress: () => toast('Recipients open here in the product') },
         { id: 'email', label: 'Copy the bills email address', icon: 'copy', description: 'Forward bills to it, they land in the Inbox', onPress: copyEmail },
@@ -111,7 +111,6 @@ const PaymentList = React.memo(function PaymentList({ preset: initial, hasPanel 
           <>
             <FilterTags filters={filters} shown={bills.length} noun={['bill', 'bills']} />
             {/* User, Dec 14, 2026: no big number or summary between the header and the list, on the web and on the iPhone. */}
-            {!wide && inView.length > 0 && <div className="lh-sort-row"><SortButton sorts={BILL_SORTS} sort={sort} onSortChange={setSort} /></div>}
             {filters.applied && !bills.length
               ? <NoMatches filters={filters} what="bills" />
               : wide

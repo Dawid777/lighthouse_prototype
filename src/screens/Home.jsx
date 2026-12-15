@@ -4,6 +4,7 @@ import { Button, Link } from '../serenity/Button.jsx';
 import { Stat, EmptyState, PageHeader, Avatar, Badge } from '../serenity/Content.jsx';
 import { toast } from '../serenity/Overlays.jsx';
 import { Icon } from '../icons.jsx';
+import { txIcon } from '../txIcon.js';
 import { IOS } from '../platform.js';
 import { cx } from '../serenity/Button.jsx';
 import { GridList, GridListItem } from '../serenity/GridList.jsx';
@@ -42,8 +43,7 @@ export const PEOPLE = [
 export const STATUS_TONE = { Completed: 'green', Paid: 'green', Active: 'green', Done: 'green', Pending: 'amber', Due: 'amber', 'Due tomorrow': 'amber', Unpaid: 'amber', 'In review': 'azure', 'To do': 'azure', Scheduled: 'azure', Declined: 'red', Failed: 'red', Overdue: 'red', Suspended: 'red', Draft: 'neutral', 'Receipt missing': 'amber', Frozen: 'azure', 'Not active': 'neutral' };
 const TASK_VERB = { upload: 'Upload', verify: 'Start', activate: 'Activate', answer: 'Answer' };
 export function TxIcon({ t }) {
-  const icon = t.amount > 0 ? 'arrow-down-left' : /transfer/i.test(t.type || '') ? 'switch-horizontal' : /bill|invoice/i.test(t.type || '') ? 'file' : 'credit-card';
-  return <span className="lh-entity" aria-hidden="true"><Icon name={icon} size={20} /></span>;
+  return <span className="lh-entity" aria-hidden="true"><Icon name={txIcon(t)} size={20} /></span>;
 }
 function HomeGenZ({ open, openRow, load: initialLoad, noReminder }) {
   const { state } = useStore();
@@ -273,7 +273,8 @@ export function Placeholder({ title }) {
 // Send, Add money and Move as pills with icons, the Accounts carousel of AccountTiles and the last Transactions with an
 // Avatar (content=icon) each. States (1.0.a–c): load = loading (Skeletons with Loop/Shimmer), empty (a new account with
 // no money and no transactions yet) and error (EmptyState m with Try again).
-const TX_ICON = (tx) => tx.amount > 0 ? 'arrow-down-left' : tx.category === 'Meals' ? 'store' : tx.type === 'Card payment' ? 'shopping-bag' : 'send';
+// A card payment shows what was bought (store, shopping-bag); the rest follows txIcon.
+const TX_ICON = (tx) => tx.type !== 'Card payment' ? txIcon(tx) : tx.category === 'Meals' ? 'store' : 'shopping-bag';
 const ACCOUNT_ICON = { operating: 'wallet', reserve: 'vault' };
 
 function HomeIos({ open, openRow, preset }) {

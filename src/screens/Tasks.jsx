@@ -59,7 +59,7 @@ const KINDS = ['Account checks', 'Cards', 'Payment disputes', 'Money and wallets
 export const kindOf = (t) => (/dispute/i.test(`${t.type || ''} ${t.result || ''}`) ? 'Payment disputes' : t.icon === 'credit-card' ? 'Cards' : t.icon === 'bank' || t.icon === 'wallet' ? 'Money and wallets' : 'Account checks');
 const STATUSES = ['To do', 'In review', 'Done'];
 // The shared filters and sorting (Filters.jsx, Dec 10, 2026): Kind, then Status; the board sorts inside every column by the
-// date on the card or the amount, from the Sort button over the board.
+// date on the card or the amount, from the sort icon beside the filters icon in the PageHeader (Dec 15, 2026).
 const FIELDS = [
   { id: 'kinds', label: 'Kind', options: KINDS, get: kindOf },
   { id: 'statuses', label: 'Status', options: STATUSES, get: (t) => t.status },
@@ -86,10 +86,9 @@ function TaskList({ preset = {}, selected }) {
   const any = open.length + done.length > 0;
   return (
     <>
-      <Header inline title="Tasks" description={caption} actions={<FilterButton filters={filters} />} />
+      <Header inline title="Tasks" description={caption} actions={<><FilterButton filters={filters} />{any && <SortButton sorts={SORTS} sort={sort} onSortChange={setSort} />}</>} />
       <div className="lh-section lh-stack">
         <FilterTags filters={filters} shown={shown} />
-        {any && <div className="lh-sort-row"><SortButton sorts={SORTS} sort={sort} onSortChange={setSort} /></div>}
         {!any
           ? <EmptyState {...CAUGHT_UP} />
           : applied && !shown

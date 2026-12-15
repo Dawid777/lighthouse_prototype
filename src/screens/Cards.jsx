@@ -145,7 +145,7 @@ function CardList({ preset = {}, selected: openId }) {
   const actions = (
     <>
       <PageActions
-        tools={<>{search.tool}<FilterButton filters={filters} /></>}
+        tools={<>{search.tool}<FilterButton filters={filters} />{!wide && load === 'ready' && listed.length > 0 && <SortButton sorts={CARD_SORTS} sort={sort} onSortChange={setSort} />}</>}
         more={[{ id: 'export', label: 'Export as CSV', icon: 'download', onPress: () => exportCsv(cards) }]}
         primary={{ id: 'new', label: 'New card', icon: 'plus', onPress: () => go('#/cards/new') }} />
     </>
@@ -186,11 +186,10 @@ function CardList({ preset = {}, selected: openId }) {
       )}
       {IOS && <ApprovalDialog isOpen={approving} onClose={() => setApproving(false)} expired={preset.expired} />}
       <div className="lh-section lh-stack" data-open-card={openId || ''}>
-        {/* One order on every list (decision 1A, Dec 15, 2026): the search field on a phone, the FilterBar (SR-189), then Sort
-            right over the list (SR-287; from 768 the column headers sort). */}
+        {/* One order on every list (decision 1A, Dec 15, 2026): the search field on a phone, the FilterBar (SR-189), the
+            list. A phone sorts from the sort icon in the PageHeader, from 768 the column headers sort. */}
         {search.rowBare}
         {load !== 'error' && <FilterTags filters={filters} shown={cards.length} />}
-        {!wide && load === 'ready' && listed.length > 0 && <div className="lh-sort-row"><SortButton sorts={CARD_SORTS} sort={sort} onSortChange={setSort} /></div>}
         {load === 'error'
           ? <EmptyState size="m" headingLevel={2} icon="cloud-off" title="We couldn’t load cards" description="Check your connection and try again." action={<Button size="s" variant="outlined" tone="secondary" onPress={() => setLoad('ready')}>Try again</Button>} />
           : load === 'empty'
