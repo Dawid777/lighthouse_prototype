@@ -773,6 +773,24 @@ button.lh-task-card { cursor: pointer; }
 .lh-stack-xs { display: flex; flex-direction: column; gap: var(--gap-4); }
 .lh-grow { flex: 1 1 auto; min-width: var(--size-0); }
 .lh-pane > .lh-page:has(.lh-inv-wide) { max-width: none; }
+/* Table and board pages span the Pane (SR-019; Dec 14, 2026): Cards, Transactions, Payments, Invoices, Customers, Tasks. */
+.lh-pane > .lh-page.lh-page--table { max-width: none; }
+/* SR-207 on those pages: no column grows into spare width. Once the table is wider than its columns need (a container of
+   960 and up, so a narrow Pane with a docked panel keeps the 2.0 columns that truncate), each column is as wide as its
+   content and the spare width stays empty after the last one, while the header band, the row lines and the row fills
+   keep the full width (the Serenity Table's own filler cell). */
+.lh-page--table .srn-table-wrap:has(> .srn-table--lh2) { container-type: inline-size; }
+@container (min-width: 960px) {
+  .srn-table--lh2 { table-layout: auto; }
+  /* !important beats the screens' percent widths (inline styles), which make the 2.0 columns fill the table. */
+  .srn-table--lh2 :is(.srn-table-col, .srn-table-cell) { width: 1% !important; white-space: nowrap; }
+  .srn-table--lh2 :is(.srn-table-col, .srn-table-cell):last-child { padding-inline-end: var(--gap-24); }
+  .srn-table--lh2 .srn-table-head > tr::after, .srn-table--lh2 .srn-table-row::after { display: table-cell; }
+  .srn-table--lh2 .srn-table-row::after { border-bottom: var(--stroke-default) solid var(--color-stroke-subtle); }
+  .srn-table--lh2 .srn-table-head > tr::after { border-bottom: none; }
+  .srn-table--lh2 .srn-table-col:last-child { border-radius: var(--radius-container-none); }
+  .srn-table--lh2 .srn-table-row > .srn-table-cell:last-child { border-start-end-radius: var(--radius-container-none); border-end-end-radius: var(--radius-container-none); }
+}
 /* The figures as Mercury's tiles (Dec 14, 2026): three of equal width, the Card border and radius, Heading/Small amount. */
 .lh-inv-tiles { display: grid; grid-template-columns: repeat(3, minmax(var(--size-0), 1fr)); gap: var(--gap-16); }
 .lh-inv-tile { display: flex; flex-direction: column; gap: var(--gap-4); min-width: var(--size-0); padding: var(--gap-16) var(--gap-20); border: var(--stroke-default) solid var(--color-stroke-subtle); border-radius: var(--radius-container-m); background: var(--color-surface-default); }

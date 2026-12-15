@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { Dialog as AriaDialog } from 'react-aria-components';
+import { cx } from './serenity/Button.jsx';
 import { Menu, MenuSection, MenuItem, MenuSeparator, Sheet, Toasts, toast } from './serenity/Overlays.jsx';
 import { Sidebar, TopBar, AccountTrigger, NotificationsTrigger, NAV } from './serenity/Navigation.jsx';
 import { GlobalSearch } from './serenity/GlobalSearch.jsx';
@@ -301,6 +302,13 @@ export function App({ initial, initialTheme, lab = false }) {
   const isCompact = useMediaQuery('(max-width: 1023px)');
   // From 768 a task opens over or beside the board, so the board stays mounted (no page fade) while tasks open and close.
   const isNarrow = useMediaQuery('(max-width: 767px)');
+  // A page whose content is a table or a board spans the Pane (SR-019; user, Dec 14, 2026: "do it as Serenity says"):
+  // its columns stay as tight as their content and the spare width stays empty at the end of the rows (SR-207). Pages
+  // people read or fill in (Home, Money movement, forms, a record's page) keep the 880 column of Lighthouse 2.0.
+  const tablePage = route === 'tasks' || (route === 'cards' && rest.length <= 1 && rest[0] !== 'new')
+    || (route === 'transactions' && rest.length <= 1 && rest[0] !== 'send') || (route === 'payments' && rest.length <= 1)
+    || (route === 'invoices' && rest.length <= 1 && !['new', 'reminders'].includes(rest[0]))
+    || (route === 'customers' && rest.length <= 1 && rest[0] !== 'new');
   const mainRef = useRef(null);
 
   // The last overlay of each kind stays mounted while it closes, so Exit/Dialog, Exit/Sheet and Exit/Scrim can play;
@@ -458,7 +466,7 @@ export function App({ initial, initialTheme, lab = false }) {
           <div className="lh-pane">
             {/* The page keeps its key while an item opens beside it or over it (Cards, Tasks; Dec 11, 2026 also Transactions and
                 Payments), so the list is not mounted again with the page fade: only the docked panel slides in. */}
-            <div key={(route === 'tasks' && !isNarrow) || (route === 'cards' && !isCompact && rest.length <= 1 && rest[0] !== 'new') || (route === 'transactions' && rest[0] !== 'send') || route === 'payments' || (route === 'invoices' && !isCompact && rest.length <= 1 && !['new', 'reminders', 'customers'].includes(rest[0])) || (route === 'customers' && !isCompact && rest[1] !== 'page') ? route : `${route}/${rest.join('/')}`} className="lh-page motion-navigate-fade">
+            <div key={(route === 'tasks' && !isNarrow) || (route === 'cards' && !isCompact && rest.length <= 1 && rest[0] !== 'new') || (route === 'transactions' && rest[0] !== 'send') || route === 'payments' || (route === 'invoices' && !isCompact && rest.length <= 1 && !['new', 'reminders', 'customers'].includes(rest[0])) || (route === 'customers' && !isCompact && rest[1] !== 'page') ? route : `${route}/${rest.join('/')}`} className={cx('lh-page', 'motion-navigate-fade', tablePage && 'lh-page--table')}>
               {route === 'home' ? (lab ? <HomeLab open={open} /> : <Home open={open} preset={preset && preset.route === 'home' ? preset.preset : undefined} />)
                 : route === 'cards' ? <Cards parts={rest} preset={preset && preset.route === 'cards' ? preset.preset : undefined} open={open} />
                 : route === 'transactions' ? <Transactions parts={rest} open={open} preset={preset && preset.route === 'transactions' ? preset.preset : undefined} />
