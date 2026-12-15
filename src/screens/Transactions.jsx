@@ -7,7 +7,7 @@ import { KpiStrip } from '../serenity/Summary.jsx';
 import { Stat, DescriptionList, EmptyState, Avatar } from '../serenity/Content.jsx';
 import { PEOPLE } from './Home.jsx';
 import { useContacts } from './Contacts.jsx';
-import { Header, Table, Tone, Switch, DropZone, H2, Item } from '../serenity/Data.jsx';
+import { SegmentedControl, Header, Table, Tone, Switch, DropZone, H2, Item } from '../serenity/Data.jsx';
 import { SearchField, Input, Group, Button as AriaButton, NumberField as AriaNumberField } from 'react-aria-components';
 import { Icon } from '../icons.jsx';
 import { useStore } from '../data.js';
@@ -28,7 +28,7 @@ import { useFilters, FilterButton, FiltersDialog, FilterTags, NoMatches, SortBut
 // Transfer funds (form, review, done), 1.3 Send money (pick a recipient). Routes: #/transactions, #/transactions/<id>,
 // #/transactions/send.
 const go = (h) => { location.hash = h; };
-const statusTone = { Completed: 'green', Pending: 'amber', Failed: 'red', Processing: 'azure', 'Waiting for your bank': 'yellow' };
+const statusTone = { Completed: 'green', Pending: 'amber', Failed: 'red', Processing: 'azure' };
 const TYPES = ['All types', 'Card payment', 'Deposit', 'Withdrawal', 'Reward', 'Internal transfer'];
 // Below 1024 (Figma 1.0.a All, 1.0.b Filtered at 768 and 390) the list is grouped by day: the time and the type in the
 // description, the state first when it isn't Completed.
@@ -46,7 +46,7 @@ const TX_SORTS = [
 const dayOf = (t) => t.date.split(' ').slice(1).join(' ');
 // The icon of a transaction, as on Home's Activity (Figma 2.0): money in, a transfer, a bill, a card payment.
 const txIcon = (t) => (t.amount > 0 ? 'arrow-down-left' : /transfer|withdrawal/i.test(t.type || '') ? 'switch-horizontal' : /bill|invoice/i.test(t.type || '') ? 'file' : 'credit-card');
-const BANK_PENDING = { id: 'bank-pending', name: 'Bank transfer', type: 'Deposit, from 10,000.00 AED', sub: 'Waiting for your bank', date: '2:05pm Dec 1, 2026', amount: 2714.05, status: 'Waiting for your bank' };
+const BANK_PENDING = { id: 'bank-pending', name: 'Bank transfer', type: 'Deposit, from 10,000.00 AED', sub: 'Waiting for your bank', date: '2:05pm Dec 1, 2026', amount: 2714.05, status: 'Pending' };
 const describe = (t, card) => {
   const time = t.date.split(' ')[0];
   const what = card ? (t.status === 'Completed' ? `Card ${t.card}` : t.card) : (t.status === 'Completed' ? t.type : t.type.replace('Card payment', 'Card'));
@@ -65,13 +65,13 @@ export function Transactions({ parts = [], open, preset: initial }) {
   if (id && IOS) return <TransactionDetail id={id} />;
   return (
     <>
-      <OpenRow id={docked ? id : undefined}><TransactionList open={open} preset={preset} /></OpenRow>
+      <OpenRow id={docked ? id : undefined}><TransactionList open={open} preset={preset} hasPanel={docked && !!id} /></OpenRow>
       {!IOS && (docked ? <TransactionAside id={id} /> : <TransactionPanel key={id || 'none'} id={id} />)}
     </>
   );
 }
 
-const TransactionList = React.memo(function TransactionList({ open, preset = {} }) {
+const TransactionList = React.memo(function TransactionList({ open, preset = {}, hasPanel }) {
   const { state } = useStore();
   const [load, setLoad] = useState(preset.state || 'ready');
   const filters = useFilters(TX_FIELDS, preset.type ? { type: [preset.type] } : preset.filters, preset.filtersOpen);
@@ -88,9 +88,9 @@ const TransactionList = React.memo(function TransactionList({ open, preset = {} 
   const pendingAll = list.filter((t) => t.status === 'Pending').reduce((s, t) => s + Math.abs(t.amount), 0);
   const count = (f) => counted.filter(f).length;
   const roomy = useMedia('(min-width: 768px)') && !IOS;
-  const desk = useMedia('(min-width: 1280px)') && !IOS;
-  const headViews = useMedia('(min-width: 1024px)') && !IOS;
   const desktop = useWide();
+  const roomier = useMedia('(min-width: 1280px)');
+  const tight = desktop && !roomier && hasPanel; // a panel under 1280 leaves the table under 500
   // Figma Transactions 1.0.e and iOS 1.3.a Bank transfer pending (decision 1A, Dec 2, 2026): the transfer in progress sits on
   // top until the money is added, and opens its status (Add money 2.3); it is not counted in the sums or the balance.
   const bank = (state.bankPending || preset.bankPending) && !filters.applied && dir !== 'out' ? BANK_PENDING : null;
@@ -99,9 +99,9 @@ const TransactionList = React.memo(function TransactionList({ open, preset = {} 
   const days = [...new Set(shown.map(dayOf))];
   return (
     <>
-      {/* Lighthouse 2.0 (user, Dec 14, 2026): from 1024 up the views sit in the PageHeader title row, centred (Serenity PageHeader Navigation); below 1024 in their own row under the title. */}
-      <Header inline togglesCentred navCentred title={IOS ? 'Activity' : 'Transactions'}
-        toggles={headViews && load === 'ready' ? <TableBar part="views" views={DIRECTIONS} value={dir} onChange={setDir} /> : undefined}
+      {/* The views always belong to the PageHeader (decision 1A, Dec 15, 2026): after the title from 1024, right under it below, on the iPhone too. */}
+      <Header inline title={IOS ? 'Activity' : 'Transactions'}
+        toggles={load !== 'ready' ? undefined : IOS ? <SegmentedControl label="View" items={DIRECTIONS} value={dir} onChange={setDir} /> : <TableBar part="views" views={DIRECTIONS} value={dir} onChange={setDir} />}
         actions={<>
         <PageActions
           tools={<FilterButton filters={filters} />}
@@ -116,8 +116,6 @@ const TransactionList = React.memo(function TransactionList({ open, preset = {} 
           secondary={{ id: 'add', label: 'Add money', icon: 'arrow-down-left', onPress: () => open({ kind: 'add-money' }) }}
           primary={!roomy && !IOS ? undefined : { id: 'send', label: 'Send money', icon: 'send', onPress: () => go('#/transactions/send') }} />
       </>} />
-      {/* Lighthouse 2.0 (Dec 11, 2026): the views in their own row under the title at every width, as in Figma. */}
-      {!IOS && !headViews && load === 'ready' && <div className="lh-section lh-views-row"><TableBar part="views" views={DIRECTIONS} value={dir} onChange={setDir} /></div>}
       {load !== 'ready' ? (
         <div className="lh-section">
           {load === 'error'
@@ -135,7 +133,7 @@ const TransactionList = React.memo(function TransactionList({ open, preset = {} 
         {filters.applied && !list.length
           ? <NoMatches filters={filters} what="transactions" />
           : roomy
-          ? <TxTable items={shown} card={card} desktop={desktop} onAction={openRow} sorts={TX_SORTS} sort={sort} onSortChange={setSort} />
+          ? <TxTable items={shown} card={card} desktop={desktop} tight={tight} onAction={openRow} sorts={TX_SORTS} sort={sort} onSortChange={setSort} />
           : sort && sort.column !== 'Date'
           // Sorted by merchant or amount, the phone list drops the days and becomes one list in that order.
           ? (
@@ -157,12 +155,12 @@ const TransactionList = React.memo(function TransactionList({ open, preset = {} 
 // What a transaction shows, in the panel and on the iPhone page: the amount, its details and, for a card payment, the receipt.
 // The Lighthouse 2.0 transactions table (Figma 2.0 tables, Dec 11, 2026), shared by Transactions and Home's Activity so the
 // two read the same: Status, Who (icon and name), Type (Card when the list is card payments; from 1024), Date, Amount.
-export function TxTable({ items, onAction, label = 'Transactions', card = false, desktop = true, sorts, sort, onSortChange, currentKey }) {
+export function TxTable({ items, onAction, label = 'Transactions', card = false, desktop = true, sorts, sort, onSortChange, currentKey, tight }) {
   const wideCols = card || desktop;
   const rows = items.map((t) => ({ id: t.id, Merchant: <Named icon={txIcon(t)}>{t.name}</Named>, MerchantText: t.name, Type: card ? (t.card || '—') : t.type, Date: dayOf(t), DateText: t.date, Amount: signed(t.amount), Status: <Tone tone={statusTone[t.status] || 'neutral'}>{t.status}</Tone> }));
   return (
     <Table variant="lh2" label={label} rows={rows} onAction={onAction} sorts={sorts} sort={sort} onSortChange={onSortChange} currentKey={currentKey}
-      columns={[{ id: 'Merchant', label: 'Who', strong: true, width: wideCols ? '29.5%' : '36%' }, { label: 'Status', width: wideCols ? '16%' : '18%' }, wideCols && { label: card ? 'Card' : 'Type', id: 'Type', muted: true, width: '18%' }, { label: 'Date', muted: true, width: wideCols ? '16%' : '22%' }, { label: 'Amount', align: 'end', strong: true }].filter(Boolean)} />
+      columns={tight ? [{ label: 'Status', width: '29%' }, { id: 'Merchant', label: 'Who', strong: true }, { label: 'Amount', align: 'end', strong: true, width: '24%' }] : [{ id: 'Merchant', label: 'Who', strong: true, width: wideCols ? '29.5%' : '36%' }, { label: 'Status', width: wideCols ? '16%' : '18%' }, wideCols && { label: card ? 'Card' : 'Type', id: 'Type', muted: true, width: '18%' }, { label: 'Date', muted: true, width: wideCols ? '16%' : '22%' }, { label: 'Amount', align: 'end', strong: true }].filter(Boolean)} />
   );
 }
 // A transaction as a 2.0 list row on a phone (Home's Activity, a sorted Transactions list): the type and the day under it.

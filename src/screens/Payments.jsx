@@ -59,19 +59,19 @@ export function Payments({ preset: initial, parts = [] }) {
   const id = parts[0];
   return (
     <>
-      <OpenRow id={docked ? id : undefined}><PaymentList preset={initial} /></OpenRow>
+      <OpenRow id={docked ? id : undefined}><PaymentList preset={initial} hasPanel={docked && !!id} /></OpenRow>
       {!IOS && (docked ? <BillAside id={id} /> : <BillPanel key={id || 'none'} id={id} />)}
     </>
   );
 }
 
-const PaymentList = React.memo(function PaymentList({ preset: initial }) {
+const PaymentList = React.memo(function PaymentList({ preset: initial, hasPanel }) {
   const preset = usePreset('payments', initial);
   const { state } = useStore();
   const wide = useMedia('(min-width: 768px)') && !IOS;
   const wide1024 = useMedia('(min-width: 1024px)');
-  const desk = useMedia('(min-width: 1280px)') && !IOS;
-  const headViews = useMedia('(min-width: 1024px)') && !IOS;
+  const roomier = useMedia('(min-width: 1280px)');
+  const tight = wide1024 && !roomier && hasPanel; // a panel under 1280 leaves the table under 500
   const [view, setView] = useState(preset.view || 'inbox');
   const [load, setLoad] = useState(preset.state || 'ready');
   const all = load === 'empty' ? [] : state.bills;
@@ -80,9 +80,6 @@ const PaymentList = React.memo(function PaymentList({ preset: initial }) {
   const [sort, setSort] = useState(preset.sort || null);
   const inView = view === 'inbox' ? open : all.filter((b) => b.group === view);
   const bills = sortItems(inView.filter(filters.test), BILL_SORTS, sort);
-  const unpaid = open.filter((b) => b.status !== 'Draft');
-  const unpaidSum = unpaid.reduce((s, b) => s + b.amount, 0);
-  const lateCount = unpaid.filter((b) => /late/.test(b.status)).length;
   const openBill = (k) => (IOS ? toast(`${state.bills.find((x) => x.id === k).vendor}: bill details open here in the product`) : (dockedNow() ? navAside : go)(`#/payments/${k}`));
   const rows = bills.map((b) => ({ id: b.id, Vendor: <Named icon="file">{b.vendor}</Named>, VendorText: b.vendor, Invoice: b.invoice, Due: b.due, Amount: fmt(b.amount), Status: <Tone tone={b.tone}>{b.status}</Tone> }));
   const viewEmpty = { approval: 'No bills to pay', scheduled: 'Nothing scheduled', paid: 'No bills paid yet', inbox: 'Nothing to pay' }[view];
@@ -106,22 +103,19 @@ const PaymentList = React.memo(function PaymentList({ preset: initial }) {
       : null;
   return (
     <>
-      {/* Web: the views in the PageHeader title row, right of the title, from 1280 up (Dec 9, 2026), in a row under the PageHeader below 1280; Pagination at the end of the page; iPhone keeps them under the title. */}
-      <Header inline togglesCentred navCentred title="Payments" actions={tools}
-        toggles={IOS ? <SegmentedControl label="View" items={VIEWS} value={view} onChange={setView} /> : headViews && !nothing ? <TableBar part="views" views={VIEWS} value={view} onChange={setView} /> : undefined} />
+      {/* The views always belong to the PageHeader (decision 1A, Dec 15, 2026): after the title from 1024, right under it below; Pagination at the end of the page. */}
+      <Header inline title="Payments" actions={tools}
+        toggles={nothing ? undefined : IOS ? <SegmentedControl label="View" items={VIEWS} value={view} onChange={setView} /> : <TableBar part="views" views={VIEWS} value={view} onChange={setView} />} />
       <div className="lh-section lh-stack">
         {nothing || (
           <>
             <FilterTags filters={filters} shown={bills.length} noun={['bill', 'bills']} />
-            {/* User, Dec 14, 2026: no big number or summary between the header and the table on the web; the iPhone keeps “To pay, USDC”. */}
-            {IOS && <Stat size="l" value={fmt(unpaidSum)} description={lateCount ? `${lateCount} ${lateCount === 1 ? 'bill is' : 'bills are'} overdue` : 'Nothing is overdue'}>To pay, USDC</Stat>}
-            {/* Lighthouse 2.0 (user, Dec 14, 2026): from 1024 up the views sit in the PageHeader title row, centred (Serenity PageHeader Navigation); below 1024 in their own row under the title. */}
-            {!IOS && !headViews && <div className="lh-views-row"><TableBar part="views" views={VIEWS} value={view} onChange={setView} /></div>}
+            {/* User, Dec 14, 2026: no big number or summary between the header and the list, on the web and on the iPhone. */}
             {!wide && inView.length > 0 && <div className="lh-sort-row"><SortButton sorts={BILL_SORTS} sort={sort} onSortChange={setSort} /></div>}
             {filters.applied && !bills.length
               ? <NoMatches filters={filters} what="bills" />
               : wide
-              ? <Table variant="lh2" label={`Bills: ${VIEWS.find((v) => v.id === view).label}`} sorts={BILL_SORTS} sort={sort} onSortChange={setSort} columns={[{ label: 'Vendor', strong: true, width: wide1024 ? '29.5%' : '36%' }, { label: 'Status', width: wide1024 ? '16%' : '18%' }, wide1024 && { label: 'Invoice', muted: true, width: '18%' }, { id: 'Due', label: view === 'paid' ? 'Paid on' : 'Due', muted: true, width: wide1024 ? '16%' : '22%' }, { label: 'Amount', align: 'end', strong: true }].filter(Boolean)} rows={rows}
+              ? <Table variant="lh2" label={`Bills: ${VIEWS.find((v) => v.id === view).label}`} sorts={BILL_SORTS} sort={sort} onSortChange={setSort} columns={tight ? [{ label: 'Status', width: '30%' }, { label: 'Vendor', strong: true }, { label: 'Amount', align: 'end', strong: true, width: '22%' }] : [{ label: 'Vendor', strong: true, width: !wide1024 ? '36%' : roomier ? '29.5%' : '28%' }, { label: 'Status', width: wide1024 && roomier ? '16%' : '18%' }, wide1024 && { label: 'Invoice', muted: true, width: '18%' }, { id: 'Due', label: view === 'paid' ? 'Paid on' : 'Due', muted: true, width: wide1024 ? '16%' : '22%' }, { label: 'Amount', align: 'end', strong: true }].filter(Boolean)} rows={rows}
                   onAction={openBill} empty={<EmptyState title={viewEmpty} description="Bills you upload or forward to bills@firefly.lighthouse.co land here." />} />
               : bills.length
                 // Lighthouse 2.0 (Figma 2.0 Payments 390): one list, Status first, in the order of the groups (or of the sort).
@@ -202,7 +196,7 @@ export function MoneyMovement({ parts = [], open = () => {} }) {
   const sign = view === 'in' ? '' : '−';
   return (
     <>
-      <Header inline togglesCentred navCentred title="Money movement" crumbs={[{ label: 'Home', href: '#/home' }, { label: 'Money movement' }]}
+      <Header inline title="Money movement" crumbs={[{ label: 'Home', href: '#/home' }, { label: 'Money movement' }]}
         actions={<PageActions
           // Decision 2A (Dec 14, 2026): Download statement lives in More, so the view switch sits centred on the title row.
           more={[{ id: 'statement', label: 'Download statement', icon: 'file', onPress: () => toast('Statement downloaded', 'success', { description: `${month}, PDF` }) },
@@ -238,13 +232,17 @@ export function MoveMoney({ open }) {
   const approval = state.bills.filter((b) => b.group === 'approval');
   const scheduled = state.bills.filter((b) => b.group === 'scheduled');
   const requests = state.invoices.filter((i) => i.status === 'unpaid' || i.status === 'overdue');
+  const roomy = useMedia('(min-width: 768px)') && !IOS;
+  const transfer = () => open({ kind: 'transfer' }), deposit = () => open({ kind: 'add-money' }), request = () => go('#/invoices/new');
   return (
     <>
-      <Header title="Move money" actions={<>
-        <Button size="m" variant="outlined" tone="secondary" onPress={() => open({ kind: 'transfer' })}>Transfer</Button>
-        <Button size="m" variant="outlined" tone="secondary" onPress={() => open({ kind: 'add-money' })}>Deposit</Button>
-        <Button size="m" variant="outlined" tone="secondary" onPress={() => go('#/invoices/new')}>Request</Button>
-      </>} />
+      {/* Below 768 one round action and More, as every header (decision 2A, Dec 15, 2026). */}
+      <Header inline title="Move money" actions={roomy ? <>
+        <Button size="m" variant="outlined" tone="secondary" onPress={transfer}>Transfer</Button>
+        <Button size="m" variant="outlined" tone="secondary" onPress={deposit}>Deposit</Button>
+        <Button size="m" variant="outlined" tone="secondary" onPress={request}>Request</Button>
+      </> : <PageActions primary={{ id: 'move', label: 'Transfer', icon: 'switch-horizontal', onPress: transfer }}
+        more={[{ id: 'deposit', label: 'Deposit', icon: 'arrow-down-left', onPress: deposit }, { id: 'request', label: 'Request', icon: 'file', onPress: request }]} />} />
       <div className="lh-section lh-columns">
         <div className="lh-column">
           <GridList id="mm-payments" header="Payments" onAction={() => go('#/payments')}>

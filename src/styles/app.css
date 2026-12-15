@@ -310,6 +310,8 @@
 .lh-case-meta { display: flex; align-items: center; flex-wrap: wrap; gap: var(--gap-8); margin-top: calc(var(--gap-24) * -1); }
 .lh-case-note { margin: var(--gap-0); }
 .lh-case-actions { display: flex; gap: var(--gap-8); margin-inline-start: auto; }
+/* Two long labels don't fit a phone's card side by side: one under another at full width, the main one first. */
+@media (max-width: 767px) { .lh-case-actions--stack { flex: 1 1 100%; flex-direction: column-reverse; align-items: stretch; } }
 .lh-stack--16 { gap: var(--gap-16); }
 .lh-card-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--gap-8); padding-top: var(--gap-8); }
 .lh-group-head { display: flex; align-items: center; gap: var(--gap-8); margin: var(--gap-0); }
@@ -568,7 +570,7 @@ button.lh-task-card { cursor: pointer; }
 .lh-task-none { margin: var(--gap-0); padding: var(--gap-8); }
 /* Tasks filters: the count on the filters Button: Icon (SR-194), the Disclosures of Dialog: Filters and their checkboxes. */
 .lh-filter-trigger { position: relative; }
-.lh-filter-count { position: absolute; inset-block-start: calc(var(--gap-4) * -1); inset-inline-end: calc(var(--gap-4) * -1); min-width: var(--size-16); height: var(--size-16);
+.lh-filter-count { position: absolute; inset-block-start: var(--gap-4); inset-inline-end: var(--gap-4); min-width: var(--size-16); height: var(--size-16);
   padding-inline: var(--gap-4); border-radius: var(--radius-control-full); background: var(--color-fill-inverse-default); color: var(--color-text-oninverse-default);
   display: grid; place-items: center; }
 .lh-filters { display: flex; flex-direction: column; }
@@ -588,6 +590,8 @@ button.lh-task-card { cursor: pointer; }
 
 /* The Sort button row of a phone list and of the Tasks board (Dec 10, 2026; SR-287): the button at the start. */
 .lh-sort-row { display: flex; align-items: center; justify-content: space-between; gap: var(--gap-8); }
+/* On a phone the list starts Gap/24 under the views (the header ends Gap/8 under them), not Gap/40: Sort sits between. */
+@media (max-width: 767px) { .srn-page-header:has(.srn-page-toggles) + .lh-stack:has(> .lh-sort-row, > .srn-filterbar, > .lh-inv-tiles, > .lh-rows) { margin-block-start: calc(var(--gap-24) * -1); } }
 
 /* Home reminder card (Figma 1.0.b, version J): Surface/Default, a Stroke/Subtle line, Corner radius/Container/M; padding
    Gap/16 and Gap/20 at the start, Gap/16 between the text, the Button and the dismiss. The title row wraps (Gap/8), the
@@ -630,7 +634,8 @@ button.lh-task-card { cursor: pointer; }
 /* Below 768 the content edge is 28 from the screen, as Serenity 2.0 Tables 390 (Content Gap/16 plus the header's Gap/12;
    decision 2A, Dec 14, 2026): the page adds Gap/12 to the sections' Gap/16. */
 @media (max-width: 767px) { .lh-pane > .lh-page { padding: var(--gap-8) var(--gap-12) var(--gap-96); } }
-.lh-title { display: flex; align-items: center; gap: var(--gap-12); padding-inline: var(--gap-16); }
+/* The same title row as every PageHeader (Gap/12 over a Size/44 line), so the title keeps its place from page to page. */
+.lh-title { display: flex; align-items: center; gap: var(--gap-12); min-height: calc(var(--size-44) + var(--gap-12)); padding: var(--gap-12) var(--gap-16) var(--gap-0); }
 .lh-title h1 { margin: var(--gap-0); }
 .lh-hero { display: flex; flex-direction: column; gap: var(--gap-24); }
 .lh-hero-buttons { display: flex; gap: var(--gap-12); flex-wrap: wrap; }
@@ -824,6 +829,13 @@ button.lh-task-card { cursor: pointer; }
 .lh-inv-link-field { display: flex; align-items: flex-end; gap: var(--gap-8); }
 .lh-inv-sent-mark { display: inline-flex; color: var(--color-icon-green-strong); }
 .lh-inv-sent h2 { margin: var(--gap-0); }
+/* 1024–1279: the form takes Size/480 and Gap/32 at its sides, so the preview keeps room for the whole invoice. */
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .lh-inv-editor-main { flex-basis: calc(var(--size-480) + var(--gap-32) * 2); }
+  .lh-inv-editor-steps, .lh-inv-editor-form, .lh-inv-editor-foot { padding-inline: var(--gap-32); }
+  .lh-inv-editor-preview { padding-inline: var(--gap-24); }
+  .lh-inv-editor-preview .lh-inv-paper { padding: var(--gap-24); }
+}
 @media (max-width: 1023px) {
   .lh-inv-editor-main { flex: 1 1 auto; }
   .lh-inv-editor-steps, .lh-inv-editor-form, .lh-inv-editor-foot { padding-inline: var(--gap-24); }

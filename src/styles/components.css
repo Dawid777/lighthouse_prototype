@@ -673,7 +673,7 @@ a.srn-button { text-decoration: none; }
 .srn-breadcrumb-link[data-hovered] { color: var(--color-text-primary); text-decoration: underline; }
 .srn-breadcrumb-sep { display: inline-flex; color: var(--color-icon-secondary); }
 .srn-page-header--rich { flex-direction: column; align-items: stretch; gap: var(--gap-12); padding-block: var(--gap-12) var(--gap-8); }
-.srn-page-header-row { display: flex; align-items: center; justify-content: space-between; gap: var(--gap-12); flex-wrap: wrap; }
+.srn-page-header-row { display: flex; align-items: center; justify-content: space-between; gap: var(--gap-12); flex-wrap: wrap; min-height: var(--size-40); }
 .srn-page-header-titles { display: flex; align-items: center; gap: var(--gap-12); flex-wrap: wrap; min-width: var(--size-0); }
 .srn-page-badges { display: inline-flex; gap: var(--gap-8); flex-wrap: wrap; }
 .srn-page-actions { display: flex; gap: var(--gap-8); flex-wrap: wrap; }
@@ -753,17 +753,26 @@ a.srn-button { text-decoration: none; }
 .srn-page-bar.is-nav-inline > .srn-page-toggles { flex: none; }
 .srn-page-bar.is-nav-inline > .srn-page-actions { margin-inline-start: auto; }
 
-.srn-page-toggles > .srn-table-bar, .lh-views-row > .srn-table-bar { padding-block: var(--gap-0); }
+.srn-page-toggles > .srn-table-bar { padding-block: var(--gap-0); }
 @media (max-width: 1023px) {
   .srn-page-bar { flex-wrap: wrap; row-gap: var(--gap-16); }
-  /* The title keeps its width; when the actions don't fit beside it they wrap under it (Lighthouse 2.0 large titles). */
-  .srn-page-bar .srn-page-title { flex: 1 0 auto; }
+  /* The title and the actions share one line: a long title wraps in its own column, the actions never drop under it
+     (decision 2A, Dec 15, 2026). */
+  .srn-page-bar .srn-page-title { flex: 1 1 var(--size-0); min-height: var(--size-44); align-content: center; }
+  .srn-page-bar .srn-page-actions { flex: none; }
+  /* Touch: every control of the header is Size/44 high (chapter 04, Touch target rule), so the title row is too. */
+  .srn-page-bar, .srn-page-header-row { min-height: var(--size-44); }
+  .srn-page-bar .srn-button-icon.srn-size-s { width: var(--size-44); height: var(--size-44); }
+  .srn-segment { min-height: var(--size-40); }
+  .srn-tab { padding-block: var(--gap-12); }
 }
-/* The switch doesn't fit beside the title (below 1024, or a narrow Pane): its own row under the title row, at the start
-   on the web (decision 1B, Dec 15, 2026); the iPhone app keeps it centred under the large title, as iOS does. */
+/* The switch doesn't fit beside the title (below 1024, or a narrow Pane): its own row under the title row, at the start,
+   on the web and on the iPhone (decisions 1B and 1A, Dec 15, 2026). */
 .srn-page-bar.has-nav:not(.is-nav-inline) { flex-wrap: wrap; row-gap: var(--gap-16); }
 .srn-page-bar.has-nav:not(.is-nav-inline) > .srn-page-toggles { order: 3; flex: 1 1 100%; justify-content: flex-start; }
-html[data-platform="ios"] .srn-page-header--inline.is-toggles-centred .srn-page-bar:not(.is-nav-inline) > .srn-page-toggles { justify-content: center; }
+/* A ghost Button alone in its row (the views on a phone, Sort) keeps its text on the title's edge (SR-285): only its hover
+   fill reaches past it. */
+.srn-page-toggles > .srn-table-bar.is-narrow > .srn-button, .lh-sort-row > .srn-button { margin-inline-start: calc((var(--gap-16) + var(--stroke-default)) * -1); }
 /* One line for the title while the bar measures it, so the measure is the same in both layouts. */
 @media (min-width: 1024px) { .srn-page-bar.has-nav > .srn-page-title { white-space: nowrap; } }
 @media (max-width: 767px) {

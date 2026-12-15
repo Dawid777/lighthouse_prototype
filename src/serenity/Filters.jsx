@@ -8,6 +8,7 @@ import { Dialog, Modal, Sheet, Popover, Menu, MenuItem, toast } from './Overlays
 import { EmptyState } from './Content.jsx';
 import { Icon } from '../icons.jsx';
 import { useMedia } from '../hooks.js';
+import { IOS } from '../platform.js';
 
 // One way to filter and sort every list (Dec 10, 2026; Serenity Filters SR-189 to SR-198 and SR-331, Column, SR-192, SR-287):
 // Cards, Transactions, Payments, Invoices, Customers and Tasks use these pieces and nothing else.
@@ -90,7 +91,8 @@ export function FiltersDialog({ filters }) {
       </div>
     </Dialog>
   );
-  return phone
+  // On the iPhone the Modal is the app's own bottom sheet (ios.css): the X leading, the title centred, an opaque surface.
+  return phone && !IOS
     ? <Sheet position="bottom" isOpen={isOpen} onOpenChange={(o) => !o && close()}>{dialog}</Sheet>
     : <Modal width="m" isOpen={isOpen} onOpenChange={(o) => !o && close()}>{dialog}</Modal>;
 }

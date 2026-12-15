@@ -392,7 +392,7 @@ export function App({ initial, initialTheme, lab = false }) {
   ];
 
   // The Account Menu (Figma Settings 1.0.e Account menu): the company and role as the section title, Settings, Preferences,
-  // Privacy and data, Help and Log out. The prototype adds the Prototype map and the theme (Light, Dark, System).
+  // Privacy and data, Help and Log out. The prototype adds the Prototype map and the theme (Auto, Light, Dark, as in Settings).
   const accountMenu = (
     <Menu aria-label="Account" onAction={(k) => {
       if (k === 'settings') location.hash = '#/settings';
@@ -410,9 +410,9 @@ export function App({ initial, initialTheme, lab = false }) {
       </MenuSection>
       <MenuSeparator />
       <MenuSection title={<span className="text-caption-strong-small">Theme</span>} selectionMode="single" selectedKeys={[theme]} onSelectionChange={(keys) => { const [k] = [...keys]; if (k) chooseTheme(k); }}>
+        <MenuItem id="system">Auto</MenuItem>
         <MenuItem id="light">Light</MenuItem>
         <MenuItem id="dark">Dark</MenuItem>
-        <MenuItem id="system">System</MenuItem>
       </MenuSection>
       <MenuSeparator />
       <MenuItem id="logout">Log out</MenuItem>

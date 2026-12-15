@@ -132,8 +132,9 @@ const InvoiceList = React.memo(function InvoiceList({ preset = {}, openId }) {
   const count = (l) => `${l.length} ${l.length === 1 ? 'invoice' : 'invoices'}`;
   const roomy = useMedia('(min-width: 768px)');
   const wide1024 = useMedia('(min-width: 1024px)');
-  const headViews = wide1024 && !IOS;
   const slim = wide1024 && !!openId;
+  const roomier = useMedia('(min-width: 1280px)');
+  const tight = slim && !roomier; // a panel under 1280 leaves the table under 500
   const openRow = (k) => (dockedNow() ? navAside : go)(`#/invoices/${k}`);
   const rows = list.map((i) => ({
     id: i.id, Status: <Tone tone={listTone[i.status]}>{listLabel[i.status]}</Tone>, StatusText: listLabel[i.status],
@@ -156,8 +157,8 @@ const InvoiceList = React.memo(function InvoiceList({ preset = {}, openId }) {
   const skel = (w) => <span className="srn-skeleton" style={{ width: w }} />;
   return (
     <div className="lh-inv-wide lh-contents">
-      <Header inline togglesCentred title="Invoices"
-        toggles={headViews && ready && !none ? <TableBar part="views" views={LIST_VIEWS} value={view} onChange={setView} /> : undefined}
+      <Header inline title="Invoices"
+        toggles={!ready || none ? undefined : IOS ? <SegmentedControl label="View" items={LIST_VIEWS} value={view} onChange={setView} /> : <TableBar part="views" views={LIST_VIEWS} value={view} onChange={setView} />}
         actions={<PageActions tools={ready && !none ? <>{!IOS && search.tool}<FilterButton filters={filters} /></> : null}
           more={ready && !none ? [
             { id: 'reminders', label: 'Reminder settings', icon: 'notifications', onPress: () => go('#/invoices/reminders') },
@@ -182,8 +183,6 @@ const InvoiceList = React.memo(function InvoiceList({ preset = {}, openId }) {
                 ? <div key={f.label} className="lh-inv-tile">{skel(120)}{skel(140)}{skel(64)}</div>
                 : <InvTile key={f.label} {...f} />))}
             </div>}
-          {!IOS && !headViews && !busy && <div className="lh-views-row"><TableBar part="views" views={LIST_VIEWS} value={view} onChange={setView} /></div>}
-          {IOS && <SegmentedControl label="View" items={LIST_VIEWS} value={view} onChange={setView} />}
           {search.rowBare}
           <FilterTags filters={filters} shown={list.length} noun={['invoice', 'invoices']} />
           {(IOS || !roomy) && inView.length > 0 && !busy && <div className="lh-sort-row"><SortButton sorts={INV_SORTS} sort={sort} onSortChange={setSort} /></div>}
@@ -198,7 +197,7 @@ const InvoiceList = React.memo(function InvoiceList({ preset = {}, openId }) {
                         sub: i.status === 'draft' ? 'Not sent' : `${i.id} · ${i.status === 'paid' ? `paid ${i.paidOn}` : `due ${i.due}`}`, value: fmt(totalOf(i)) }))} />
                   : empty)
                 : <Table variant="lh2" label="Invoices" rows={rows} onAction={openRow} currentKey={openId} empty={empty} sorts={INV_SORTS} sort={sort} onSortChange={setSort}
-                    columns={[{ label: 'Status', width: wide1024 ? '12%' : '16%' }, { label: 'Customer', strong: true, width: wide1024 && !slim ? '25%' : '34%' },
+                    columns={tight ? [{ label: 'Status', width: '23%' }, { label: 'Customer', strong: true, width: '33%' }, { label: 'Amount', align: 'end', strong: true, width: '19%' }, { label: 'Due', muted: true }] : [{ label: 'Status', width: wide1024 ? '12%' : '16%' }, { label: 'Customer', strong: true, width: wide1024 && !slim ? '25%' : '34%' },
                       { label: 'Amount', align: 'end', strong: true, width: wide1024 && !slim ? '13%' : '20%' }, { label: 'Due', muted: true, width: wide1024 && !slim ? '15%' : undefined },
                       wide1024 && !slim && { label: 'Invoice', muted: true, width: '13%' }, wide1024 && !slim && { label: 'Sent', muted: true }].filter(Boolean)} />}
           {!busy && list.length > 0 && <p className="text-body-small lh-secondary">Showing {list.length} of {list.length}</p>}

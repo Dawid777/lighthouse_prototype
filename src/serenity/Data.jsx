@@ -197,8 +197,9 @@ export function Breadcrumbs({ items }) {
 // and the page actions at the trailing edge. inline (the Cards frames): Badges sit above the title; from 1024 the
 // SegmentedControl or Tabs (toggles, the Navigation slot) sits right after the title, Gap/24, at the start of the title
 // row (user, decision 1B, Dec 15, 2026; a departure from the centred Serenity Navigation slot); when it doesn't fit it
-// takes its own row under the title, at the start (centred under the iPhone's large title with togglesCentred).
-// navCentred: kept for the screens that pass it; the layout needs only toggles.
+// takes its own row under the title, at the start, at every width and on the iPhone too (user, decision 1A, 1:51pm Dec 15,
+// 2026: the views always right under the title). Below 1024 the title and the actions share one line: the actions never wrap,
+// a long title wraps inside its own column (decision 2A).
 // "A tablet width uses desktop while it fits, then mobile" (PageHeader breakpoint): from 1024 the bar measures the natural
 // widths of the title, the switch and the actions and keeps them in one row while they fit (is-nav-inline). When they
 // don't, the secondary action moves into More first (HeaderCompact; user, decision 1A, Dec 14, 2026); only when even that
@@ -246,12 +247,12 @@ function useNavInline(barRef, hasNav) {
   return hasNav ? fit : { inline: false, compact: false };
 }
 
-export function Header({ title, caption, crumbs, badges, toggles, actions, description, inline, togglesCentred, navCentred, titleHiddenOnPhone }) {
+export function Header({ title, caption, crumbs, badges, toggles, actions, description, inline, titleHiddenOnPhone }) {
   const barRef = React.useRef(null);
   const { inline: navInline, compact } = useNavInline(barRef, !!(inline && toggles));
   if (inline) {
     return (
-      <header className={cx('srn-page-header', 'srn-page-header--rich', 'srn-page-header--inline', togglesCentred && 'is-toggles-centred', navCentred && 'is-nav-centred')}>
+      <header className={cx('srn-page-header', 'srn-page-header--rich', 'srn-page-header--inline')}>
         {crumbs && <Breadcrumbs items={crumbs} />}
         {badges && <div className="srn-page-badges">{badges}</div>}
         <div ref={barRef} className={cx('srn-page-bar', toggles && 'has-nav', navInline && 'is-nav-inline')}>
