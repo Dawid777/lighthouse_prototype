@@ -158,7 +158,7 @@ const InvoiceList = React.memo(function InvoiceList({ preset = {}, openId }) {
     <div className="lh-inv-wide lh-contents">
       <Header inline togglesCentred title="Invoices"
         toggles={headViews && ready && !none ? <TableBar part="views" views={LIST_VIEWS} value={view} onChange={setView} /> : undefined}
-        actions={<PageActions tools={ready && !none ? <>{!IOS && search.tool}<FilterButton filters={filters} /></> : null}
+        actions={<PageActions tools={ready && !none ? <>{!IOS && search.tool}<FilterButton filters={filters} />{(IOS || !roomy) && inView.length > 0 && <SortButton sorts={INV_SORTS} sort={sort} onSortChange={setSort} />}</> : null}
           more={ready && !none ? [
             { id: 'reminders', label: 'Reminder settings', icon: 'notifications', onPress: () => go('#/invoices/reminders') },
             { id: 'export', label: 'Export as CSV', icon: 'download', onPress: () => toast('Invoices exported', 'success', { description: `${list.length} rows as CSV` }) },
@@ -186,7 +186,6 @@ const InvoiceList = React.memo(function InvoiceList({ preset = {}, openId }) {
           {IOS && <SegmentedControl label="View" items={LIST_VIEWS} value={view} onChange={setView} />}
           {search.rowBare}
           <FilterTags filters={filters} shown={list.length} noun={['invoice', 'invoices']} />
-          {(IOS || !roomy) && inView.length > 0 && !busy && <div className="lh-sort-row"><SortButton sorts={INV_SORTS} sort={sort} onSortChange={setSort} /></div>}
           {busy
             ? <div className="lh-skeleton-rows motion-loop-shimmer" aria-hidden="true">{[0, 1, 2, 3, 4].map((n) => <div key={n} className="lh-skeleton-row">{skel(64)}{skel(roomy ? 200 : 140)}{skel(80)}{roomy && skel(96)}</div>)}</div>
             : filters.applied && !list.length

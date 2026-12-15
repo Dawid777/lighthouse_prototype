@@ -17,8 +17,8 @@ import { useMedia } from '../hooks.js';
 //   count; nothing left is the EmptyState "No <things> match these filters" with Clear filters.
 //   Sorting: from 768 a sortable column header opens its column Menu (Sort ascending, Sort descending), never sorting on a
 //   press; only the sorted column shows its arrow and a strong title (Table in Data.jsx). On a phone, and on the Tasks board,
-//   the Sort button (ghost, the sort icon, named by the current order, a chevron) opens a Menu of the orders. Sorting lives
-//   there and never in the filters dialog (SR-192).
+//   the sort Button: Icon beside the filters icon opens a Menu of the orders (decision 2A, Dec 15, 2026; departs from SR-287,
+//   which asks for a labelled Button over the list). Sorting lives there and never in the filters dialog (SR-192).
 
 // fields: [{ id, label, options: [string], get: (item) => value }]
 const none = (fields) => Object.fromEntries(fields.map((f) => [f.id, []]));
@@ -115,16 +115,18 @@ export function sortItems(items, sorts, sort) {
   }).map(([it]) => it);
 }
 
-// The Sort button (SR-287): ghost, the sort icon leading and a chevron trailing, named by the current order; its Menu lists
-// every order with a check on the current one. "Sort" while the list keeps its own order.
+// The Sort icon (decision 2A, Dec 15, 2026): a ghost Button: Icon in the PageHeader after the filters icon, on every list that
+// has no column headers to sort from (a phone, the iPhone app, the Tasks board). Its Menu lists every order with a check on the
+// current one; the current order is in the accessible name, and a dot on the corner says that one applies.
 export function SortButton({ sorts, sort, onSortChange, size = 's', label = 'Sort' }) {
   const options = sorts.flatMap((s) => ['ascending', 'descending'].map((direction) => ({ id: `${s.id}|${direction}`, label: orderName(s, { direction }) })));
   const current = sort && options.find((o) => o.id === `${sort.column}|${sort.direction}`);
   return (
     <MenuTrigger>
-      <Button size={size} variant="ghost" tone="secondary" aria-label={current ? `Sorted by ${current.label}` : label} className="lh-sort-button"
-        leading={<Icon name="sort" size={16} />} trailing={<Icon name="chevron-down" size={16} />}>{current ? current.label : label}</Button>
-      <Popover placement="bottom start" className="srn-popover--menu">
+      <ButtonIcon size={size} isSquare={false} aria-label={current ? `Sorted by ${current.label}` : label} className="lh-sort-trigger">
+        <Icon name="sort" size={16} />{current && <span className="lh-sort-dot" aria-hidden="true" />}
+      </ButtonIcon>
+      <Popover placement="bottom end" className="srn-popover--menu">
         <Menu aria-label="Sort by" selectionMode="single" selectedKeys={current ? [current.id] : []}
           onAction={(k) => { const [column, direction] = String(k).split('|'); onSortChange({ column, direction }); }}>
           {options.map((o) => <MenuItem key={o.id} id={o.id}>{o.label}</MenuItem>)}

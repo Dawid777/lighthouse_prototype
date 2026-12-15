@@ -145,7 +145,7 @@ function CardList({ preset = {}, selected: openId }) {
   const actions = (
     <>
       <PageActions
-        tools={<>{search.tool}<FilterButton filters={filters} /></>}
+        tools={<>{search.tool}<FilterButton filters={filters} />{!wide && load === 'ready' && listed.length > 0 && <SortButton sorts={CARD_SORTS} sort={sort} onSortChange={setSort} />}</>}
         more={[{ id: 'export', label: 'Export as CSV', icon: 'download', onPress: () => exportCsv(cards) }]}
         primary={{ id: 'new', label: 'New card', icon: 'plus', onPress: () => go('#/cards/new') }} />
     </>
@@ -162,11 +162,10 @@ function CardList({ preset = {}, selected: openId }) {
       {/* Lighthouse 2.0, Dec 11, 2026 (user, 19:43): on the web no number and no row of big cards over the list. The
           list names every card with its thumbnail, and a card's picture shows where it opens: in the docked panel
           from 1024, on its page below. The iPhone keeps the number and the cards (iOS 2.0 Cards) until decided. */}
-      {/* The saved views, and on a phone Sort under them in the same block (as Payments). */}
+      {/* The saved views; a phone sorts from the sort icon in the PageHeader, from 768 the column headers sort. */}
       {load === 'ready' && !IOS && !full && (
         <div className="lh-section lh-stack">
           <div className="lh-views-row"><TableBar part="views" views={CARD_VIEWS} value={saved} onChange={setSaved} /></div>
-          {!wide && listed.length > 0 && <div className="lh-sort-row"><SortButton sorts={CARD_SORTS} sort={sort} onSortChange={setSort} /></div>}
         </div>
       )}
       {load === 'ready' && IOS && (
@@ -195,8 +194,6 @@ function CardList({ preset = {}, selected: openId }) {
       {search.row}
       {/* FilterBar (SR-189): "Status is Suspended" with Clear all and the result count, only while a filter applies. */}
       {filters.applied && load !== 'error' && <div className="lh-section"><FilterTags filters={filters} shown={cards.length} /></div>}
-      {/* On a phone the list sorts from the Sort button over it (SR-287); from 768 the column headers sort. */}
-      {IOS && load === 'ready' && listed.length > 0 && <div className="lh-section lh-sort-row"><SortButton sorts={CARD_SORTS} sort={sort} onSortChange={setSort} /></div>}
       <div className="lh-section" data-open-card={openId || ''}>
         {load === 'error'
           ? <EmptyState size="m" headingLevel={2} icon="cloud-off" title="We couldn’t load cards" description="Check your connection and try again." action={<Button size="s" variant="outlined" tone="secondary" onPress={() => setLoad('ready')}>Try again</Button>} />
