@@ -7,7 +7,7 @@
   "redirects": [
     {
       "source": "/",
-      "has": [{ "type": "host", "value": "lighthouse-ios.vercel.app" }],
+      "has": [{ "type": "host", "value": "lighthouse-ios.*\\.vercel\\.app" }],
       "destination": "/ios-2/",
       "permanent": false
     },

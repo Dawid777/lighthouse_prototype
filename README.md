@@ -27,6 +27,7 @@ for the phone, on the same data and reducer as the web app (`src/data.js`). Four
 plus for every money action; money flows start with the amount on an in-app keypad; short tasks are bottom sheets; Face ID
 stands before money leaves and before card details show. Scenarios: `src/mobile/scenarios.js` (151). QA: `node qa/ios2.mjs`
 (every scenario at 390, Light and Dark; `WIDE=1` for 768) and `node qa/ios2-flows.mjs` (23 journeys). `/ios/` stays as it was.
+Its own Vercel project, `lighthouse-ios`, builds the same repository; on its addresses the root opens `/ios-2/` (vercel.json).
 
 A clickable prototype of the Lighthouse web app, built on **Serenity 2.0**: React Aria Components styled with the Serenity tokens and motion patterns, in Light and Dark, at every width. It is built in stages and deployed on Vercel. It is for trying and testing flows, not production code: component and prop names follow Serenity, and the shipping code stays with the developers.
 
