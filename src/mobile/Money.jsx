@@ -69,20 +69,21 @@ export function Home() {
   return (
     <Screen title={`${hour}, ${state.settings.first}`} actions={bell}>
       {load === 'loading' ? <><div className="m-hero"><span className="text-body-medium m-hero-label">Total balance · USDC</span><Skeleton rows={1} /></div><Skeleton rows={5} /></> : (
-        <>
-          <div className="m-hero">
+        <div className="d-cols">
+          <div className="d-main">
+          <div className="m-hero o-1">
             <span className="text-body-medium m-hero-label">Total balance · USDC</span>
             <Money value={empty ? 0 : total(state)} className="text-display-small" />
             <span className="text-body-medium m-secondary">{empty ? 'Add money to start using your account.' : <><span className="num">{fmt(operating.available)}</span> ready to spend</>}</span>
           </div>
-          <div className="m-quicks">
+          <div className="m-quicks o-2">
             <Quick icon="plus" label="Add money" primary onPress={() => app.open('add')} />
             <Quick icon="send" label="Send" isDisabled={empty} onPress={() => app.open('send')} />
             <Quick icon="file" label="Invoice" onPress={() => app.open('invoice-new')} />
             <Quick icon="transfer" label="Move" isDisabled={empty} onPress={() => app.open('move')} />
           </div>
           {!empty && task && !state.dismissed?.[task.id] && (
-            <section className="m-ask" aria-label="Needs you">
+            <section className="m-ask o-3" aria-label="Needs you">
               <div className="m-ask-top">
                 <Circle icon={task.icon} tone="amber" />
                 <div className="m-ask-text">
@@ -97,7 +98,17 @@ export function Home() {
               </div>
             </section>
           )}
-          <Group title="Accounts" plain>
+          {empty ? (
+            <div className="o-6"><EmptyState size="m" icon="inbox" title="No money yet" description="Add money from your bank or a wallet. It shows up here as soon as it arrives."
+              action={<Button size="m" variant="solid" tone="primary" onPress={() => app.open('add')}>Add money</Button>} /></div>
+          ) : (
+            <Group title="Latest" link="See all" href="#/activity" className="o-6">
+              {state.transactions.slice(0, 4).map((t) => <TxRow key={t.id} t={t} withDay />)}
+            </Group>
+          )}
+          </div>
+          <div className="d-rail">
+          <Group title="Accounts" plain className="o-4">
             <div className="m-tiles">
               {state.accounts.map((a) => (
                 <AriaButton key={a.id} className={(s) => cx('m-tile motion-feedback-press', focusRing(s))} onPress={() => app.go(`#/accounts/${a.id}`)}>
@@ -109,7 +120,7 @@ export function Home() {
             </div>
           </Group>
           {!empty && (
-            <div className="m-pair">
+            <div className="m-pair o-5">
               <AriaButton className={(s) => cx('m-tile motion-feedback-press', focusRing(s))} onPress={() => app.go('#/invoices')}>
                 <span className="text-body-medium m-secondary">Owed to you</span>
                 <Money value={owed.reduce((s, i) => s + invTotal(i), 0)} className="text-body-strong-large" />
@@ -122,23 +133,16 @@ export function Home() {
               </AriaButton>
             </div>
           )}
-          {empty ? (
-            <EmptyState size="m" icon="inbox" title="No money yet" description="Add money from your bank or a wallet. It shows up here as soon as it arrives."
-              action={<Button size="m" variant="solid" tone="primary" onPress={() => app.open('add')}>Add money</Button>} />
-          ) : (
-            <Group title="Latest" link="See all" href="#/activity">
-              {state.transactions.slice(0, 4).map((t) => <TxRow key={t.id} t={t} withDay />)}
-            </Group>
-          )}
           {!empty && (
-            <Group title={state.month.label} link="Insights" href="#/insights" plain>
+            <Group title={state.month.label} link="Insights" href="#/insights" plain className="o-7">
               <div className="m-pair">
                 <div className="m-tile"><span className="text-body-medium m-secondary">Money in</span><Money value={state.month.moneyIn} sign className="text-body-strong-large" /></div>
                 <div className="m-tile"><span className="text-body-medium m-secondary">Money out</span><Money value={-state.month.moneyOut} className="text-body-strong-large" /></div>
               </div>
             </Group>
           )}
-        </>
+          </div>
+        </div>
       )}
     </Screen>
   );

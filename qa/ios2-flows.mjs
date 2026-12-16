@@ -5,7 +5,8 @@ import { existsSync } from 'node:fs';
 const BASE = process.env.BASE || 'http://localhost:4173/ios-2/';
 const chrome = process.env.CHROME || (existsSync('/usr/bin/google-chrome') ? '/usr/bin/google-chrome' : undefined);
 const browser = await chromium.launch({ executablePath: chrome, args: ['--no-sandbox'] });
-const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
+const DESKTOP = !!process.env.DESKTOP;
+const ctx = await browser.newContext({ viewport: DESKTOP ? { width: 1440, height: 900 } : { width: 390, height: 844 }, reducedMotion: 'reduce' });
 await ctx.route(/rsms\.me/, (r) => r.abort());
 let pass = 0; const fails = [];
 const check = async (name, fn) => {
@@ -19,7 +20,7 @@ const tap = (page, name, role = 'button') => page.getByRole(role, { name, exact:
 const see = (page, text) => page.getByText(text, { exact: false }).first().waitFor({ timeout: 4000 });
 const keys = async (page, digits) => { for (const d of digits) await page.getByRole('group', { name: 'Amount keypad' }).getByRole('button', { name: d === '.' ? 'Decimal point' : d, exact: true }).click(); };
 
-await check('sign in with Face ID', async (p) => { await open(p); await tap(p, 'Sign in with Face ID'); await see(p, 'Morning, Dawid'); await see(p, '1,787,361'); });
+await check('sign in with Face ID', async (p) => { await open(p); await tap(p, DESKTOP ? 'Sign in with a passkey' : 'Sign in with Face ID'); await see(p, 'Morning, Dawid'); await see(p, '1,787,361'); });
 await check('sign up to verified', async (p) => {
   await open(p, '&screen=start'); await tap(p, 'Create account'); await tap(p, 'Singapore'); await tap(p, 'Continue');
   await p.getByRole('textbox', { name: 'Email' }).fill('amara@example.com'); await tap(p, 'Continue');
@@ -55,7 +56,7 @@ await check('new card', async (p) => { await open(p, '&screen=card-new'); await 
 await check('report a card lost', async (p) => { await open(p, '&screen=card-report'); await tap(p, 'Report and replace'); await see(p, 'Replaces'); });
 await check('pay a bill', async (p) => { await open(p, '&screen=bills'); await tap(p, /Tax Bureau Inc/); await tap(p, 'Pay 11,600.00 USDC'); await see(p, 'paid to Tax Bureau Inc'); });
 await check('new invoice', async (p) => {
-  await open(p, '&screen=invoices'); await tap(p, 'New invoice'); await tap(p, 'Continue'); await see(p, 'Choose who the invoice is for');
+  await open(p, '&screen=invoices'); await tap(p, 'New invoice'); await p.getByRole('dialog').getByRole('button', { name: 'Continue' }).click(); await see(p, 'Choose who the invoice is for');
   await tap(p, /Choose a customer/); await tap(p, /Acme Corp/); await tap(p, 'Add item'); await p.getByLabel('What is it?').fill('Logo'); await p.getByLabel('Price').fill('900'); await p.getByRole('dialog').last().getByRole('button', { name: 'Add item' }).click();
   await tap(p, 'Continue'); await tap(p, 'Continue'); await tap(p, 'Send invoice'); await see(p, 'is on its way'); await tap(p, 'See invoice'); await see(p, '900');
 });
@@ -63,9 +64,9 @@ await check('remind and mark an invoice paid', async (p) => { await open(p, '&sc
 await check('customer to pay and invoice', async (p) => { await open(p, '&screen=customers'); await p.getByLabel('Search customers').fill('acme'); await tap(p, /Acme Corp/, 'link'); await see(p, 'Open now'); await tap(p, 'Pay'); await see(p, 'To Acme Corp'); });
 await check('task: send a document', async (p) => { await open(p, '&screen=tasks'); await tap(p, /Send a proof of address/); await tap(p, /Choose a file/); await tap(p, 'Send document'); await see(p, 'We’re looking at it'); await tap(p, 'In review 5', 'radio'); await see(p, 'Proof of address'); });
 await check('task: activate a card', async (p) => { await open(p, '&screen=task-activate'); await p.getByLabel('Last 4 digits').fill('3745'); await tap(p, 'Activate card'); await see(p, 'Spare card activated'); });
-await check('tabs and the plus', async (p) => { await open(p, '&screen=home'); await tap(p, 'Cards', 'link'); await see(p, 'Left to spend'); await tap(p, 'Activity', 'link'); await see(p, 'Aug 27, 2026'); await tap(p, 'More', 'link'); await see(p, 'Get paid and pay'); await tap(p, 'Send, add, move or request money'); await see(p, 'What do you want to do?'); });
+await check('tabs and the plus', async (p) => { await open(p, '&screen=home'); await tap(p, 'Cards', 'link'); await see(p, 'Left to spend'); await tap(p, 'Activity', 'link'); await see(p, 'Aug 27, 2026'); if (DESKTOP) { await tap(p, 'Invoices', 'link'); await see(p, 'Outstanding'); await tap(p, 'New'); } else { await tap(p, 'More', 'link'); await see(p, 'Get paid and pay'); await tap(p, 'Send, add, move or request money'); } await see(p, 'What do you want to do?'); });
 await check('dark mode from settings', async (p) => { await open(p, '&screen=settings-appearance'); await tap(p, 'Dark'); if ((await p.evaluate(() => document.documentElement.dataset.theme)) !== 'dark') throw new Error('theme not dark'); });
-await check('back goes up from a deep link', async (p) => { await open(p, '&screen=invoice-unpaid'); await tap(p, 'Back'); await see(p, 'Outstanding'); await tap(p, 'Back'); await see(p, 'Get paid and pay'); });
+await check('back goes up from a deep link', async (p) => { await open(p, '&screen=invoice-unpaid'); await tap(p, 'Back'); await see(p, 'Outstanding'); if (!DESKTOP) { await tap(p, 'Back'); await see(p, 'Get paid and pay'); } });
 await browser.close();
 console.log(`${pass} of ${pass + fails.length} flows pass`); fails.forEach((f) => console.log('FAIL', f));
 process.exit(fails.length ? 1 : 0);

@@ -10,7 +10,7 @@ const BASE = process.env.BASE || 'http://localhost:4173/ios-2/';
 const OUT = process.env.OUT || 'qa/report/ios2';
 const only = process.argv.slice(2);
 const ids = GROUPS.flatMap(([, items]) => items.map((s) => s.id)).filter((id) => !only.length || only.includes(id));
-const sizes = process.env.WIDE ? [[768, 1024]] : [[390, 844]];
+const sizes = process.env.SIZE ? [process.env.SIZE.split('x').map(Number)] : process.env.WIDE ? [[768, 1024]] : [[390, 844]];
 const themes = (process.env.THEMES || 'light,dark').split(',');
 mkdirSync(OUT, { recursive: true });
 const chrome = process.env.CHROME || (existsSync('/usr/bin/google-chrome') ? '/usr/bin/google-chrome' : undefined);
@@ -39,7 +39,7 @@ for (const [w, h] of sizes) for (const theme of themes) {
         if (!scroller && (r.right > vw + 1 || r.left < -1)) out.push(`leaves the screen: ${el.textContent.trim().slice(0, 40) || el.getAttribute('aria-label')}`);
         const hit = el.matches('input') ? el.closest('.srn-field-group, .m-search, label')?.getBoundingClientRect() || r : r;
         const after = el.matches('.is-plate') ? 8 : 0;
-        if (el.matches('button, a') && !el.closest('.srn-toast') && (hit.height + after < 43.5 || hit.width + after < 43.5) && !el.matches('.m-link, .srn-otp *, .m-search-clear')) out.push(`touch target ${Math.round(hit.width)}×${Math.round(hit.height)}: ${el.textContent.trim().slice(0, 40) || el.getAttribute('aria-label')}`);
+        if (vw < 1024 && el.matches('button, a') && !el.closest('.srn-toast') && (hit.height + after < 43.5 || hit.width + after < 43.5) && !el.matches('.m-link, .srn-otp *, .m-search-clear')) out.push(`touch target ${Math.round(hit.width)}×${Math.round(hit.height)}: ${el.textContent.trim().slice(0, 40) || el.getAttribute('aria-label')}`);
       }
       if (document.documentElement.scrollWidth > vw + 1) out.push('the page scrolls sideways');
       return out;

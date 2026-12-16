@@ -60,6 +60,8 @@ export function Cards({ id }) {
           <AriaButton className={(s) => cx('m-pillbtn is-bare text-label-medium motion-feedback-press', focusRing(s))} onPress={() => app.go('#/cards/all')}>All {cards.length}</AriaButton>
         </div>
       )}
+      <div className="d-cols d-cols--even">
+      <div className="d-main">
       <PaymentCard name={card.name} last4={card.last4} design={card.design} format={card.type} frozen={card.frozen} status={off ? 'Unavailable' : undefined} />
       {approval && (
         <section className="m-ask" aria-label="Approve a payment">
@@ -89,6 +91,9 @@ export function Cards({ id }) {
         <Quick icon="more" label="More" onPress={() => setMore(true)} />
       </div>
       {card.frozen && <p className="text-body-medium m-secondary">Frozen {card.frozenAt ? `since ${card.frozenAt}` : ''}. Nothing can be paid with this card until you unfreeze it.</p>}
+      <Facts items={[['Spends from', card.account], ['Created', card.created], card.replaces && ['Replaces', `Card ••${card.replaces}`], card.inWallet && ['Apple Wallet', 'Added']]} />
+      </div>
+      <div className="d-rail">
       <Group title="Latest on this card" link={all ? undefined : `All ${tx.length}`} onLink={() => setAll(true)}>
         {(all ? tx : tx.slice(0, 4)).map((t) => (
           <Row key={t.id} leading={<Circle icon={t.amount > 0 ? 'arrow-down-left' : 'credit-card'} tone={t.amount > 0 ? 'green' : undefined} />} title={t.merchant} sub={`${t.type} · ${t.date}`}
@@ -109,7 +114,8 @@ export function Cards({ id }) {
           </div>
         </Group>
       )}
-      <Facts items={[['Spends from', card.account], ['Created', card.created], card.replaces && ['Replaces', `Card ••${card.replaces}`], card.inWallet && ['Apple Wallet', 'Added']]} />
+      </div>
+      </div>
       <Sheet isOpen={more} onClose={() => setMore(false)} title={`${card.name} ••${card.last4}`}>
         <ul className="m-list">
           {!card.inWallet && !off && <Row leading={<Circle icon="wallet" />} title="Add to Apple Wallet" sub="Pay with your iPhone" chevron onPress={() => { dispatch({ type: 'card-wallet', id: card.id }); setMore(false); toast('Added to Apple Wallet', 'success'); }} />}
@@ -181,7 +187,7 @@ export function CardSettings({ id }) {
         <div className="m-switches">
           {CATEGORIES.map(([key, label]) => <Switch key={key} isSelected={!!cats[key]} onChange={(on) => setCats({ ...cats, [key]: on })}>{label}</Switch>)}
         </div>
-        <p className="text-body-small m-secondary">Changing a limit or where the card works asks for Face ID.</p>
+        <p className="text-body-small m-secondary">Changing a limit or where the card works asks for {app.id.your}.</p>
       </Group>
     </Screen>
   );
@@ -284,7 +290,7 @@ export function CardApproveSheet({ isOpen, onClose, expired }) {
   if (expired) return <Sheet isOpen={isOpen} onClose={onClose} title="This request ran out" footer={<Button size="l" onPress={() => done('Request closed')}>OK</Button>}><p className="text-body-large">The payment to {a.merchant} wasn’t approved in time and didn’t go through. Start it again in the shop.</p></Sheet>;
   return (
     <Sheet isOpen={isOpen} onClose={onClose} title="Approve this payment?"
-      footer={<><Button size="l" onPress={async () => { if (await app.faceId()) done(`Payment to ${a.merchant} approved`); }}>Approve with Face ID</Button><Button size="l" variant="outlined" tone="secondary" onPress={() => done('Payment declined')}>Decline</Button></>}>
+      footer={<><Button size="l" onPress={async () => { if (await app.faceId()) done(`Payment to ${a.merchant} approved`); }}>Approve with {app.id.a}</Button><Button size="l" variant="outlined" tone="secondary" onPress={() => done('Payment declined')}>Decline</Button></>}>
       <div className="m-profile"><Circle size="l" icon="lock" tone="sunken" /><Money value={a.amount} className="text-display-small" /><span className="text-body-large">{a.merchant}</span></div>
       <Facts items={[['Card', `${card.name} ••${card.last4}`], ['Where', 'Online'], ['Approve within', '4 minutes']]} />
       <p className="text-body-small m-secondary">Only approve a payment you started yourself.</p>

@@ -71,11 +71,11 @@ export function Settings({ page }) {
     return (
       <Screen title="Security" back>
         <div className="m-switches">
-          <Switch isSelected={faceId} onChange={async (on) => { if (on || await app.faceId()) { setFaceId(on); toast(on ? 'Face ID is on' : 'Face ID is off', 'success'); } }} description="Sign in and approve payments with your face">Face ID</Switch>
+          <Switch isSelected={faceId} onChange={async (on) => { if (on || await app.faceId()) { setFaceId(on); toast(`${app.id.cap} is ${on ? 'on' : 'off'}`, 'success'); } }} description={app.desktop ? 'Sign in and approve payments with your fingerprint or the PIN of this computer' : 'Sign in and approve payments with your face'}>{app.id.cap}</Switch>
         </div>
         <Group title="Where you’re signed in">
-          <Row leading={<Circle icon="lock" />} title="This iPhone" sub="Singapore · now" />
-          <Row leading={<Circle icon="sidebar" />} title="Safari on a Mac" sub="Singapore · Oct 30, 2026" note="Sign out" onPress={() => toast('Signed out of Safari on a Mac', 'success')} />
+          <Row leading={<Circle icon="lock" />} title={app.desktop ? 'This computer' : 'This iPhone'} sub="Singapore · now" />
+          <Row leading={<Circle icon="sidebar" />} title={app.desktop ? 'Lighthouse on an iPhone' : 'Safari on a Mac'} sub="Singapore · Oct 30, 2026" note="Sign out" onPress={() => toast('Signed out of the other device', 'success')} />
         </Group>
       </Screen>
     );
@@ -83,7 +83,7 @@ export function Settings({ page }) {
   if (page === 'appearance') {
     return (
       <Screen title="Appearance" back>
-        <ul className="m-list">{THEMES.map(([id, label]) => <Option key={id} title={label} isSelected={app.theme === id} onPress={() => app.setTheme(id)} />)}</ul>
+        <ul className="m-list">{THEMES.map(([id, label]) => <Option key={id} title={id === 'system' && app.desktop ? 'Same as this computer' : label} isSelected={app.theme === id} onPress={() => app.setTheme(id)} />)}</ul>
       </Screen>
     );
   }
@@ -128,7 +128,7 @@ export function Settings({ page }) {
     <Screen title="Settings" back>
       <ul className="m-list">
         <Row leading={<Circle icon="user" />} title="Your details" sub={s.email} chevron href="#/settings/account" />
-        <Row leading={<Circle icon="face-id" />} title="Security" sub="Face ID is on" chevron href="#/settings/security" />
+        <Row leading={<Circle icon="face-id" />} title="Security" sub={`${app.id.cap} is on`} chevron href="#/settings/security" />
         <Row leading={<Circle icon="bell" />} title="Notifications" chevron href="#/settings/notifications" />
         <Row leading={<Circle icon="settings" />} title="Appearance" sub={THEMES.find(([id]) => id === app.theme)[1]} chevron href="#/settings/appearance" />
         <Row leading={<Circle icon="shield" />} title="Privacy and data" chevron href="#/settings/privacy" />
@@ -258,11 +258,11 @@ export function SignUp({ step = 'country' }) {
   }
   return (
     <Screen largeTitle={false} title="Create account" back className="has-no-tabs" footer={<>
-      <Button size="l" onPress={async () => { if (await app.faceId()) { toast('Face ID is on', 'success'); app.go('#/verify'); } }}>Turn on Face ID</Button>
+      <Button size="l" onPress={async () => { if (await app.faceId()) { toast(`${app.id.cap} is on`, 'success'); app.go('#/verify'); } }}>{app.desktop ? 'Create a passkey' : 'Turn on Face ID'}</Button>
       <Button size="l" variant="outlined" tone="secondary" onPress={() => app.go('#/verify')}>Not now</Button>
     </>}>
       {bar}
-      <Result tone="wait" icon="face-id" title="Sign in with a look"><p className="text-body-large">Face ID signs you in and approves payments. No password to remember.</p></Result>
+      <Result tone="wait" icon="face-id" title={app.desktop ? 'Sign in without a password' : 'Sign in with a look'}><p className="text-body-large">{app.desktop ? 'A passkey signs you in and approves payments with your fingerprint or the PIN of this computer.' : 'Face ID signs you in and approves payments. No password to remember.'}</p></Result>
     </Screen>
   );
 }
@@ -294,10 +294,10 @@ export function SignIn({ step = 'email' }) {
 export function Lock() {
   const app = useApp();
   const [busy, setBusy] = useState(false);
-  const signIn = async () => { setBusy(true); const ok = await app.faceId({ fail: app.preset.fail }); setBusy(false); if (ok) { toast('Signed in with Face ID', 'success'); app.go('#/home'); } };
+  const signIn = async () => { setBusy(true); const ok = await app.faceId({ fail: app.preset.fail }); setBusy(false); if (ok) { toast('Signed in', 'success'); app.go('#/home'); } };
   return (
     <Screen largeTitle={false} title="Lighthouse" className="has-no-tabs" footer={<>
-      <Button size="l" isPending={busy} onPress={signIn}>Sign in with Face ID</Button>
+      <Button size="l" isPending={busy} onPress={signIn}>Sign in with {app.id.a}</Button>
       <Button size="l" variant="outlined" tone="secondary" onPress={() => app.go('#/signin')}>Use a code from your email</Button>
     </>}>
       <div className="m-result">

@@ -6,6 +6,7 @@ import { resolve } from 'node:path';
 // frozen in src-v1/, which the iOS app, the consoles and the labs keep using), the iOS app at /ios/, and the internal consoles at
 // /compliance/ and /support/, the Home dashboard variants at /home-lab/, and the iOS tab iterations at /ios-lab/.
 // /ios-2/ is the iOS app, version 2 (Dec 16, 2026): a phone-first app of its own in src/mobile/, on the same data as the web app.
+// /desktop/ is that app for a computer (Dec 16, 2026): the same screens with a Sidebar, columns and side panels (src/mobile/desktop.css).
 export default defineConfig({
   plugins: [react()],
   base: '/',
@@ -18,6 +19,7 @@ export default defineConfig({
         support: resolve(__dirname, 'support/index.html'),
         ios: resolve(__dirname, 'ios/index.html'),
         'ios-2': resolve(__dirname, 'ios-2/index.html'),
+        desktop: resolve(__dirname, 'desktop/index.html'),
         'home-lab': resolve(__dirname, 'home-lab/index.html'),
         'ios-lab': resolve(__dirname, 'ios-lab/index.html'),
       },

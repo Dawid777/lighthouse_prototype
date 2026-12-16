@@ -1,0 +1,100 @@
+/* Lighthouse desktop app (Dec 16, 2026): the iOS app 2.0 on a computer. Below 1024 it stays the phone app; from 1024 it
+   gets a Sidebar, an inset canvas (SR-012), columns, side panels in place of bottom sheets and dialogs in place of
+   full-screen flows. Every value is a Serenity token. */
+
+@media (min-width: 1024px) {
+  :root.d-desktop { --m-edge: var(--gap-40); --m-safe-top: 0px; --m-safe-bottom: 0px; /* a length, for calc() */ }
+  :root.d-desktop body { background: var(--color-surface-sunken); }
+  :root.d-desktop .m-app { flex-direction: row; background: var(--color-surface-sunken); }
+  :root.d-desktop .m-tabbar { display: none; }
+
+  /* Sidebar */
+  :root.d-desktop .d-side { flex: none; display: flex; flex-direction: column; gap: var(--gap-20); width: calc(var(--size-160) + var(--size-80)); padding: var(--gap-20) var(--gap-12) var(--gap-12); overflow-y: auto; }
+  .d-brand { display: flex; align-items: center; gap: var(--gap-12); min-height: var(--size-40); padding-inline: var(--gap-12); color: var(--color-text-primary); }
+  .d-side .srn-button { align-self: stretch; }
+  .d-nav { flex: 1 1 0; display: flex; flex-direction: column; gap: var(--gap-16); }
+  .d-nav ul, .d-nav-foot { display: flex; flex-direction: column; gap: var(--gap-2); }
+  .d-nav-item { display: flex; align-items: center; gap: var(--gap-12); min-height: var(--size-40); padding-inline: var(--gap-12); border-radius: var(--radius-control-l); color: var(--color-text-secondary); }
+  .d-nav-item[data-hovered] { background: var(--color-fill-navigation-hover); color: var(--color-text-primary); }
+  .d-nav-item[aria-current="page"] { background: var(--color-fill-navigation-selected); color: var(--color-text-primary); }
+  .d-nav-item span:nth-of-type(1) { flex: 1 1 0; min-width: var(--size-0); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .d-nav-count { flex: none; min-width: var(--size-20); padding: var(--gap-2) var(--gap-6); border-radius: var(--radius-control-full); background: var(--color-fill-amber-subtle); color: var(--color-text-amber-onsubtle); text-align: center; }
+  .d-me img { width: var(--size-24); height: var(--size-24); border-radius: var(--radius-control-full); object-fit: cover; }
+
+  /* The canvas */
+  :root.d-desktop .m-stage { margin: var(--gap-8) var(--gap-8) var(--gap-8) var(--gap-0); border: var(--stroke-default) solid var(--color-stroke-subtle); border-radius: var(--radius-container-l); background: var(--color-surface-default); overflow: hidden; }
+  :root.d-desktop .m-screen.is-large > .m-bar { position: absolute; inset: var(--gap-32) var(--gap-40) auto var(--gap-40); z-index: var(--prim-z-index-sticky); min-height: var(--size-44); padding: var(--gap-0); pointer-events: none; }
+  :root.d-desktop .m-screen.is-large > .m-bar > * { pointer-events: auto; }
+  :root.d-desktop .m-screen.is-large > .m-bar .m-bar-back { margin-inline-start: calc(var(--gap-12) * -1); }
+  :root.d-desktop .m-screen > .m-bar { padding-inline: var(--gap-40); }
+  :root.d-desktop .m-scroll { padding: var(--gap-32) var(--gap-40) var(--gap-64); gap: var(--gap-32); }
+  :root.d-desktop .m-scroll > * { width: 100%; max-width: calc(var(--size-480) + var(--size-360)); }
+  :root.d-desktop .m-scroll > .d-cols { max-width: calc(var(--size-480) * 2 + var(--size-160)); }
+  :root.d-desktop .m-screen.is-large .m-title { min-height: var(--size-44); justify-content: center; padding: var(--gap-0) calc(var(--size-160) + var(--size-80)) var(--gap-0) var(--gap-0); }
+  :root.d-desktop .m-screen.is-large:has(.m-bar-back) .m-title { padding-inline-start: var(--gap-40); }
+  :root.d-desktop .m-title h1 { font-size: var(--type-size-32); line-height: var(--size-40); }
+  :root.d-desktop .m-screen > .m-footer { flex-direction: row; padding: var(--gap-16) var(--gap-40) var(--gap-24); border-top: var(--stroke-default) solid var(--color-stroke-subtle); }
+  :root.d-desktop .m-screen > .m-footer .srn-button { width: auto; min-width: var(--size-160); }
+  :root.d-desktop .m-form { max-width: var(--size-480); }
+
+  /* Actions with a name: the plus of the phone says what it adds */
+  :root.d-desktop .m-bar-actions .m-iconbtn:has(.m-iconbtn-text) { width: auto; gap: var(--gap-8); padding-inline: var(--gap-12) var(--gap-16); background: var(--color-fill-inverse-default); color: var(--color-text-oninverse-default); }
+  :root.d-desktop .m-bar-actions .m-iconbtn:has(.m-iconbtn-text)[data-hovered] { background: var(--color-fill-inverse-hover); }
+  :root.d-desktop .m-iconbtn-text { display: inline; white-space: nowrap; }
+  :root.d-desktop :is(.m-row, .m-tile, .m-chip, .m-key, .m-person, .m-quick)[data-hovered] { background-color: var(--color-fill-tertiary-hover); }
+  :root.d-desktop .m-chip.is-selected[data-hovered] { background-color: var(--color-fill-inverse-hover); }
+  :root.d-desktop .m-quick[data-hovered] { background: none; }
+  :root.d-desktop .m-quick[data-hovered] .m-quick-plate:not(.is-primary) { background: var(--color-fill-secondary-hover); }
+
+  :root.d-desktop :is(.d-cols, .d-main, .d-rail) { display: flex; flex-direction: column; gap: var(--gap-32); min-width: var(--size-0); }
+  :root.d-desktop .m-quicks { justify-content: flex-start; gap: var(--gap-24); }
+  :root.d-desktop .m-quick { flex: none; min-width: var(--size-72); }
+  :root.d-desktop .m-hero .text-display-small { font-size: var(--type-size-56); line-height: var(--size-64); }
+  :root.d-desktop .m-chips, :root.d-desktop .m-tiles, :root.d-desktop .m-people { flex-wrap: wrap; overflow: visible; }
+  :root.d-desktop .m-search { max-width: var(--size-480); }
+  :root.d-desktop .m-screen .srn-segmented { width: auto; display: inline-grid; align-self: flex-start; max-width: none; }
+  :root.d-desktop .m-screen .srn-segmented > * { min-width: var(--size-128); }
+  :root.d-desktop .lh-payment-card { max-width: calc(var(--size-360) + var(--size-40)); }
+  :root.d-desktop .m-profile { align-items: flex-start; text-align: start; }
+  :root.d-desktop .m-result, :root.d-desktop .m-sheet .m-profile, :root.d-desktop .m-flow .m-profile { align-items: center; text-align: center; }
+
+  :root.d-desktop :is(.m-sheet, .m-flow) .text-display-small { font-size: var(--type-size-42); line-height: var(--size-48); }
+
+  /* A bottom sheet becomes a panel at the end of the window */
+  :root.d-desktop .m-scrim { align-items: stretch; justify-content: flex-end; padding: var(--gap-8); }
+  :root.d-desktop .m-sheet { --motion-sheet-from: translateX(100%); width: calc(var(--size-360) + var(--size-80)); height: auto; max-height: none; border-radius: var(--radius-container-l); }
+  :root.d-desktop .m-sheet.is-tall { height: auto; }
+  :root.d-desktop .m-sheet-grabber { display: none; }
+  :root.d-desktop .m-sheet-head { padding-top: var(--gap-20); }
+
+  /* A full-screen flow becomes a dialog */
+  :root.d-desktop .m-flow-overlay { display: grid; place-items: center; background: var(--color-surface-scrim); }
+  :root.d-desktop .m-flow { position: relative; inset: auto; width: var(--size-480); height: calc(100% - var(--gap-96)); max-height: calc(var(--size-480) + var(--size-320)); border-radius: var(--radius-container-l); overflow: hidden; animation-name: motion-enter-pop; }
+  :root.d-desktop .m-flow :is(.m-bar, .m-flow-body, .m-footer) { padding-inline: var(--gap-24); }
+  :root.d-desktop .m-flow .m-bar { padding-top: var(--gap-12); padding-inline: var(--gap-12); }
+  :root.d-desktop .m-flow .m-footer { padding-bottom: var(--gap-24); }
+  :root.d-desktop .m-flow .m-chips, :root.d-desktop .m-flow .m-people { margin-inline: var(--gap-0); padding-inline: var(--gap-0); }
+
+  /* Sign up, sign in and the identity check: one centred column */
+  :root.d-desktop .m-app.is-auth .m-stage { margin: var(--gap-8); }
+  :root.d-desktop .m-app.is-auth .m-screen { inset: 0 auto 0 50%; width: var(--size-480); margin-left: calc(var(--size-480) / -2); }
+  :root.d-desktop .m-app.is-auth .m-screen > :is(.m-bar, .m-scroll, .m-footer) { padding-inline: var(--gap-24); }
+  :root.d-desktop .m-app.is-auth .m-screen.is-large > .m-bar { position: static; pointer-events: auto; padding-top: var(--gap-24); }
+  :root.d-desktop .m-app.is-auth .m-screen.is-large .m-title { padding: var(--gap-0); }
+  :root.d-desktop .m-app.is-auth .m-screen > .m-footer { flex-direction: column; border-top: var(--stroke-none); padding-bottom: var(--gap-40); }
+  :root.d-desktop .m-app.is-auth .m-screen > .m-footer .srn-button { width: 100%; }
+  :root.d-desktop .m-app.is-auth .m-intro-art { margin-inline: var(--gap-0); border-radius: var(--radius-container-l); }
+  :root.d-desktop .m-camera { padding-top: var(--gap-64); }
+  :root.d-desktop .m-camera-frame { max-width: var(--size-480); }
+  :root.d-desktop .m-camera-frame.is-face { max-width: var(--size-320); }
+  :root.d-desktop .m-toasts .srn-toast-region { top: var(--gap-24); }
+}
+
+/* Two columns once there is room for them */
+@media (min-width: 1280px) {
+  :root.d-desktop .d-cols { display: grid; grid-template-columns: minmax(0, 1fr) var(--size-360); gap: var(--gap-48); align-items: start; }
+  :root.d-desktop .d-cols--even { grid-template-columns: minmax(0, var(--size-480)) minmax(0, 1fr); }
+  :root.d-desktop :is(.d-main, .d-rail) { --m-edge: var(--gap-0); }
+  :root.d-desktop .d-rail .m-tiles { display: grid; grid-template-columns: 1fr 1fr; margin: var(--gap-0); padding: var(--gap-0); overflow: visible; }
+  :root.d-desktop .d-rail .m-tile { width: auto; }
+}

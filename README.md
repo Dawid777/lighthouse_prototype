@@ -8,6 +8,7 @@
 | Lighthouse Compliance | `/compliance/` | Compliance analysts and officers | 👷 Design: Compliance console |
 | Lighthouse Support | `/support/` | Support agents | 👷 Design: Support console |
 | Lighthouse iOS app | `/ios/` | Customers on iPhone | 👷 Design: iOS app |
+| Lighthouse desktop app | `/desktop/` | Customers on a computer: the iOS app 2.0 as a web app (Dec 16, 2026) | not in Figma yet |
 | Lighthouse iOS app 2.0 | `/ios-2/` | Customers on iPhone: a phone-first app of its own (Dec 16, 2026) | not in Figma yet |
 
 Each is its own app with its own prototype map (`#/map`). The consoles open on staff sign-in: the company SSO with a passkey
@@ -27,6 +28,11 @@ for the phone, on the same data and reducer as the web app (`src/data.js`). Four
 plus for every money action; money flows start with the amount on an in-app keypad; short tasks are bottom sheets; Face ID
 stands before money leaves and before card details show. Scenarios: `src/mobile/scenarios.js` (151). QA: `node qa/ios2.mjs`
 (every scenario at 390, Light and Dark; `WIDE=1` for 768) and `node qa/ios2-flows.mjs` (23 journeys). `/ios/` stays as it was.
+The desktop app (`desktop/index.html`, `src/mobile/desktop-main.jsx`, `src/mobile/desktop.css`) is the same app and the same
+scenarios for a computer: from 1024 a Sidebar, an inset canvas, side panels in place of bottom sheets and dialogs in place of
+full-screen flows; from 1280 two columns on Home and on a card; below 1024 the phone layout. A passkey stands where the
+iPhone has Face ID. QA: `BASE=http://localhost:4173/desktop/ SIZE=1440x900 node qa/ios2.mjs` and
+`DESKTOP=1 BASE=http://localhost:4173/desktop/ node qa/ios2-flows.mjs`. Its Vercel project is `lighthouse-desktop`.
 Its own Vercel project, `lighthouse-ios`, builds the same repository; on its addresses the root opens `/ios-2/` (vercel.json).
 
 A clickable prototype of the Lighthouse web app, built on **Serenity 2.0**: React Aria Components styled with the Serenity tokens and motion patterns, in Light and Dark, at every width. It is built in stages and deployed on Vercel. It is for trying and testing flows, not production code: component and prop names follow Serenity, and the shipping code stays with the developers.

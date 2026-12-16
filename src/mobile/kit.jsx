@@ -1,4 +1,4 @@
-import React, { createContext, useContext } from 'react';
+import React, { createContext, useContext, useEffect, useRef } from 'react';
 import {
   Button as AriaButton, Link as AriaLink, ModalOverlay, Modal, Dialog, Heading,
   ToggleButtonGroup, ToggleButton, SearchField, Input,
@@ -24,6 +24,7 @@ export function IconBtn({ icon, label, onPress, badge, tone, size = 20, classNam
   return (
     <AriaButton {...props} aria-label={label} onPress={onPress} className={cls('m-iconbtn', 'motion-feedback-press', tone && `is-${tone}`, className)}>
       <Icon name={icon} size={size} />
+      {(icon === 'plus' || icon === 'upload') && <span className="m-iconbtn-text text-label-medium">{label}</span>}
       {badge ? <span className="m-iconbtn-dot" aria-hidden="true" /> : null}
     </AriaButton>
   );
@@ -64,9 +65,9 @@ export function Row({ leading, title, sub, value, note, noteTone, valueTone, che
 }
 
 /** A group of rows under a heading, with one optional link at the end of the heading. */
-export function Group({ title, link, onLink, href, children, plain, id }) {
+export function Group({ title, link, onLink, href, children, plain, id, className }) {
   return (
-    <section className="m-group" aria-labelledby={title && id ? id : undefined} aria-label={title && !id ? title : undefined}>
+    <section className={cx('m-group', className)} aria-labelledby={title && id ? id : undefined} aria-label={title && !id ? title : undefined}>
       {title && (
         <div className="m-group-head">
           <h2 id={id} className="text-subtitle-xsmall">{title}</h2>
@@ -141,9 +142,9 @@ export function Facts({ items }) {
 export function Screen({ title, sub, back, actions, children, footer, largeTitle = true, lead, className }) {
   const app = useApp();
   return (
-    <div className={cx('m-screen', className)}>
+    <div className={cx('m-screen', largeTitle && 'is-large', className)}>
       <header className="m-bar">
-        <div className="m-bar-side">{back !== undefined && back !== false && <IconBtn icon="chevron-left" label="Back" onPress={typeof back === 'function' ? back : app.back} className="m-bar-back" />}{lead}</div>
+        <div className="m-bar-side">{back !== undefined && back !== false && !(app.desktopTop && back === true) && <IconBtn icon="chevron-left" label="Back" onPress={typeof back === 'function' ? back : app.back} className="m-bar-back" />}{lead}</div>
         {!largeTitle && <h1 className="m-bar-title text-body-strong-medium">{title}</h1>}
         <div className="m-bar-side m-bar-actions">{actions}</div>
       </header>
@@ -172,7 +173,7 @@ export function Sheet({ isOpen, onClose, title, children, footer, tall }) {
             <Heading slot="title" className="text-body-strong-large">{title}</Heading>
             <IconBtn icon="close" label="Close" onPress={onClose} className="is-plate" />
           </div>
-          <div className="m-sheet-body">{children}</div>
+          <div className="m-sheet-body" tabIndex={0}>{children}</div>
           {footer && <div className="m-sheet-foot">{footer}</div>}
         </Dialog>
       </Modal>
@@ -191,7 +192,7 @@ export function Flow({ isOpen, onClose, onBack, title, children, footer, step, d
             <Heading slot="title" className="m-bar-title text-body-strong-medium">{title}</Heading>
             <div className="m-bar-side" />
           </header>
-          <div key={step} className="m-flow-body motion-navigate-axis" data-motion-direction={dir === 'back' ? 'back' : undefined}>{children}</div>
+          <div key={step} tabIndex={0} className="m-flow-body motion-navigate-axis" data-motion-direction={dir === 'back' ? 'back' : undefined}>{children}</div>
           {footer && <div className="m-footer">{footer}</div>}
         </Dialog>
       </Modal>
@@ -208,6 +209,17 @@ export function Keypad({ value, onChange }) {
     if (d !== undefined ? d.length >= 2 : w.replace(/^0+/, '').length >= 7) return null;
     return onChange(value === '0' ? k : value + k);
   };
+  // On a computer the keys of the keyboard type the amount too.
+  const latest = useRef(press); latest.current = press;
+  useEffect(() => {
+    const on = (e) => {
+      if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.metaKey || e.ctrlKey || e.altKey) return;
+      const k = e.key === 'Backspace' ? 'del' : e.key === ',' ? '.' : e.key;
+      if (/^[0-9.]$/.test(k) || k === 'del') { e.preventDefault(); latest.current(k); }
+    };
+    document.addEventListener('keydown', on);
+    return () => document.removeEventListener('keydown', on);
+  }, []);
   return (
     <div className="m-keypad" role="group" aria-label="Amount keypad">
       {['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0', 'del'].map((k) => (

@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useReducer, useRef, useState } 
 import { Button as AriaButton, Link as AriaLink } from 'react-aria-components';
 import { Button, cx } from '../serenity/Button.jsx';
 import { Toasts } from '../serenity/Overlays.jsx';
-import { Icon } from '../icons.jsx';
+import { Icon, Jewel } from '../icons.jsx';
 import { StoreContext, initialState, reducer } from '../data.js';
 import { AppCtx, Sheet, focusRing } from './kit.jsx';
 import { Home, Activity, TxSheet, Account, SendFlow, AddFlow, MoveFlow, ActionsSheet, Notifications, Insights } from './Money.jsx';
@@ -62,7 +62,35 @@ function TabBar({ current, onAdd }) {
   );
 }
 
-export function App({ scenario, initialTheme }) {
+const NAV = [
+  [['home', 'Home', 'home'], ['cards', 'Cards', 'credit-card'], ['activity', 'Activity', 'receipt']],
+  [['invoices', 'Invoices', 'file'], ['bills', 'Bills', 'inbox'], ['customers', 'Customers', 'users'], ['expenses', 'Expenses', 'tag']],
+  [['insights', 'Insights', 'chart-line-up'], ['tasks', 'Tasks', 'check-circle']],
+];
+/** The computer's navigation: every section one click away, and the plus of the phone as the New button. */
+function Sidebar({ current, onNew, name, todo }) {
+  const item = ([id, label, icon]) => (
+    <li key={id}>
+      <AriaLink href={`#/${id}`} aria-current={current === id ? 'page' : undefined} className={(s) => cx('d-nav-item text-body-strong-medium motion-feedback-press', focusRing(s))}>
+        <Icon name={icon} size={20} /><span>{label}</span>{id === 'tasks' && todo > 0 && <span className="d-nav-count text-caption-strong-small num">{todo}</span>}
+      </AriaLink>
+    </li>
+  );
+  return (
+    <aside className="d-side">
+      <a className="d-brand text-body-strong-large" href="#/home"><Jewel /><span>Lighthouse</span></a>
+      <Button size="m" onPress={onNew} leading={<Icon name="plus" size={20} />}>New</Button>
+      <nav aria-label="Main" className="d-nav">{NAV.map((group, n) => <ul key={n}>{group.map(item)}</ul>)}</nav>
+      <ul className="d-nav-foot">
+        {item(['help', 'Help', 'info'])}
+        {item(['settings', 'Settings', 'settings'])}
+        <li><AriaLink href="#/settings/account" className={(s) => cx('d-nav-item d-me text-body-strong-medium', focusRing(s))}><img src="/assets/avatar.jpg" alt="" /><span>{name}</span></AriaLink></li>
+      </ul>
+    </aside>
+  );
+}
+
+export function App({ scenario, initialTheme, desktop = false }) {
   const [state, dispatch] = useReducer(reducer, initialState, (s) => (scenario?.seed || []).reduce(reducer, s));
   const [parts, setParts] = useState(() => { if (scenario) history.replaceState(null, '', `${location.pathname}${location.search}#/${scenario.route}`); return hashParts(); });
   const [ov, setOv] = useState(() => (scenario?.overlay ? { kind: scenario.overlay[0], props: scenario.overlay[1] || {}, n: 0, open: true } : { n: 0, open: false }));
@@ -119,7 +147,9 @@ export function App({ scenario, initialTheme }) {
   const giveUp = () => { const r = pending.current; pending.current = null; setBio(null); r?.(false); };
 
   const preset = scenario && path === scenario.route ? scenario.preset || {} : {};
-  const app = useMemo(() => ({ state, dispatch, go, back, open, close, faceId, theme, setTheme, preset }), [state, go, back, open, close, faceId, theme, setTheme, preset]);
+  const id = desktop ? { cap: 'Passkey', a: 'a passkey', your: 'your passkey' } : { cap: 'Face ID', a: 'Face ID', your: 'Face ID' };
+  const desktopTop = desktop && parts.length === 1 && !AUTH.includes(route);
+  const app = useMemo(() => ({ state, dispatch, go, back, open, close, faceId, theme, setTheme, preset, desktop, desktopTop, id }), [state, go, back, open, close, faceId, theme, setTheme, preset, desktop, desktopTop]);
 
   const screen = (() => {
     switch (route) {
@@ -154,22 +184,23 @@ export function App({ scenario, initialTheme }) {
   return (
     <StoreContext.Provider value={{ state, dispatch }}>
       <AppCtx.Provider value={app}>
-        <div className="m-app">
-          <StatusBar light={camera} />
+        <div className={cx('m-app', auth && 'is-auth')}>
+          {!desktop && <StatusBar light={camera} />}
+          {desktop && !auth && <Sidebar current={TAB_OF[route] === 'home' ? 'home' : route} onNew={() => open('actions')} name={`${state.settings.first} ${state.settings.last}`} todo={state.tasks.filter((t) => t.status === 'To do').length} />}
           <div className="m-stage">
             <div key={path} className={cx('m-screen-wrap', m === 'fade' ? 'motion-navigate-fade' : m ? 'motion-navigate-axis' : undefined)} data-motion-direction={m === 'back' ? 'back' : undefined}>{screen}</div>
           </div>
           {!noTabs && <TabBar current={TAB_OF[route] || 'more'} onAdd={() => open('actions')} />}
-          <div className="m-home-indicator" aria-hidden="true"><span /></div>
+          {!desktop && <div className="m-home-indicator" aria-hidden="true"><span /></div>}
           {Overlay && <Overlay key={`${ov.kind}-${ov.n}`} isOpen={ov.open} onClose={close} {...ov.props} />}
           {(bio === 'checking' || bio === 'done') && (
             <div className={cx('m-faceid motion-enter-pop', bio === 'done' && 'is-done')} role="status">
-              <Icon name={bio === 'done' ? 'check-circle' : 'face-id'} size={24} /><span className="text-body-strong-medium">{bio === 'done' ? 'Done' : 'Face ID'}</span>
+              <Icon name={bio === 'done' ? 'check-circle' : 'face-id'} size={24} /><span className="text-body-strong-medium">{bio === 'done' ? 'Done' : id.cap}</span>
             </div>
           )}
-          <Sheet isOpen={bio === 'failed'} onClose={giveUp} title="Face ID didn’t recognise you"
-            footer={<><Button size="l" onPress={retry}>Try Face ID again</Button><Button size="l" variant="outlined" tone="secondary" onPress={() => { giveUp(); if (AUTH.includes(hashParts()[0])) go('#/signin'); }}>Use a code from your email</Button></>}>
-            <p className="text-body-large">Look straight at your iPhone and try again.</p>
+          <Sheet isOpen={bio === 'failed'} onClose={giveUp} title={desktop ? 'We couldn’t confirm it’s you' : 'Face ID didn’t recognise you'}
+            footer={<><Button size="l" onPress={retry}>{desktop ? 'Try again' : 'Try Face ID again'}</Button><Button size="l" variant="outlined" tone="secondary" onPress={() => { giveUp(); if (AUTH.includes(hashParts()[0])) go('#/signin'); }}>Use a code from your email</Button></>}>
+            <p className="text-body-large">{desktop ? 'Use your fingerprint or the PIN of this computer and try again.' : 'Look straight at your iPhone and try again.'}</p>
           </Sheet>
           <div className="m-toasts"><Toasts /></div>
         </div>
