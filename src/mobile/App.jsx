@@ -129,7 +129,7 @@ export function App({ scenario, initialTheme, desktop = false }) {
     goingUp.current = true;
     return go(p.length > 1 ? `#/${p.slice(0, -1).join('/')}` : AUTH.includes(p[0]) ? '#/start' : TAB_OF[p[0]] === 'home' ? '#/home' : '#/more');
   }, [go]);
-  useEffect(() => { document.title = `${TITLES[route] || 'Lighthouse'} · Lighthouse iOS`; }, [route]);
+  useEffect(() => { document.title = `${TITLES[route] || 'Lighthouse'} · ${desktop ? 'Lighthouse' : 'Lighthouse iOS'}`; }, [route, desktop]);
 
   const setTheme = useCallback((t) => {
     setThemeState(t); storage.set('lh.theme', t);
