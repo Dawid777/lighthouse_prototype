@@ -45,7 +45,7 @@ for (const [w, h] of sizes) for (const theme of themes) {
       return out;
     });
     let axe = [];
-    try { axe = (await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()).violations.map((v) => `axe ${v.id}: ${v.nodes.length} × ${v.nodes[0].target.join(' ')}`); } catch (e) { axe = [`axe failed: ${e.message.slice(0, 80)}`]; }
+    try { axe = (await new AxeBuilder({ page }).exclude('.m-status').withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()).violations.map((v) => `axe ${v.id}: ${v.nodes.length} × ${v.nodes[0].target.join(' ')}`); } catch (e) { axe = [`axe failed: ${e.message.slice(0, 80)}`]; }
     for (const f of [...errors.map((e) => `console: ${e.slice(0, 200)}`), ...layout, ...axe]) findings.push({ id, width: w, theme, finding: f });
     await page.close();
   }

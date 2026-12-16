@@ -9,6 +9,7 @@ import { Home, Activity, TxSheet, Account, SendFlow, AddFlow, MoveFlow, ActionsS
 import { Cards, AllCards, CardSettings, CardDetailsSheet, CardFreezeSheet, CardReportSheet, CardTxSheet, CardApproveSheet, NewCardFlow } from './Cards.jsx';
 import { Bills, BillSheet, Invoices, Invoice, NewInvoiceFlow, Customers, Customer, NewCustomerSheet, Tasks, TaskSheet, Expenses, ExpenseSheet } from './Business.jsx';
 import { CashHome, Pay, CashTabBar } from './Cash.jsx';
+import { RevoHome, RevoTabBar } from './Revo.jsx';
 import { More, Settings, Help, HelpMessageSheet, Start, SignUp, SignIn, Lock, Verify, NotFound } from './Account.jsx';
 
 // The Lighthouse iOS app, version 2 (Dec 16, 2026): a phone-first app of its own, on the data and the rules of the web app
@@ -92,7 +93,8 @@ function Sidebar({ current, onNew, name, todo }) {
 }
 
 export function App({ scenario, initialTheme, desktop = false, look }) {
-  const cash = look === 'cash';
+  const revo = look === 'revo';
+  const cash = look === 'cash' || revo; // both looks have Pay and the dark amount steps
   const [state, dispatch] = useReducer(reducer, initialState, (s) => (scenario?.seed || []).reduce(reducer, s));
   const [parts, setParts] = useState(() => { if (scenario) history.replaceState(null, '', `${location.pathname}${location.search}#/${scenario.route}`); return hashParts(); });
   const [ov, setOv] = useState(() => (scenario?.overlay ? { kind: scenario.overlay[0], props: scenario.overlay[1] || {}, n: 0, open: true } : { n: 0, open: false }));
@@ -155,7 +157,7 @@ export function App({ scenario, initialTheme, desktop = false, look }) {
 
   const screen = (() => {
     switch (route) {
-      case 'home': return cash ? <CashHome /> : <Home />;
+      case 'home': return revo ? <RevoHome /> : cash ? <CashHome /> : <Home />;
       case 'pay': return cash ? <Pay /> : <NotFound />;
       case 'cards': return a === 'all' ? <AllCards /> : b === 'settings' ? <CardSettings id={a} /> : <Cards key={a || 'tab'} id={a} />;
       case 'activity': return <Activity />;
@@ -187,13 +189,13 @@ export function App({ scenario, initialTheme, desktop = false, look }) {
   return (
     <StoreContext.Provider value={{ state, dispatch }}>
       <AppCtx.Provider value={app}>
-        <div className={cx('m-app', auth && 'is-auth')}>
-          {!desktop && <StatusBar light={camera || (cash && route === 'pay')} />}
+        <div className={cx('m-app', auth && 'is-auth')} data-theme={revo && ['lock', 'start'].includes(route) ? 'dark' : undefined}>
+          {!desktop && <StatusBar light={camera || (cash && route === 'pay') || (revo && ['home', 'lock', 'start'].includes(route))} />}
           {desktop && !auth && <Sidebar current={TAB_OF[route] === 'home' ? 'home' : route} onNew={() => open('actions')} name={`${state.settings.first} ${state.settings.last}`} todo={state.tasks.filter((t) => t.status === 'To do').length} />}
           <div className="m-stage">
             <div key={path} className={cx('m-screen-wrap', m === 'fade' ? 'motion-navigate-fade' : m ? 'motion-navigate-axis' : undefined)} data-motion-direction={m === 'back' ? 'back' : undefined}>{screen}</div>
           </div>
-          {!noTabs && (cash ? <CashTabBar current={route === 'pay' ? 'pay' : TAB_OF[route] || 'more'} /> : <TabBar current={TAB_OF[route] || 'more'} onAdd={() => open('actions')} />)}
+          {!noTabs && (revo ? <RevoTabBar current={route === 'pay' ? 'pay' : TAB_OF[route] || 'more'} /> : cash ? <CashTabBar current={route === 'pay' ? 'pay' : TAB_OF[route] || 'more'} /> : <TabBar current={TAB_OF[route] || 'more'} onAdd={() => open('actions')} />)}
           {!desktop && <div className="m-home-indicator" aria-hidden="true"><span /></div>}
           {Overlay && <Overlay key={`${ov.kind}-${ov.n}`} isOpen={ov.open} onClose={close} {...ov.props} />}
           {(bio === 'checking' || bio === 'done') && (

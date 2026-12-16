@@ -9,6 +9,7 @@
 | Lighthouse Support | `/support/` | Support agents | 👷 Design: Support console |
 | Lighthouse iOS app | `/ios/` | Customers on iPhone | 👷 Design: iOS app |
 | Lighthouse desktop app | `/desktop/` | Customers on a computer: the iOS app 2.0 as a web app (Dec 16, 2026) | not in Figma yet |
+| Lighthouse iOS app, Revolut look | `/ios-4/` | The iOS app 2.0 restyled after Revolut, in black, white and grey (Dec 16, 2026) | not in Figma yet |
 | Lighthouse iOS app, Cash look | `/ios-3/` | The iOS app 2.0 restyled after Cash App, in black, white and grey (Dec 16, 2026) | not in Figma yet |
 | Lighthouse iOS app 2.0 | `/ios-2/` | Customers on iPhone: a phone-first app of its own (Dec 16, 2026) | not in Figma yet |
 
@@ -38,6 +39,10 @@ The Cash look (`ios-3/index.html`, `src/mobile/cash-main.jsx`, `src/mobile/cash.
 with its own Home (a balance card and a grid of tiles), Pay as the middle tab (a dark keypad, then Request or Pay), raised white
 tiles on a grey canvas and bigger, bolder type. QA: `CASH=1 BASE=http://localhost:4173/ios-3/ node qa/ios2.mjs` and the same
 for `qa/ios2-flows.mjs`. Its Vercel project is `lighthouse-cash`.
+The Revolut look (`ios-4/index.html`, `src/mobile/revo-main.jsx`, `src/mobile/Revo.jsx`, `src/mobile/revo.css`) is the iOS app 2.0
+with a dark gradient hero on Home (balance in the middle, Accounts, four round glass actions), flat white cards and widgets,
+glass bars and a compact floating tab bar with Pay in the middle. QA: `REVO=1 CASH=1 BASE=http://localhost:4173/ios-4/` with
+`node qa/ios2.mjs` and `node qa/ios2-flows.mjs`. Its Vercel project is `lighthouse-revo`.
 Its own Vercel project, `lighthouse-ios`, builds the same repository; on its addresses the root opens `/ios-2/` (vercel.json).
 
 A clickable prototype of the Lighthouse web app, built on **Serenity 2.0**: React Aria Components styled with the Serenity tokens and motion patterns, in Light and Dark, at every width. It is built in stages and deployed on Vercel. It is for trying and testing flows, not production code: component and prop names follow Serenity, and the shipping code stays with the developers.
