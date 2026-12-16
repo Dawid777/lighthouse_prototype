@@ -10,7 +10,7 @@
 | Lighthouse iOS app | `/ios/` | Customers on iPhone | 👷 Design: iOS app |
 | Lighthouse desktop app | `/desktop/` | Customers on a computer: the iOS app 2.0 as a web app (Dec 16, 2026) | not in Figma yet |
 | Lighthouse iOS app, Revolut look | `/ios-4/` | The iOS app 2.0 restyled after Revolut, in black, white and grey (Dec 16, 2026) | not in Figma yet |
-| Lighthouse iOS app, Revolut colours | `/ios-5/` | The Revolut look in colour: blue accent, blue to violet gradient, outside the Serenity palette on purpose (Dec 16, 2026) | not in Figma yet |
+| Lighthouse iOS app, Revolut colours | `/ios-5/` | Revolut visual language after its iOS screens on Mobbin (blue top that fades into the page, black Dark mode, white or black pill buttons), outside the Serenity palette on purpose (Dec 16, 2026) | not in Figma yet |
 | Lighthouse iOS app, Cash look | `/ios-3/` | The iOS app 2.0 restyled after Cash App, in black, white and grey (Dec 16, 2026) | not in Figma yet |
 | Lighthouse iOS app 2.0 | `/ios-2/` | Customers on iPhone: a phone-first app of its own (Dec 16, 2026) | not in Figma yet |
 
