@@ -5,6 +5,7 @@ import { resolve } from 'node:path';
 // Separate prototypes, one build: the customer web app at / (Lighthouse 2.0, after the Gen Z direction; Lighthouse 1.0 at /v1/,
 // frozen in src-v1/, which the iOS app, the consoles and the labs keep using), the iOS app at /ios/, and the internal consoles at
 // /compliance/ and /support/, the Home dashboard variants at /home-lab/, and the iOS tab iterations at /ios-lab/.
+// /ios-2/ is the iOS app, version 2 (Dec 16, 2026): a phone-first app of its own in src/mobile/, on the same data as the web app.
 export default defineConfig({
   plugins: [react()],
   base: '/',
@@ -16,6 +17,7 @@ export default defineConfig({
         compliance: resolve(__dirname, 'compliance/index.html'),
         support: resolve(__dirname, 'support/index.html'),
         ios: resolve(__dirname, 'ios/index.html'),
+        'ios-2': resolve(__dirname, 'ios-2/index.html'),
         'home-lab': resolve(__dirname, 'home-lab/index.html'),
         'ios-lab': resolve(__dirname, 'ios-lab/index.html'),
       },

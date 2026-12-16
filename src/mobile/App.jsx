@@ -1,0 +1,179 @@
+import React, { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
+import { Button as AriaButton, Link as AriaLink } from 'react-aria-components';
+import { Button, cx } from '../serenity/Button.jsx';
+import { Toasts } from '../serenity/Overlays.jsx';
+import { Icon } from '../icons.jsx';
+import { StoreContext, initialState, reducer } from '../data.js';
+import { AppCtx, Sheet, focusRing } from './kit.jsx';
+import { Home, Activity, TxSheet, Account, SendFlow, AddFlow, MoveFlow, ActionsSheet, Notifications, Insights } from './Money.jsx';
+import { Cards, AllCards, CardSettings, CardDetailsSheet, CardFreezeSheet, CardReportSheet, CardTxSheet, CardApproveSheet, NewCardFlow } from './Cards.jsx';
+import { Bills, BillSheet, Invoices, Invoice, NewInvoiceFlow, Customers, Customer, NewCustomerSheet, Tasks, TaskSheet, Expenses, ExpenseSheet } from './Business.jsx';
+import { More, Settings, Help, HelpMessageSheet, Start, SignUp, SignIn, Lock, Verify, NotFound } from './Account.jsx';
+
+// The Lighthouse iOS app, version 2 (Dec 16, 2026): a phone-first app of its own, on the data and the rules of the web app
+// (Lighthouse 2.0, Stage 1: one account owner). Four tabs (Home, Cards, Activity, More) and one plus for every money action
+// (Serenity Tabs: Bar, device iphone, action on). Short tasks open as bottom sheets, money flows as full-screen steps that
+// start with the amount; Face ID stands before money leaves and before card details show (ADR-0002).
+
+const OVERLAYS = {
+  actions: ActionsSheet, send: SendFlow, add: AddFlow, move: MoveFlow, tx: TxSheet, bill: BillSheet, 'invoice-new': NewInvoiceFlow,
+  'customer-new': NewCustomerSheet, task: TaskSheet, expense: ExpenseSheet, 'help-message': HelpMessageSheet, 'card-details': CardDetailsSheet,
+  'card-freeze': CardFreezeSheet, 'card-report': CardReportSheet, cardtx: CardTxSheet, 'card-approve': CardApproveSheet, 'card-new': NewCardFlow,
+};
+const TABS = [
+  { id: 'home', label: 'Home', icon: 'home' },
+  { id: 'cards', label: 'Cards', icon: 'credit-card' },
+  { id: 'activity', label: 'Activity', icon: 'receipt' },
+  { id: 'more', label: 'More', icon: 'menu' },
+];
+const TAB_OF = { home: 'home', accounts: 'home', notifications: 'home', cards: 'cards', activity: 'activity' };
+const AUTH = ['start', 'signup', 'signin', 'lock', 'verify'];
+const TITLES = { home: 'Home', cards: 'Cards', activity: 'Activity', more: 'More', accounts: 'Account', notifications: 'Notifications', insights: 'Insights', bills: 'Bills', invoices: 'Invoices', customers: 'Customers', tasks: 'Tasks', expenses: 'Expenses', settings: 'Settings', help: 'Help', start: 'Welcome', signup: 'Create account', signin: 'Sign in', lock: 'Welcome back', verify: 'Verify your identity' };
+const hashParts = () => (location.hash.replace(/^#\/?/, '').split('?')[0] || 'lock').split('/');
+const storage = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* the choice lasts this visit */ } } };
+const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const wait = (ms) => new Promise((r) => { setTimeout(r, reduced() ? Math.min(ms, 200) : ms); });
+
+function StatusBar({ light }) {
+  return (
+    <div className={cx('m-status', light && 'is-light')} aria-hidden="true">
+      <span className="m-status-time num">9:41</span>
+      <span className="m-island" />
+      <span className="m-status-icons">
+        <svg width="18" height="12" viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1" /><rect x="5" y="5.5" width="3" height="6.5" rx="1" /><rect x="10" y="3" width="3" height="9" rx="1" /><rect x="15" y="0" width="3" height="12" rx="1" /></svg>
+        <svg width="27" height="13" viewBox="0 0 27 13"><rect x=".5" y=".5" width="23" height="12" rx="3.5" fill="none" stroke="currentColor" strokeOpacity=".4" /><rect x="2" y="2" width="20" height="9" rx="2" /><path d="M25 4.5v4c.8-.3 1.3-1.1 1.3-2s-.5-1.7-1.3-2Z" fillOpacity=".4" /></svg>
+      </span>
+    </div>
+  );
+}
+
+function TabBar({ current, onAdd }) {
+  return (
+    <div className="m-tabbar">
+      <nav className="m-tabs effect-elevation-floating" aria-label="Main">
+        {TABS.map((t) => (
+          <AriaLink key={t.id} href={`#/${t.id}`} aria-current={current === t.id ? 'page' : undefined} className={(s) => cx('m-tab text-caption-strong-xsmall motion-feedback-press', focusRing(s))}>
+            <Icon name={t.icon} size={24} bold={current === t.id} /><span>{t.label}</span>
+          </AriaLink>
+        ))}
+      </nav>
+      <AriaButton aria-label="Send, add, move or request money" onPress={onAdd} className={(s) => cx('m-tab-add effect-elevation-floating motion-feedback-press', focusRing(s))}><Icon name="plus" size={24} /></AriaButton>
+    </div>
+  );
+}
+
+export function App({ scenario, initialTheme }) {
+  const [state, dispatch] = useReducer(reducer, initialState, (s) => (scenario?.seed || []).reduce(reducer, s));
+  const [parts, setParts] = useState(() => { if (scenario) history.replaceState(null, '', `${location.pathname}${location.search}#/${scenario.route}`); return hashParts(); });
+  const [ov, setOv] = useState(() => (scenario?.overlay ? { kind: scenario.overlay[0], props: scenario.overlay[1] || {}, n: 0, open: true } : { n: 0, open: false }));
+  const [theme, setThemeState] = useState(initialTheme || storage.get('lh.theme') || 'system');
+  const [bio, setBio] = useState(null);
+  const pending = useRef(null);
+  const path = parts.join('/');
+  const [route, a, b] = parts;
+
+  const go = useCallback((hash) => { location.hash = hash; }, []);
+  const open = useCallback((kind, props = {}) => setOv((o) => ({ kind, props, n: o.n + 1, open: true })), []);
+  const close = useCallback(() => setOv((o) => ({ ...o, open: false })), []);
+
+  // Where the person has been, so Back returns there; a screen opened by its address goes up to its parent.
+  const visited = useRef([path]);
+  const motion = useRef(null);
+  const goingUp = useRef(false);
+  useEffect(() => {
+    const onHash = () => {
+      const next = hashParts(); const key = next.join('/'); const st = visited.current;
+      if (st.at(-1) === key) return;
+      if (goingUp.current) { goingUp.current = false; visited.current = [key]; motion.current = 'back'; setParts(next); setOv((o) => ({ ...o, open: false })); return; }
+      const isBack = st.at(-2) === key;
+      const tabJump = !!TABS.find((t) => t.id === key) || AUTH.includes(next[0]) !== AUTH.includes(st.at(-1).split('/')[0]);
+      if (isBack) st.pop(); else if (tabJump && next.length === 1) visited.current = [key]; else st.push(key);
+      motion.current = tabJump && !isBack ? 'fade' : isBack ? 'back' : 'forward';
+      setParts(next); setOv((o) => ({ ...o, open: false }));
+      requestAnimationFrame(() => document.getElementById('main')?.focus({ preventScroll: true }));
+    };
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
+  }, []);
+  const back = useCallback(() => {
+    if (visited.current.length > 1) return history.back();
+    const p = hashParts();
+    goingUp.current = true;
+    return go(p.length > 1 ? `#/${p.slice(0, -1).join('/')}` : AUTH.includes(p[0]) ? '#/start' : TAB_OF[p[0]] === 'home' ? '#/home' : '#/more');
+  }, [go]);
+  useEffect(() => { document.title = `${TITLES[route] || 'Lighthouse'} · Lighthouse iOS`; }, [route]);
+
+  const setTheme = useCallback((t) => {
+    setThemeState(t); storage.set('lh.theme', t);
+    if (t === 'system') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = t;
+  }, []);
+
+  // Face ID (BiometricPrompt): the island checks, then shows the tick; a miss asks to try again.
+  const faceId = useCallback(async ({ fail = false } = {}) => {
+    setBio('checking'); await wait(1000);
+    if (fail) { setBio('failed'); return new Promise((resolve) => { pending.current = resolve; }); }
+    setBio('done'); await wait(700); setBio(null);
+    return true;
+  }, []);
+  const retry = async () => { const r = pending.current; pending.current = null; const ok = await faceId(); r?.(ok); };
+  const giveUp = () => { const r = pending.current; pending.current = null; setBio(null); r?.(false); };
+
+  const preset = scenario && path === scenario.route ? scenario.preset || {} : {};
+  const app = useMemo(() => ({ state, dispatch, go, back, open, close, faceId, theme, setTheme, preset }), [state, go, back, open, close, faceId, theme, setTheme, preset]);
+
+  const screen = (() => {
+    switch (route) {
+      case 'home': return <Home />;
+      case 'cards': return a === 'all' ? <AllCards /> : b === 'settings' ? <CardSettings id={a} /> : <Cards key={a || 'tab'} id={a} />;
+      case 'activity': return <Activity />;
+      case 'more': return <More />;
+      case 'accounts': return <Account id={a} />;
+      case 'notifications': return <Notifications />;
+      case 'insights': return <Insights />;
+      case 'bills': return <Bills />;
+      case 'invoices': return a ? <Invoice id={a} /> : <Invoices />;
+      case 'customers': return a ? <Customer id={a} /> : <Customers />;
+      case 'tasks': return <Tasks />;
+      case 'expenses': return <Expenses />;
+      case 'settings': return <Settings page={a} />;
+      case 'help': return <Help />;
+      case 'start': return <Start />;
+      case 'signup': return <SignUp step={a} />;
+      case 'signin': return <SignIn step={a} />;
+      case 'lock': return <Lock />;
+      case 'verify': return <Verify step={a} />;
+      default: return <NotFound />;
+    }
+  })();
+  const auth = AUTH.includes(route);
+  const noTabs = auth || (route === 'cards' && b === 'settings') || (route === 'settings' && a === 'account');
+  const camera = route === 'verify' && (a === 'camera' || a === 'selfie');
+  const Overlay = ov.kind ? OVERLAYS[ov.kind] : null;
+  const m = motion.current;
+
+  return (
+    <StoreContext.Provider value={{ state, dispatch }}>
+      <AppCtx.Provider value={app}>
+        <div className="m-app">
+          <StatusBar light={camera} />
+          <div className="m-stage">
+            <div key={path} className={cx('m-screen-wrap', m === 'fade' ? 'motion-navigate-fade' : m ? 'motion-navigate-axis' : undefined)} data-motion-direction={m === 'back' ? 'back' : undefined}>{screen}</div>
+          </div>
+          {!noTabs && <TabBar current={TAB_OF[route] || 'more'} onAdd={() => open('actions')} />}
+          <div className="m-home-indicator" aria-hidden="true"><span /></div>
+          {Overlay && <Overlay key={`${ov.kind}-${ov.n}`} isOpen={ov.open} onClose={close} {...ov.props} />}
+          {(bio === 'checking' || bio === 'done') && (
+            <div className={cx('m-faceid motion-enter-pop', bio === 'done' && 'is-done')} role="status">
+              <Icon name={bio === 'done' ? 'check-circle' : 'face-id'} size={24} /><span className="text-body-strong-medium">{bio === 'done' ? 'Done' : 'Face ID'}</span>
+            </div>
+          )}
+          <Sheet isOpen={bio === 'failed'} onClose={giveUp} title="Face ID didn’t recognise you"
+            footer={<><Button size="l" onPress={retry}>Try Face ID again</Button><Button size="l" variant="outlined" tone="secondary" onPress={() => { giveUp(); if (AUTH.includes(hashParts()[0])) go('#/signin'); }}>Use a code from your email</Button></>}>
+            <p className="text-body-large">Look straight at your iPhone and try again.</p>
+          </Sheet>
+          <div className="m-toasts"><Toasts /></div>
+        </div>
+      </AppCtx.Provider>
+    </StoreContext.Provider>
+  );
+}

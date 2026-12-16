@@ -317,6 +317,7 @@ export const ALL_PROTOTYPES = [
   { id: 'compliance', label: 'Compliance console', href: '/compliance/' },
   { id: 'support', label: 'Support console', href: '/support/' },
   { id: 'ios', label: 'iOS app', href: '/ios/' },
+  { id: 'ios-2', label: 'iOS app 2.0', href: '/ios-2/' },
   { id: 'home-lab', label: 'Home lab', href: '/home-lab/' },
   { id: 'ios-lab', label: 'iOS lab', href: '/ios-lab/' },
 ];

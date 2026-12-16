@@ -6,6 +6,12 @@
   "outputDirectory": "dist",
   "redirects": [
     {
+      "source": "/",
+      "has": [{ "type": "host", "value": "lighthouse-ios.vercel.app" }],
+      "destination": "/ios-2/",
+      "permanent": false
+    },
+    {
       "source": "/v1",
       "destination": "/v1/",
       "permanent": false
@@ -18,6 +24,11 @@
     {
       "source": "/ios",
       "destination": "/ios/",
+      "permanent": false
+    },
+    {
+      "source": "/ios-2",
+      "destination": "/ios-2/",
       "permanent": false
     },
     {
