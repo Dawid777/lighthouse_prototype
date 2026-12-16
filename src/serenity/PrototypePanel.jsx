@@ -318,6 +318,7 @@ export const ALL_PROTOTYPES = [
   { id: 'support', label: 'Support console', href: '/support/' },
   { id: 'ios', label: 'iOS app', href: '/ios/' },
   { id: 'ios-2', label: 'iOS app 2.0', href: '/ios-2/' },
+  { id: 'ios-3', label: 'iOS app, Cash look', href: '/ios-3/' },
   { id: 'desktop', label: 'Desktop app (after iOS 2.0)', href: '/desktop/' },
   { id: 'home-lab', label: 'Home lab', href: '/home-lab/' },
   { id: 'ios-lab', label: 'iOS lab', href: '/ios-lab/' },

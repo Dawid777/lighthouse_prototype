@@ -9,7 +9,7 @@ import { GROUPS } from '../src/mobile/scenarios.js';
 const BASE = process.env.BASE || 'http://localhost:4173/ios-2/';
 const OUT = process.env.OUT || 'qa/report/ios2';
 const only = process.argv.slice(2);
-const ids = GROUPS.flatMap(([, items]) => items.map((s) => s.id)).filter((id) => !only.length || only.includes(id));
+const ids = [...GROUPS.flatMap(([, items]) => items.map((s) => s.id)), ...(process.env.CASH ? ['pay', 'pay-over'] : [])].filter((id) => !only.length || only.includes(id));
 const sizes = process.env.SIZE ? [process.env.SIZE.split('x').map(Number)] : process.env.WIDE ? [[768, 1024]] : [[390, 844]];
 const themes = (process.env.THEMES || 'light,dark').split(',');
 mkdirSync(OUT, { recursive: true });

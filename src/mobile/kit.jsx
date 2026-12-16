@@ -182,10 +182,11 @@ export function Sheet({ isOpen, onClose, title, children, footer, tall }) {
 }
 
 /** A full-screen flow: its steps share one bar (Close on the first step, Back after it) and one footer. */
-export function Flow({ isOpen, onClose, onBack, title, children, footer, step, dir }) {
+export function Flow({ isOpen, onClose, onBack, title, children, footer, step, dir, ink }) {
+  const app = useApp();
   return (
     <ModalOverlay isOpen={isOpen} onOpenChange={(o) => !o && onClose()} className="m-flow-overlay">
-      <Modal className="m-flow motion-enter-sheet motion-exit-sheet" data-motion-size="l">
+      <Modal className="m-flow motion-enter-sheet motion-exit-sheet" data-motion-size="l" data-theme={ink && app?.cash ? 'dark' : undefined}>
         <Dialog className="m-flow-dialog" aria-label={title}>
           <header className="m-bar">
             <div className="m-bar-side">{onBack ? <IconBtn icon="chevron-left" label="Back" onPress={onBack} /> : <IconBtn icon="close" label="Close" onPress={onClose} />}</div>

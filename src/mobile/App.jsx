@@ -8,6 +8,7 @@ import { AppCtx, Sheet, focusRing } from './kit.jsx';
 import { Home, Activity, TxSheet, Account, SendFlow, AddFlow, MoveFlow, ActionsSheet, Notifications, Insights } from './Money.jsx';
 import { Cards, AllCards, CardSettings, CardDetailsSheet, CardFreezeSheet, CardReportSheet, CardTxSheet, CardApproveSheet, NewCardFlow } from './Cards.jsx';
 import { Bills, BillSheet, Invoices, Invoice, NewInvoiceFlow, Customers, Customer, NewCustomerSheet, Tasks, TaskSheet, Expenses, ExpenseSheet } from './Business.jsx';
+import { CashHome, Pay, CashTabBar } from './Cash.jsx';
 import { More, Settings, Help, HelpMessageSheet, Start, SignUp, SignIn, Lock, Verify, NotFound } from './Account.jsx';
 
 // The Lighthouse iOS app, version 2 (Dec 16, 2026): a phone-first app of its own, on the data and the rules of the web app
@@ -28,7 +29,7 @@ const TABS = [
 ];
 const TAB_OF = { home: 'home', accounts: 'home', notifications: 'home', cards: 'cards', activity: 'activity' };
 const AUTH = ['start', 'signup', 'signin', 'lock', 'verify'];
-const TITLES = { home: 'Home', cards: 'Cards', activity: 'Activity', more: 'More', accounts: 'Account', notifications: 'Notifications', insights: 'Insights', bills: 'Bills', invoices: 'Invoices', customers: 'Customers', tasks: 'Tasks', expenses: 'Expenses', settings: 'Settings', help: 'Help', start: 'Welcome', signup: 'Create account', signin: 'Sign in', lock: 'Welcome back', verify: 'Verify your identity' };
+const TITLES = { pay: 'Pay', home: 'Home', cards: 'Cards', activity: 'Activity', more: 'More', accounts: 'Account', notifications: 'Notifications', insights: 'Insights', bills: 'Bills', invoices: 'Invoices', customers: 'Customers', tasks: 'Tasks', expenses: 'Expenses', settings: 'Settings', help: 'Help', start: 'Welcome', signup: 'Create account', signin: 'Sign in', lock: 'Welcome back', verify: 'Verify your identity' };
 const hashParts = () => (location.hash.replace(/^#\/?/, '').split('?')[0] || 'lock').split('/');
 const storage = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* the choice lasts this visit */ } } };
 const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -90,7 +91,8 @@ function Sidebar({ current, onNew, name, todo }) {
   );
 }
 
-export function App({ scenario, initialTheme, desktop = false }) {
+export function App({ scenario, initialTheme, desktop = false, look }) {
+  const cash = look === 'cash';
   const [state, dispatch] = useReducer(reducer, initialState, (s) => (scenario?.seed || []).reduce(reducer, s));
   const [parts, setParts] = useState(() => { if (scenario) history.replaceState(null, '', `${location.pathname}${location.search}#/${scenario.route}`); return hashParts(); });
   const [ov, setOv] = useState(() => (scenario?.overlay ? { kind: scenario.overlay[0], props: scenario.overlay[1] || {}, n: 0, open: true } : { n: 0, open: false }));
@@ -114,7 +116,7 @@ export function App({ scenario, initialTheme, desktop = false }) {
       if (st.at(-1) === key) return;
       if (goingUp.current) { goingUp.current = false; visited.current = [key]; motion.current = 'back'; setParts(next); setOv((o) => ({ ...o, open: false })); return; }
       const isBack = st.at(-2) === key;
-      const tabJump = !!TABS.find((t) => t.id === key) || AUTH.includes(next[0]) !== AUTH.includes(st.at(-1).split('/')[0]);
+      const tabJump = key === 'pay' || !!TABS.find((t) => t.id === key) || AUTH.includes(next[0]) !== AUTH.includes(st.at(-1).split('/')[0]);
       if (isBack) st.pop(); else if (tabJump && next.length === 1) visited.current = [key]; else st.push(key);
       motion.current = tabJump && !isBack ? 'fade' : isBack ? 'back' : 'forward';
       setParts(next); setOv((o) => ({ ...o, open: false }));
@@ -149,11 +151,12 @@ export function App({ scenario, initialTheme, desktop = false }) {
   const preset = scenario && path === scenario.route ? scenario.preset || {} : {};
   const id = desktop ? { cap: 'Passkey', a: 'a passkey', your: 'your passkey' } : { cap: 'Face ID', a: 'Face ID', your: 'Face ID' };
   const desktopTop = desktop && parts.length === 1 && !AUTH.includes(route);
-  const app = useMemo(() => ({ state, dispatch, go, back, open, close, faceId, theme, setTheme, preset, desktop, desktopTop, id }), [state, go, back, open, close, faceId, theme, setTheme, preset, desktop, desktopTop]);
+  const app = useMemo(() => ({ state, dispatch, go, back, open, close, faceId, theme, setTheme, preset, desktop, desktopTop, id, cash }), [cash, state, go, back, open, close, faceId, theme, setTheme, preset, desktop, desktopTop]);
 
   const screen = (() => {
     switch (route) {
-      case 'home': return <Home />;
+      case 'home': return cash ? <CashHome /> : <Home />;
+      case 'pay': return cash ? <Pay /> : <NotFound />;
       case 'cards': return a === 'all' ? <AllCards /> : b === 'settings' ? <CardSettings id={a} /> : <Cards key={a || 'tab'} id={a} />;
       case 'activity': return <Activity />;
       case 'more': return <More />;
@@ -185,12 +188,12 @@ export function App({ scenario, initialTheme, desktop = false }) {
     <StoreContext.Provider value={{ state, dispatch }}>
       <AppCtx.Provider value={app}>
         <div className={cx('m-app', auth && 'is-auth')}>
-          {!desktop && <StatusBar light={camera} />}
+          {!desktop && <StatusBar light={camera || (cash && route === 'pay')} />}
           {desktop && !auth && <Sidebar current={TAB_OF[route] === 'home' ? 'home' : route} onNew={() => open('actions')} name={`${state.settings.first} ${state.settings.last}`} todo={state.tasks.filter((t) => t.status === 'To do').length} />}
           <div className="m-stage">
             <div key={path} className={cx('m-screen-wrap', m === 'fade' ? 'motion-navigate-fade' : m ? 'motion-navigate-axis' : undefined)} data-motion-direction={m === 'back' ? 'back' : undefined}>{screen}</div>
           </div>
-          {!noTabs && <TabBar current={TAB_OF[route] || 'more'} onAdd={() => open('actions')} />}
+          {!noTabs && (cash ? <CashTabBar current={route === 'pay' ? 'pay' : TAB_OF[route] || 'more'} /> : <TabBar current={TAB_OF[route] || 'more'} onAdd={() => open('actions')} />)}
           {!desktop && <div className="m-home-indicator" aria-hidden="true"><span /></div>}
           {Overlay && <Overlay key={`${ov.kind}-${ov.n}`} isOpen={ov.open} onClose={close} {...ov.props} />}
           {(bio === 'checking' || bio === 'done') && (

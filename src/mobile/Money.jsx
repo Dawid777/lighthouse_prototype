@@ -320,7 +320,7 @@ export function SendFlow({ isOpen, onClose, to, step: step0, amount: amount0 }) 
     sent: <><Button size="l" onPress={onClose}>Done</Button><Button size="l" variant="outlined" tone="secondary" onPress={() => app.open('tx', { id: state.transactions[0].id })}>See payment</Button></>,
   }[s];
   return (
-    <Flow isOpen={isOpen} onClose={onClose} onBack={back && s !== 'sent' ? () => move(back, 'back') : null} title={s === 'sent' ? 'Payment sent' : 'Send money'} step={s} dir={dir} footer={footer}>
+    <Flow isOpen={isOpen} onClose={onClose} onBack={back && s !== 'sent' ? () => move(back, 'back') : null} title={s === 'sent' ? 'Payment sent' : 'Send money'} step={s} dir={dir} footer={footer} ink={s === 'amount' || s === 'sent'}>
       {s === 'amount' && (
         <div className="m-amount-step">
           {who && <span className="m-pillbtn is-bare text-body-strong-medium">To {who.name}</span>}
@@ -406,7 +406,7 @@ export function AddFlow({ isOpen, onClose, step: step0 }) {
     waiting: <><Button size="l" onPress={onClose}>Done</Button><Button size="l" variant="outlined" tone="secondary" onPress={() => { onClose(); app.go('#/activity'); }}>See it in Activity</Button></>,
   }[s];
   return (
-    <Flow isOpen={isOpen} onClose={onClose} onBack={back ? () => move(back, 'back') : null} title="Add money" step={s} dir={dir} footer={footer}>
+    <Flow isOpen={isOpen} onClose={onClose} onBack={back ? () => move(back, 'back') : null} title="Add money" step={s} dir={dir} footer={footer} ink={s === 'bank'}>
       {s === 'how' && (
         <>
           <h2 className="text-subtitle-medium">How do you want to add money?</h2>
@@ -493,7 +493,7 @@ export function MoveFlow({ isOpen, onClose, from: from0 = 'operating', step: ste
     done: <Button size="l" onPress={onClose}>Done</Button>,
   }[step];
   return (
-    <Flow isOpen={isOpen} onClose={onClose} onBack={step === 'review' ? () => move('amount', 'back') : null} title="Move money" step={step} dir={dir} footer={footer}>
+    <Flow isOpen={isOpen} onClose={onClose} onBack={step === 'review' ? () => move('amount', 'back') : null} title="Move money" step={step} dir={dir} footer={footer} ink={step !== 'review'}>
       {step === 'amount' && (
         <div className="m-amount-step">
           <AriaButton className={(s) => cx('m-pillbtn is-bare text-body-strong-medium motion-feedback-press', focusRing(s))} onPress={() => { setFrom(to); setError(null); }} aria-label={`From ${acc(from).name} to ${acc(to).name}. Swap`}>

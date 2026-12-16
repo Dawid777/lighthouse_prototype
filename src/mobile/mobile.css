@@ -282,5 +282,6 @@ button.m-row, a.m-row { cursor: pointer; }
 
 /* The columns of the computer version (desktop.css): on a phone the wrappers vanish and the sections keep their order */
 .d-cols, .d-main, .d-rail { display: contents; }
+.d-cols > *, .d-main > *, .d-rail > * { flex-shrink: 0; }
 .o-1 { order: 1; } .o-2 { order: 2; } .o-3 { order: 3; } .o-4 { order: 4; } .o-5 { order: 5; } .o-6 { order: 6; } .o-7 { order: 7; }
 .m-iconbtn-text, .d-side { display: none; }

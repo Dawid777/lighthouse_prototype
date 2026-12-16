@@ -7,6 +7,17 @@
   "redirects": [
     {
       "source": "/",
+      "has": [{ "type": "host", "value": "lighthouse-cash.*\\.vercel\\.app" }],
+      "destination": "/ios-3/",
+      "permanent": false
+    },
+    {
+      "source": "/ios-3",
+      "destination": "/ios-3/",
+      "permanent": false
+    },
+    {
+      "source": "/",
       "has": [{ "type": "host", "value": "lighthouse-desktop.*\\.vercel\\.app" }],
       "destination": "/desktop/",
       "permanent": false

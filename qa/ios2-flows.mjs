@@ -27,7 +27,7 @@ await check('sign up to verified', async (p) => {
   await p.locator('input').first().click(); await p.keyboard.type('2137');
   await see(p, 'Three things to know'); await tap(p, 'I understand, continue'); await tap(p, 'Not now');
   await tap(p, 'Start'); await tap(p, 'Open the camera'); await tap(p, 'Take the photo'); await tap(p, 'Take the photo');
-  await see(p, 'You’re verified'); await tap(p, 'Go to your account'); await see(p, 'Total balance');
+  await see(p, 'You’re verified'); await tap(p, 'Go to your account'); await see(p, 'ready to spend');
 });
 await check('country outside the launch markets', async (p) => { await open(p, '&screen=signup'); await tap(p, 'Germany'); await tap(p, 'Continue'); await see(p, 'isn’t in Germany yet'); });
 await check('send money', async (p) => {
@@ -64,7 +64,8 @@ await check('remind and mark an invoice paid', async (p) => { await open(p, '&sc
 await check('customer to pay and invoice', async (p) => { await open(p, '&screen=customers'); await p.getByLabel('Search customers').fill('acme'); await tap(p, /Acme Corp/, 'link'); await see(p, 'Open now'); await tap(p, 'Pay'); await see(p, 'To Acme Corp'); });
 await check('task: send a document', async (p) => { await open(p, '&screen=tasks'); await tap(p, /Send a proof of address/); await tap(p, /Choose a file/); await tap(p, 'Send document'); await see(p, 'We’re looking at it'); await tap(p, 'In review 5', 'radio'); await see(p, 'Proof of address'); });
 await check('task: activate a card', async (p) => { await open(p, '&screen=task-activate'); await p.getByLabel('Last 4 digits').fill('3745'); await tap(p, 'Activate card'); await see(p, 'Spare card activated'); });
-await check('tabs and the plus', async (p) => { await open(p, '&screen=home'); await tap(p, 'Cards', 'link'); await see(p, 'Left to spend'); await tap(p, 'Activity', 'link'); await see(p, 'Aug 27, 2026'); if (DESKTOP) { await tap(p, 'Invoices', 'link'); await see(p, 'Outstanding'); await tap(p, 'New'); } else { await tap(p, 'More', 'link'); await see(p, 'Get paid and pay'); await tap(p, 'Send, add, move or request money'); } await see(p, 'What do you want to do?'); });
+await check('tabs and the plus', async (p) => { await open(p, '&screen=home'); await tap(p, 'Cards', 'link'); await see(p, 'Left to spend'); await tap(p, 'Activity', 'link'); await see(p, 'Aug 27, 2026'); if (process.env.CASH) { await tap(p, 'More', 'link'); await see(p, 'Get paid and pay'); await tap(p, 'Pay or request', 'link'); await keys(p, '40'); await tap(p, 'Pay'); await see(p, 'Who gets 40.00 USDC?'); return; }
+  if (DESKTOP) { await tap(p, 'Invoices', 'link'); await see(p, 'Outstanding'); await tap(p, 'New'); } else { await tap(p, 'More', 'link'); await see(p, 'Get paid and pay'); await tap(p, 'Send, add, move or request money'); } await see(p, 'What do you want to do?'); });
 await check('dark mode from settings', async (p) => { await open(p, '&screen=settings-appearance'); await tap(p, 'Dark'); if ((await p.evaluate(() => document.documentElement.dataset.theme)) !== 'dark') throw new Error('theme not dark'); });
 await check('back goes up from a deep link', async (p) => { await open(p, '&screen=invoice-unpaid'); await tap(p, 'Back'); await see(p, 'Outstanding'); if (!DESKTOP) { await tap(p, 'Back'); await see(p, 'Get paid and pay'); } });
 await browser.close();
