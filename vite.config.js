@@ -22,6 +22,7 @@ export default defineConfig({
         desktop: resolve(__dirname, 'desktop/index.html'),
         'ios-3': resolve(__dirname, 'ios-3/index.html'),
         'ios-4': resolve(__dirname, 'ios-4/index.html'),
+        'ios-5': resolve(__dirname, 'ios-5/index.html'),
         'home-lab': resolve(__dirname, 'home-lab/index.html'),
         'ios-lab': resolve(__dirname, 'ios-lab/index.html'),
       },

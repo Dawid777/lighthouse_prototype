@@ -1,0 +1,113 @@
+/* Lighthouse iOS app, the Revolut look in colour (Dec 16, 2026). This version leaves the black, white and grey of Serenity
+   on purpose (the designer's request): one blue accent, a blue to violet gradient on the dark parts, a light grey canvas
+   and a black dark mode. The palette is declared once here; the Serenity tokens the screens read are pointed at it, so
+   every component follows without a change. Sizes, gaps, radii, type and motion stay Serenity tokens. */
+
+:root.r-color {
+  --rv-blue: #0666eb;
+  --rv-blue-hover: #0558cc;
+  --rv-blue-pressed: #044bb0;
+  --rv-tint: #e6f0fd;
+  --rv-tint-pressed: #d3e4fb;
+  --rv-ink: #191c1f;
+  --rv-grey: #5e6670;
+  --rv-canvas: #f7f7f7;
+  --rv-hero: radial-gradient(90% 60% at 0% 0%, #2f6bff 0%, transparent 60%), radial-gradient(110% 70% at 110% 0%, #8a45ea 0%, transparent 62%), radial-gradient(90% 60% at 60% 100%, #4b2bbf 0%, transparent 70%), linear-gradient(160deg, #0a2a8f 0%, #1b3fd1 45%, #5a35c8 100%);
+
+  --color-surface-sunken: var(--rv-canvas);
+  --color-text-primary: var(--rv-ink);
+  --color-text-secondary: var(--rv-grey);
+  --color-text-tertiary: var(--rv-grey);
+  --color-icon-primary: var(--rv-ink);
+  --color-fill-inverse-default: var(--rv-blue);
+  --color-fill-inverse-hover: var(--rv-blue-hover);
+  --color-fill-inverse-pressed: var(--rv-blue-pressed);
+  --color-text-oninverse-default: #ffffff;
+  --color-icon-oninverse-default: #ffffff;
+  --color-fill-selected-default: var(--rv-tint);
+  --color-stroke-focus-neutral: var(--rv-blue);
+  --color-stroke-selected-default: var(--rv-blue);
+  --rv-accent-text: var(--rv-blue-hover);
+}
+/* Dark mode: black canvas, graphite cards, the same blue */
+:root.r-color[data-theme="dark"], :root.r-color [data-theme="dark"] {
+  --rv-tint: #0666eb33;
+  --rv-tint-pressed: #0666eb4d;
+  --rv-accent-text: #6fa8ff;
+  --color-surface-sunken: #000000;
+  --color-surface-default: #111214;
+  --color-surface-raised: #1c1d20;
+  --color-surface-floating: #1c1d20;
+  --color-text-primary: #ffffff;
+  --color-text-secondary: #a7adb5;
+  --color-text-tertiary: #a7adb5;
+  --color-icon-primary: #ffffff;
+  --color-fill-inverse-default: var(--rv-blue);
+  --color-fill-inverse-hover: #2b7ff5;
+  --color-fill-inverse-pressed: var(--rv-blue-hover);
+  --color-text-oninverse-default: #ffffff;
+  --color-icon-oninverse-default: #ffffff;
+  --color-fill-selected-default: var(--rv-tint);
+  --color-stroke-focus-neutral: #6fa8ff;
+}
+@media (prefers-color-scheme: dark) {
+  :root.r-color:not([data-theme="light"]):not(.theme-light):not(.x) {
+    --rv-tint: #0666eb33; --rv-tint-pressed: #0666eb4d; --rv-accent-text: #6fa8ff;
+    --color-surface-sunken: #000000; --color-surface-default: #111214; --color-surface-raised: #1c1d20; --color-surface-floating: #1c1d20;
+    --color-text-primary: #ffffff; --color-text-secondary: #a7adb5; --color-text-tertiary: #a7adb5; --color-icon-primary: #ffffff;
+    --color-fill-inverse-default: var(--rv-blue); --color-fill-inverse-hover: #2b7ff5; --color-fill-inverse-pressed: var(--rv-blue-hover);
+    --color-text-oninverse-default: #ffffff; --color-icon-oninverse-default: #ffffff; --color-fill-selected-default: var(--rv-tint); --color-stroke-focus-neutral: #6fa8ff;
+  }
+}
+
+/* The gradient parts: Home hero, Pay, the amount and result steps, Welcome back and the first open. White on colour. */
+:root.r-color :is(.r-hero, .c-pay, .m-flow[data-theme="dark"], .m-app[data-theme="dark"], .r-statusbg) {
+  --r-gradient: var(--rv-hero);
+  --color-surface-default: #0a2a8f;
+  --color-text-primary: #ffffff;
+  --color-text-secondary: #ffffffd9;
+  --color-text-tertiary: #ffffffb3;
+  --color-text-danger: #ffd9dc;
+  --color-icon-primary: #ffffff;
+  --color-fill-secondary-default: #ffffff29;
+  --color-fill-secondary-hover: #ffffff3d;
+  --color-fill-secondary-pressed: #ffffff3d;
+  --color-fill-inverse-default: #ffffff;
+  --color-fill-inverse-hover: #ffffffe6;
+  --color-fill-inverse-pressed: #ffffffcc;
+  --color-fill-inverse-disabled: #ffffff4d;
+  --color-text-oninverse-default: var(--rv-ink);
+  --color-icon-oninverse-default: var(--rv-ink);
+  --color-text-oninverse-disabled: #ffffffb3;
+  --color-stroke-focus-neutral: #ffffff;
+  --color-stroke-default: #ffffff66;
+  --color-stroke-strong: #ffffff;
+  --color-surface-sunken: #ffffff1f;
+  --color-fill-tertiary-hover: #ffffff29;
+  --color-fill-tertiary-pressed: #ffffff3d;
+}
+:root.r-color .r-statusbg { background: #1f52e0; }
+:root.r-color :is(.c-pay, .m-flow[data-theme="dark"], .m-app[data-theme="dark"]) .srn-button--outlined-secondary { background: #ffffff29; border-color: transparent; color: #ffffff; }
+:root.r-color :is(.c-pay, .m-flow[data-theme="dark"], .m-app[data-theme="dark"]) .lh-sent-mark { color: #ffffff; }
+:root.r-color :is(.m-flow[data-theme="dark"], .m-app[data-theme="dark"]) :is(.m-list, .m-facts, .m-search) { background: #ffffff1f; }
+:root.r-color .m-app[data-theme="dark"] .m-link, :root.r-color .m-flow[data-theme="dark"] .m-link { color: #ffffff; }
+:root.r-color .m-camera { --color-surface-default: #000000; background: #000000; }
+
+/* The accent on what is not a token of its own */
+:root.r-color .m-link { color: var(--rv-accent-text); text-decoration: none; }
+:root.r-color .srn-button--outlined-secondary { background: var(--rv-tint); border-color: transparent; color: var(--rv-accent-text); }
+:root.r-color .srn-button--outlined-secondary[data-pressed] { background: var(--rv-tint-pressed); }
+:root.r-color .srn-button--outlined-secondary[data-disabled] { color: var(--color-text-disabled); }
+:root.r-color .srn-button--outlined-danger { background: var(--color-fill-red-subtle); border-color: transparent; }
+:root.r-color .m-quick-plate:not(.is-primary) { background: var(--rv-tint); color: var(--rv-accent-text); }
+:root.r-color .r-tab[aria-current="page"] { color: var(--rv-accent-text); background: none; }
+:root.r-color .m-row-chevron, :root.r-color .r-widget-head svg { color: var(--color-text-secondary); }
+:root.r-color .r-card-foot { color: var(--rv-accent-text); }
+:root.r-color .m-chip.is-selected { background: var(--rv-ink); color: #ffffff; }
+:root.r-color[data-theme="dark"] .m-chip.is-selected { background: #ffffff; color: var(--rv-ink); }
+:root.r-color .m-circle:not(.is-green, .is-red, .is-amber) { color: var(--color-text-primary); }
+:root.r-color .r-widget-bars i { background: var(--rv-tint-pressed); }
+:root.r-color .r-widget-bars i:first-child { background: var(--rv-blue); }
+:root.r-color .m-iconbtn-dot { background: #e23b4a; }
+:root.r-color .m-chip-count { opacity: 1; }
+:root.r-color .m-screen .srn-segmented { background: var(--color-fill-secondary-default); }

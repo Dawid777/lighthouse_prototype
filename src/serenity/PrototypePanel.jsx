@@ -320,6 +320,7 @@ export const ALL_PROTOTYPES = [
   { id: 'ios-2', label: 'iOS app 2.0', href: '/ios-2/' },
   { id: 'ios-3', label: 'iOS app, Cash look', href: '/ios-3/' },
   { id: 'ios-4', label: 'iOS app, Revolut look', href: '/ios-4/' },
+  { id: 'ios-5', label: 'iOS app, Revolut colours', href: '/ios-5/' },
   { id: 'desktop', label: 'Desktop app (after iOS 2.0)', href: '/desktop/' },
   { id: 'home-lab', label: 'Home lab', href: '/home-lab/' },
   { id: 'ios-lab', label: 'iOS lab', href: '/ios-lab/' },
