@@ -49,25 +49,33 @@ const href = (name, action) => `#/${person(name) ? 'chat' : 'biz'}/${encodeURICo
 
 // ───────────────────────────────────────────── Home: the balance and what may need you
 
-/** One card, never more: what matters most right now. A transfer on its way, then a task, then a late invoice; when
-    nothing waits, the month so far. */
+const SEEN = new Set(); // money that arrived and was looked at in this visit
+
+/** One card, never more: what matters most right now. A transfer on its way, money that just arrived, then a task, a late
+    bill, a late invoice; when nothing waits, the month so far. A scenario can ask for one kind (preset.now). */
 function Now() {
   const app = useApp();
   const { state } = app;
+  const [, bump] = useState(0);
+  const want = app.preset.now;
+  const is = (kind, ok) => (want ? want === kind : ok);
+  const today = state.transactions[0] && dayOf(state.transactions[0]);
+  const arrived = state.transactions.find((t) => t.amount > 0 && dayOf(t) === today && t.type !== 'Reward' && !SEEN.has(t.id));
   const tasks = state.tasks.filter((t) => t.status === 'To do');
+  const bill = billsDue(state).find((b) => b.tone === 'red');
   const late = openInvoices(state).find((i) => i.status === 'overdue');
-  const card = (label, title, sub, onPress, icon) => (
+  const card = (label, title, sub, onPress, icon, tone) => (
     <AriaButton onPress={onPress} className={cls('c-now')}>
-      <Avatar icon={icon} />
+      <Avatar icon={icon} tone={tone} />
       <span className="n-line-text"><span className="text-body-small n-quiet">{label}</span><span className="text-body-strong-medium">{title}</span><span className="text-body-small n-quiet">{sub}</span></span>
       <Icon name="chevron-right" size={16} className="n-line-chevron" />
     </AriaButton>
   );
-  const calm = app.preset.now === 'month'; // the scenario that shows the card of a day when nothing waits
-  if (calm) { /* falls through to the month */ } else
-  if (bank.pending) return card('On its way', 'Bank transfer on its way', <><span className="num">{fmt(bank.pending.aed)}</span> AED · {bank.pending.stage === 'wait' ? 'waiting for the bank' : 'changing to USDC'}</>, () => app.open('n-bank'), 'bank');
-  else if (tasks.length) return card(`Needs you · ${tasks.length} to do`, tasks[0].title, tasks[0].meta, () => app.open('n-needs'), tasks[0].icon || 'file');
-  else if (late) return card('Late invoice', `${late.customer} owes ${fmt(invTotal(late))}`, `${late.id} · was due ${late.due}`, () => app.open('n-invoice', { id: late.id }), 'file');
+  if (is('transfer', bank.pending) && bank.pending) return card('On its way', 'Bank transfer on its way', <><span className="num">{fmt(bank.pending.aed)}</span> AED · {bank.pending.stage === 'wait' ? 'waiting for the bank' : 'changing to USDC'}</>, () => app.open('n-bank'), 'bank');
+  if (is('arrived', arrived) && arrived) return card('Just arrived', <><span className="num">{signed(arrived.amount)}</span> {/^Payment from /.test(arrived.name) ? `from ${arrived.name.replace('Payment from ', '')}` : arrived.name}</>, `${arrived.date === 'Just now' ? 'Just now' : `Today, ${arrived.date.split(' ')[0]}`} · in Operating`, () => { SEEN.add(arrived.id); bump((n) => n + 1); app.open('n-tx', { id: arrived.id }); }, 'arrow-down-left', 'in');
+  if (is('task', tasks.length) && tasks.length) return card(`Needs you · ${tasks.length} to do`, tasks[0].title, tasks[0].meta, () => app.open('n-needs'), tasks[0].icon || 'file');
+  if (is('bill', bill) && bill) return card('Late bill', <>{bill.vendor} · <span className="num">{fmt(bill.amount)}</span></>, bill.status, () => app.open('n-bill', { id: bill.id }), 'receipt');
+  if (is('late', late) && late) return card('Late invoice', `${late.customer} owes ${fmt(invTotal(late))}`, `${late.id} · was due ${late.due}`, () => app.open('n-invoice', { id: late.id }), 'file');
   const { moneyIn, moneyOut, label } = state.month;
   const max = Math.max(moneyIn, moneyOut, 1);
   return (
@@ -113,10 +121,10 @@ export function CHome() {
         {load === 'error' ? <Button size="m" variant="outlined" tone="secondary" onPress={() => toast('Trying again')}>Try again</Button> : !empty && load !== 'loading' && (
           <div className="c-below">
             <Now />
-            <div className="c-tiles">
+            {app.preset.tiles && <div className="c-tiles">
               <AriaLink href="#/clients" className={cls('c-tile')}><span className="text-body-small n-quiet">Owed to you</span><Money value={open.reduce((s, i) => s + invTotal(i), 0)} className="c-tile-value" /><span className={cx('text-body-small', lateIn ? 'n-danger' : 'n-quiet')}>{lateIn ? `${lateIn} late` : `${open.length} invoice${open.length === 1 ? '' : 's'}`}</span></AriaLink>
               <AriaLink href="#/bills" className={cls('c-tile')}><span className="text-body-small n-quiet">To pay</span><Money value={due.reduce((s, b) => s + b.amount, 0)} className="c-tile-value" /><span className={cx('text-body-small', lateOut ? 'n-danger' : 'n-quiet')}>{lateOut ? `${lateOut} late` : `${due.length} bill${due.length === 1 ? '' : 's'}`}</span></AriaLink>
-            </div>
+            </div>}
             {card && (
               <AriaLink href="#/cards" className={cls('c-card c-card--limit')}>
                 <span className="c-card-top"><CardThumb design={card.design} frozen={card.frozen} /><span className="text-body-strong-medium">{card.name} ••{card.last4}</span><Icon name="chevron-right" size={16} className="n-line-chevron" /></span>
@@ -138,6 +146,8 @@ export function CHome() {
       <Sheet isOpen={menu} onClose={() => setMenu(false)} title="More">
         <ul className="n-list">
           <Line lead={<Avatar icon="transfer" />} title="Move between accounts" sub="Operating and Reserve" chevron onPress={() => { setMenu(false); app.open('n-move'); }} />
+          <Line lead={<Avatar icon="arrow-down-left" />} title="Get paid" sub={`${open.length} invoices unpaid`} note={lateIn ? `${lateIn} late` : undefined} noteTone="danger" chevron onPress={() => { setMenu(false); app.go('#/clients'); }} />
+          <Line lead={<Avatar icon="receipt" />} title="Bills" sub={`${due.length} to pay`} note={lateOut ? `${lateOut} late` : undefined} noteTone="danger" chevron onPress={() => { setMenu(false); app.go('#/bills'); }} />
           <Line lead={<Avatar icon="chart-line-up" />} title="This month" sub="Money in, money out, where it went" chevron onPress={() => { setMenu(false); app.open('n-month'); }} />
           <Line lead={<Avatar icon="bank" />} title="Add from your bank" sub="A transfer in AED" chevron onPress={() => { setMenu(false); app.open('n-bank'); }} />
           <Line lead={<Avatar icon="tag" />} title="Expenses" sub={`${state.expenses.length} sent in`} chevron onPress={() => { setMenu(false); app.go('#/expenses'); }} />
