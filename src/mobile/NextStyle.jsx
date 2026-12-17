@@ -4,14 +4,15 @@ import { cx } from '../serenity/Button.jsx';
 import { fmt } from '../format.js';
 import { focusRing } from './kit.jsx';
 
-// Three steps of "more character" for the new iOS app, each on top of the one before (Dec 17, 2026). ?style=1, 2 or 3.
+// Three steps of "more character" for the new iOS app, each on top of the one before (Dec 17, 2026).
 //   1  Still black and white: a display typeface for numbers and titles, the balance counts up, a sheen on the card,
 //      a new bubble pops, Dark first with a true black.
 //   2  Yours: emoji for people and accounts, an accent colour the owner picks, reactions and quick amounts in a chat.
 //   3  A mood: a soft gradient behind the balance and the result, glossy shapes in empty states, looser words.
 // These leave Serenity on purpose (a typeface, colours and gradients that are not tokens), so they are explorations.
 
-export const level = (() => { const v = parseInt(new URLSearchParams(location.search).get('style') || '0', 10); return v >= 1 && v <= 3 ? v : 0; })();
+// Only the third step became a prototype, at its own address (/ios-9/). /ios-8/ stays as it was (level 0).
+export const level = /\/ios-9(\/|$)/.test(location.pathname) ? 3 : 0;
 /** Looser words at step 3, never on an error or a confirmation. */
 export const say = (plain, loose) => (level >= 3 ? loose : plain);
 

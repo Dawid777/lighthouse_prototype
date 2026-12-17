@@ -16,6 +16,7 @@ import { CHAT_GROUPS, CHAT_SCREENS } from './chat-scenarios.js';
 import { PrototypeHost, otherPrototypes, openScenario, FRAMED } from '../serenity/PrototypePanel.jsx';
 
 // The entry of the second take of the new iOS app (/ios-8/): Next.jsx with NextChat.jsx (Activity and Payments tabs, threads).
+// The same entry runs /ios-9/, the same app with a mood (NextStyle.jsx): a display typeface, the owner's colour, a gradient.
 // As /ios-2/: On a phone the app fills the screen. On a wider screen the
 // PrototypeFrame (type app) draws an iPhone at 390, or an iPad from 768, and runs the app inside it; ? opens the
 // PrototypePanel with the width and the scenarios. ?screen=<id> opens one screen or state, ?theme=dark or light the mode,
@@ -29,9 +30,9 @@ document.documentElement.classList.add('n-next');
 for (let i = 1; i <= level; i += 1) document.documentElement.classList.add(`g-${i}`);
 applyAccent();
 
-const groups = [...CHAT_GROUPS.map(([name, items]) => ({ name, items: items.map(({ id, label }) => ({ id, label })) })), otherPrototypes('ios-8')];
+const groups = [...CHAT_GROUPS.map(([name, items]) => ({ name, items: items.map(({ id, label }) => ({ id, label })) })), otherPrototypes(level ? 'ios-9' : 'ios-8')];
 createRoot(document.getElementById('root')).render(
-  <PrototypeHost type="app" title="Lighthouse iOS, new app with chat payments" groups={groups} current={params.get('screen')} onScenario={(id) => openScenario('screen', id)}>
+  <PrototypeHost type="app" title={level ? 'Lighthouse iOS, new app with a mood' : 'Lighthouse iOS, new app with chat payments'} groups={groups} current={params.get('screen')} onScenario={(id) => openScenario('screen', id)}>
     <App look="chat" scenario={CHAT_SCREENS[params.get('screen')]} initialTheme={theme} />
   </PrototypeHost>,
 );

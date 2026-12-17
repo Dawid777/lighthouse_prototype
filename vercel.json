@@ -17,6 +17,11 @@
       "permanent": false
     },
     {
+      "source": "/ios-9",
+      "destination": "/ios-9/",
+      "permanent": false
+    },
+    {
       "source": "/",
       "has": [{ "type": "host", "value": "lighthouse-next.*\\.vercel\\.app" }],
       "destination": "/ios-7/",
