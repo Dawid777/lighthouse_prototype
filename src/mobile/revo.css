@@ -1,0 +1,115 @@
+/* Lighthouse iOS app, the Revolut look (Dec 16, 2026): the iOS app 2.0 restyled. Black, white and grey of Serenity only.
+   A dark hero with a soft grey gradient, glass with blur on what floats, flat white cards on a grey canvas, tight bold
+   type and one compact floating tab bar. Every value is a Serenity token; the gradient is built from the grey fills of the
+   dark mode, so it has no colour of its own. */
+
+:root.r-revo {
+  --r-radius: var(--radius-container-xl);
+  --m-tabbar: calc(var(--size-64) + var(--gap-8));
+}
+:root.r-revo body, :root.r-revo .m-app, :root.r-revo .m-screen, :root.r-revo .m-footer, :root.r-revo .m-flow { background-color: var(--color-surface-sunken); }
+
+/* Type: tight and bold */
+:root.r-revo .m-title h1 { font-size: var(--type-size-56); line-height: var(--size-40); font-weight: var(--type-weight-semibold); letter-spacing: -0.03em; }
+:root.r-revo .m-group-head h2 { font-size: var(--type-size-20); line-height: var(--size-28); font-weight: var(--type-weight-semibold); letter-spacing: -0.01em; }
+:root.r-revo :is(.m-hero, .m-profile, .m-typed) .text-display-small { font-size: var(--type-size-128); line-height: var(--size-64); font-weight: var(--type-weight-semibold); letter-spacing: -0.04em; }
+:root.r-revo .m-typed.is-long .text-display-small { font-size: var(--type-size-72); }
+:root.r-revo .m-flow-body > h2, :root.r-revo .m-result-copy h2 { font-size: var(--type-size-48); line-height: var(--size-36); font-weight: var(--type-weight-semibold); letter-spacing: -0.03em; }
+:root.r-revo .m-row-title, :root.r-revo .m-row-value { font-weight: var(--type-weight-semibold); }
+:root.r-revo :is(.r-hero-value, .m-hero, .m-profile) .m-money-cents { color: var(--color-text-tertiary); }
+
+/* Flat white cards on the grey canvas */
+:root.r-revo :is(.m-list, .m-facts, .m-bars, .m-switches, .m-secret, .m-columns, .m-tile, .m-ask, .m-doc, .m-search, .r-card, .r-widget) { background: var(--color-surface-raised); border: var(--stroke-none); }
+:root.r-revo :is(.m-list, .m-facts, .m-bars, .m-switches, .m-columns, .m-ask, .m-doc, .m-tile, .m-secret, .r-card, .r-widget) { border-radius: var(--r-radius); }
+:root.r-revo .m-list--plain { background: none; }
+:root.r-revo .m-row { min-height: var(--size-64); }
+:root.r-revo .m-circle { width: var(--size-44); height: var(--size-44); background: var(--color-surface-sunken); }
+:root.r-revo .m-circle--l { width: var(--size-64); height: var(--size-64); }
+:root.r-revo .m-circle--xl { width: var(--size-96); height: var(--size-96); }
+:root.r-revo .m-circle.is-green { background: var(--color-fill-green-subtle); }
+:root.r-revo .m-circle.is-red { background: var(--color-fill-red-subtle); }
+:root.r-revo .m-circle.is-amber { background: var(--color-fill-amber-subtle); }
+:root.r-revo .m-screen .m-profile .m-circle.is-sunken, :root.r-revo .m-flow .m-profile .m-circle.is-sunken { background: var(--color-surface-raised); }
+:root.r-revo .m-iconbtn.is-plate { background: var(--color-fill-secondary-default); }
+:root.r-revo .m-chip, :root.r-revo .m-pillbtn { background: var(--color-surface-raised); }
+:root.r-revo .m-chip.is-selected { background: var(--color-fill-inverse-default); color: var(--color-text-oninverse-default); }
+:root.r-revo .m-quick-plate { background: var(--color-surface-raised); }
+:root.r-revo .m-quick-plate.is-primary { background: var(--color-fill-inverse-default); }
+:root.r-revo .m-quick .text-label-small { font-weight: var(--type-weight-semibold); }
+:root.r-revo :is(.m-footer, .m-sheet-foot, .c-pay-actions) .srn-button { min-height: var(--size-56); font-size: var(--type-size-16); font-weight: var(--type-weight-semibold); }
+:root.r-revo .lh-payment-card { border-radius: var(--r-radius); }
+:root.r-revo .m-meter-track { height: var(--size-6); }
+:root.r-revo .m-screen .srn-segmented { background: var(--color-fill-secondary-default); }
+:root.r-revo .m-form .srn-field-group { min-height: var(--size-56); border-radius: var(--radius-container-m); background: var(--color-surface-raised); }
+:root.r-revo .m-steps span { height: var(--size-4); }
+
+/* The bar of a screen: glass that the content scrolls under */
+:root.r-revo .m-screen > .m-bar .m-iconbtn { background: var(--color-surface-raised); margin-inline: var(--gap-2); }
+:root.r-revo .m-screen > .m-bar { padding-inline: var(--gap-12); }
+
+/* The gradient takes its greys where it is drawn, so a dark part inside the light mode gets the dark greys */
+:root.r-revo :is(.r-hero, .c-pay, .m-flow[data-theme="dark"], .m-app[data-theme="dark"], .m-app[data-theme="dark"] .m-screen) { --r-gradient: radial-gradient(110% 60% at 10% 0%, var(--color-fill-secondary-hover), transparent 65%), radial-gradient(90% 55% at 100% 30%, var(--color-fill-secondary-default), transparent 70%), radial-gradient(70% 40% at 30% 100%, var(--color-fill-secondary-default), transparent 75%); }
+
+/* Home: the dark hero */
+.r-home .m-scroll { padding: var(--gap-0) var(--gap-0) calc(var(--m-tabbar) + var(--m-safe-bottom) + var(--gap-32)); gap: var(--gap-0); }
+.r-statusbg { position: absolute; inset: 0 0 auto 0; height: var(--m-safe-top); z-index: var(--prim-z-index-sticky); background: var(--color-surface-default); }
+.r-hero { display: flex; flex-direction: column; align-items: center; gap: var(--gap-4); padding: calc(var(--m-safe-top) + var(--gap-8)) var(--gap-16) var(--gap-56); background: var(--r-gradient), var(--color-surface-default); color: var(--color-text-primary); text-align: center; }
+.r-top { align-self: stretch; display: flex; align-items: center; gap: var(--gap-8); margin-bottom: var(--gap-40); }
+.r-avatar { flex: none; display: inline-flex; border-radius: var(--radius-control-full); }
+.r-avatar img { width: var(--size-44); height: var(--size-44); border-radius: var(--radius-control-full); object-fit: cover; }
+.r-search { flex: 1 1 0; display: flex; align-items: center; gap: var(--gap-8); min-height: var(--size-40); padding-inline: var(--gap-12); border-radius: var(--radius-control-full); background: var(--color-fill-secondary-default); color: var(--color-text-secondary); -webkit-backdrop-filter: blur(var(--size-16)); backdrop-filter: blur(var(--size-16)); }
+.r-hero .r-search { min-height: var(--size-44); }
+.m-iconbtn.r-glass { background: var(--color-fill-secondary-default); -webkit-backdrop-filter: blur(var(--size-16)); backdrop-filter: blur(var(--size-16)); }
+.r-hero-label { color: var(--color-text-secondary); }
+.r-hero-value { font-size: var(--type-size-128); line-height: var(--size-64); font-weight: var(--type-weight-semibold); letter-spacing: -0.04em; }
+.r-hero-sub { color: var(--color-text-secondary); }
+.r-pill { min-height: var(--size-44); margin-top: var(--gap-12); padding: var(--gap-0) var(--gap-20); border: var(--stroke-none); border-radius: var(--radius-control-full); background: var(--color-fill-secondary-default); color: var(--color-text-primary); cursor: pointer; -webkit-backdrop-filter: blur(var(--size-16)); backdrop-filter: blur(var(--size-16)); }
+.r-actions { align-self: stretch; display: flex; justify-content: space-between; gap: var(--gap-8); margin-top: var(--gap-32); padding-inline: var(--gap-8); }
+.r-action { flex: 1 1 0; display: flex; flex-direction: column; align-items: center; gap: var(--gap-8); padding: var(--gap-0); border: var(--stroke-none); border-radius: var(--radius-container-m); background: none; color: var(--color-text-primary); cursor: pointer; }
+.r-action[data-disabled] { opacity: var(--opacity-disabled); cursor: default; }
+.r-action-plate { display: inline-flex; align-items: center; justify-content: center; width: var(--size-56); height: var(--size-56); border-radius: var(--radius-control-full); background: var(--color-fill-secondary-default); -webkit-backdrop-filter: blur(var(--size-16)); backdrop-filter: blur(var(--size-16)); }
+.r-action[data-pressed] .r-action-plate { background: var(--color-fill-secondary-pressed); }
+.r-action .text-label-small { font-weight: var(--type-weight-semibold); }
+
+/* Home: the cards that rise over the hero */
+.r-body { position: relative; display: flex; flex-direction: column; gap: var(--gap-12); margin-top: calc(var(--gap-32) * -1); padding: var(--gap-0) var(--gap-12); }
+.r-body > * { flex-shrink: 0; }
+.r-card { overflow: hidden; }
+.r-card--pad { padding: var(--gap-20); }
+.r-card .m-list { border-radius: var(--radius-container-none); }
+.r-card-foot { display: flex; align-items: center; justify-content: center; min-height: var(--size-48); color: var(--color-text-primary); border-top: var(--stroke-default) solid var(--color-stroke-quiet); }
+.r-widgets { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap-12); }
+.r-widget { display: flex; flex-direction: column; gap: var(--gap-2); min-width: var(--size-0); min-height: var(--size-160); padding: var(--gap-16); color: var(--color-text-primary); }
+.r-widget[data-pressed] { background: var(--color-fill-secondary-default); }
+.r-widget-head { display: flex; align-items: center; justify-content: space-between; gap: var(--gap-8); color: var(--color-text-primary); margin-bottom: auto; }
+.r-widget-head svg { color: var(--color-icon-tertiary); }
+.r-widget-value { font-size: var(--type-size-28); line-height: var(--size-28); font-weight: var(--type-weight-semibold); letter-spacing: -0.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.r-widget-art { display: flex; margin-block: var(--gap-8); }
+.r-widget-art .lh-card-thumb { width: var(--size-48); height: var(--size-32); border-radius: var(--radius-control-s); margin-inline-end: calc(var(--gap-20) * -1); box-shadow: 0 0 0 var(--size-2) var(--color-surface-raised); }
+.r-widget-bars { display: flex; align-items: flex-end; gap: var(--gap-6); height: var(--size-40); margin-block: var(--gap-8); }
+.r-widget-bars i { flex: 1 1 0; border-radius: var(--radius-control-s); background: var(--color-fill-neutral-strong); }
+.r-widget-bars i:first-child { background: var(--color-fill-inverse-default); }
+:root.r-revo .r-body .m-ask { padding: var(--gap-16); }
+
+/* Dark parts: Pay, the amount steps, Welcome back and the first open */
+:root.r-revo .c-pay, :root.r-revo .m-flow[data-theme="dark"], :root.r-revo .m-app[data-theme="dark"] .m-screen { background: var(--r-gradient), var(--color-surface-default); color: var(--color-text-primary); }
+:root.r-revo .m-flow[data-theme="dark"] .m-footer, :root.r-revo .m-app[data-theme="dark"] .m-footer { background: none; }
+:root.r-revo .m-app[data-theme="dark"] { background: var(--color-surface-default); color: var(--color-text-primary); }
+:root.r-revo .c-pay .m-typed .text-display-small { font-size: var(--type-size-160); line-height: var(--size-72); }
+:root.r-revo .c-pay .m-typed.is-long .text-display-small { font-size: var(--type-size-96); }
+:root.r-revo .m-key { min-height: var(--size-64); font-size: var(--type-size-48); font-weight: var(--type-weight-medium); border-radius: var(--radius-control-full); }
+:root.r-revo .c-pay-from { -webkit-backdrop-filter: blur(var(--size-16)); backdrop-filter: blur(var(--size-16)); }
+:root.r-revo .c-pay { padding-bottom: calc(var(--m-tabbar) + var(--m-safe-bottom) + var(--gap-24)); }
+
+/* Tab bar: one compact glass capsule in the middle */
+:root.r-revo .r-tabbar { justify-content: center; inset: auto var(--gap-0) calc(var(--m-safe-bottom) + var(--gap-4)) var(--gap-0); pointer-events: none; }
+.r-tabs { pointer-events: auto; display: flex; gap: var(--gap-2); padding: var(--gap-4); border-radius: var(--radius-control-full); background: var(--color-surface-frosted); border: var(--stroke-default) solid var(--color-stroke-elevated); -webkit-backdrop-filter: blur(var(--size-20)); backdrop-filter: blur(var(--size-20)); }
+@supports not (backdrop-filter: blur(1px)) { .r-tabs { background: var(--color-surface-frostedfallback); } }
+.r-tab { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--gap-2); width: var(--size-64); min-height: var(--size-56); border-radius: var(--radius-control-full); color: var(--color-text-tertiary); }
+.r-tab[aria-current="page"] { color: var(--color-text-primary); background: var(--color-fill-secondary-default); }
+.r-tab[data-pressed] { background: var(--color-fill-secondary-pressed); }
+
+/* Sheets: grey parts inside a white sheet */
+:root.r-revo .m-sheet { background: var(--color-surface-sunken); }
+:root.r-revo .m-sheet :is(.m-list, .m-facts, .m-secret, .m-switches, .m-ask) { background: var(--color-surface-raised); }
+:root.r-revo .m-result .lh-sent-mark { width: var(--size-96); height: var(--size-96); }

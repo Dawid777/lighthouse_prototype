@@ -8,6 +8,14 @@
 | Lighthouse Compliance | `/compliance/` | Compliance analysts and officers | 👷 Design: Compliance console |
 | Lighthouse Support | `/support/` | Support agents | 👷 Design: Support console |
 | Lighthouse iOS app | `/ios/` | Customers on iPhone | 👷 Design: iOS app |
+| Lighthouse desktop app | `/desktop/` | Customers on a computer: the iOS app 2.0 as a web app (Dec 16, 2026) | not in Figma yet |
+| Lighthouse iOS app, Revolut look | `/ios-4/` | The iOS app 2.0 restyled after Revolut, in black, white and grey (Dec 16, 2026) | not in Figma yet |
+| Lighthouse iOS app, Revolut colours | `/ios-5/` | Revolut visual language after its iOS screens on Mobbin (blue top that fades into the page, black Dark mode, white or black pill buttons), outside the Serenity palette on purpose (Dec 16, 2026) | not in Figma yet |
+| Lighthouse iOS app, Wise look | `/ios-6/` | The iOS app 2.0 after Wise's iOS screens on Mobbin: its own Home, tabs (Home, Cards, Recipients, Payments) and profile; outside the Serenity palette on purpose (Dec 17, 2026) | not in Figma yet |
+| Lighthouse iOS, new app | `/ios-7/` | The iOS app designed again from nothing: minimal, mobile only, Serenity black, white and grey; three tabs, sheets from the bottom, the rest behind drop-downs (Dec 17, 2026) | not in Figma yet |
+| Lighthouse iOS, new app with chat payments | `/ios-8/` | The new app, second take: Home without activity, an Activity tab with filters, Payments as threads (a chat with a person, a ledger with a business) (Dec 17, 2026) | not in Figma yet |
+| Lighthouse iOS app, Cash look | `/ios-3/` | The iOS app 2.0 restyled after Cash App, in black, white and grey (Dec 16, 2026) | not in Figma yet |
+| Lighthouse iOS app 2.0 | `/ios-2/` | Customers on iPhone: a phone-first app of its own (Dec 16, 2026) | not in Figma yet |
 
 Each is its own app with its own prototype map (`#/map`). The consoles open on staff sign-in: the company SSO with a passkey
 (ADR-0001), only on the Lighthouse network (ADR-0008), a warning a minute before the 15-minute idle sign-out (SES-4), and a
@@ -20,6 +28,26 @@ the iPhone chrome of the Figma iOS page: status bar, toolbar with Back and the s
 Payments, Activity, More) and the home indicator. Dialogs open as bottom sheets. On a wide screen `/ios/` draws an iPhone
 and runs the app inside it; on a phone (or with `?bare`) the app fills the screen. iOS only: Continue with Apple, Face ID
 after sign-up, Welcome back with Face ID (a passkey on the iPhone, ADR-0002) and Face ID before a transfer or a payment.
+
+The iOS app 2.0 (`ios-2/index.html`, `src/mobile/`) is a separate prototype: it does not run the web screens, it is designed
+for the phone, on the same data and reducer as the web app (`src/data.js`). Four tabs (Home, Cards, Activity, More) and one
+plus for every money action; money flows start with the amount on an in-app keypad; short tasks are bottom sheets; Face ID
+stands before money leaves and before card details show. Scenarios: `src/mobile/scenarios.js` (151). QA: `node qa/ios2.mjs`
+(every scenario at 390, Light and Dark; `WIDE=1` for 768) and `node qa/ios2-flows.mjs` (23 journeys). `/ios/` stays as it was.
+The desktop app (`desktop/index.html`, `src/mobile/desktop-main.jsx`, `src/mobile/desktop.css`) is the same app and the same
+scenarios for a computer: from 1024 a Sidebar, an inset canvas, side panels in place of bottom sheets and dialogs in place of
+full-screen flows; from 1280 two columns on Home and on a card; below 1024 the phone layout. A passkey stands where the
+iPhone has Face ID. QA: `BASE=http://localhost:4173/desktop/ SIZE=1440x900 node qa/ios2.mjs` and
+`DESKTOP=1 BASE=http://localhost:4173/desktop/ node qa/ios2-flows.mjs`. Its Vercel project is `lighthouse-desktop`.
+The Cash look (`ios-3/index.html`, `src/mobile/cash-main.jsx`, `src/mobile/cash.css`, `src/mobile/Cash.jsx`) is the iOS app 2.0
+with its own Home (a balance card and a grid of tiles), Pay as the middle tab (a dark keypad, then Request or Pay), raised white
+tiles on a grey canvas and bigger, bolder type. QA: `CASH=1 BASE=http://localhost:4173/ios-3/ node qa/ios2.mjs` and the same
+for `qa/ios2-flows.mjs`. Its Vercel project is `lighthouse-cash`.
+The Revolut look (`ios-4/index.html`, `src/mobile/revo-main.jsx`, `src/mobile/Revo.jsx`, `src/mobile/revo.css`) is the iOS app 2.0
+with a dark gradient hero on Home (balance in the middle, Accounts, four round glass actions), flat white cards and widgets,
+glass bars and a compact floating tab bar with Pay in the middle. QA: `REVO=1 CASH=1 BASE=http://localhost:4173/ios-4/` with
+`node qa/ios2.mjs` and `node qa/ios2-flows.mjs`. Its Vercel project is `lighthouse-revo`.
+Its own Vercel project, `lighthouse-ios`, builds the same repository; on its addresses the root opens `/ios-2/` (vercel.json).
 
 A clickable prototype of the Lighthouse web app, built on **Serenity 2.0**: React Aria Components styled with the Serenity tokens and motion patterns, in Light and Dark, at every width. It is built in stages and deployed on Vercel. It is for trying and testing flows, not production code: component and prop names follow Serenity, and the shipping code stays with the developers.
 

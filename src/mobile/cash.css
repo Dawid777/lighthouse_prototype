@@ -1,0 +1,92 @@
+/* Lighthouse iOS app, the Cash App look (Dec 16, 2026): the iOS app 2.0 restyled. Black, white and grey of Serenity only:
+   a grey canvas (Surface/Sunken), white raised tiles (Surface/Raised with Elevation/Raised), big round corners, big bold
+   numbers, wide pill buttons and dark keypad screens. Every value is a Serenity token; the two shadows are the Serenity
+   effects Elevation/Raised and Elevation/Overlay, written once here so they can sit on parts that have no class of their own. */
+
+:root.c-cash {
+  --c-raised: 0 2px 6px 0 var(--color-shadow-subtle), 0 2px 2px 0 var(--color-shadow-subtle), 0 1px 1px 0 var(--color-shadow-strong), 0 0 0 1px var(--color-shadow-default);
+  --c-overlay: 0 1px 0 0 var(--color-shadow-default), 0 8px 24px 0 var(--color-shadow-default), 0 4px 4px 0 var(--color-shadow-subtle), 0 2px 2px 0 var(--color-shadow-subtle), 0 1px 1px 0 var(--color-shadow-subtle), 0 0 0 1px var(--color-shadow-default);
+  --c-radius: var(--radius-container-xl);
+  --m-tabbar: calc(var(--size-72) + var(--gap-8));
+}
+:root.c-cash body, :root.c-cash .m-app, :root.c-cash .m-screen, :root.c-cash .m-footer, :root.c-cash .m-flow { background: var(--color-surface-sunken); }
+
+/* Type: bigger and bolder */
+:root.c-cash .m-title h1 { font-size: var(--type-size-56); line-height: var(--size-40); font-weight: var(--type-weight-semibold); letter-spacing: -0.02em; }
+:root.c-cash .m-group-head h2 { font-size: var(--type-size-28); line-height: var(--size-28); font-weight: var(--type-weight-semibold); }
+:root.c-cash :is(.m-hero, .m-profile, .m-typed) .text-display-small { font-size: var(--type-size-128); line-height: var(--size-64); font-weight: var(--type-weight-semibold); letter-spacing: -0.03em; }
+:root.c-cash .m-typed.is-long .text-display-small { font-size: var(--type-size-72); }
+:root.c-cash .m-flow-body > h2, :root.c-cash .m-result-copy h2 { font-size: var(--type-size-48); line-height: var(--size-36); font-weight: var(--type-weight-semibold); letter-spacing: -0.02em; }
+:root.c-cash .m-row-title, :root.c-cash .m-row-value { font-weight: var(--type-weight-semibold); }
+
+/* Raised white tiles on the grey canvas */
+:root.c-cash :is(.m-list, .m-facts, .m-bars, .m-switches, .m-secret, .m-columns, .m-tile, .m-ask, .m-doc, .m-search, .c-balance, .c-tile) { background: var(--color-surface-raised); box-shadow: var(--c-raised); border: var(--stroke-none); }
+:root.c-cash :is(.m-list, .m-facts, .m-bars, .m-switches, .m-columns, .m-ask, .m-doc, .c-balance) { border-radius: var(--c-radius); }
+:root.c-cash :is(.m-tile, .m-secret, .c-tile) { border-radius: var(--radius-container-l); }
+:root.c-cash .m-list--plain { background: none; box-shadow: none; }
+:root.c-cash .m-row { min-height: var(--size-72); padding-inline: var(--gap-16); }
+:root.c-cash .m-circle { width: var(--size-48); height: var(--size-48); background: var(--color-surface-sunken); }
+:root.c-cash .m-circle--l { width: var(--size-64); height: var(--size-64); }
+:root.c-cash .m-circle--xl { width: var(--size-96); height: var(--size-96); }
+:root.c-cash .m-circle.is-green { background: var(--color-fill-green-subtle); }
+:root.c-cash .m-circle.is-red { background: var(--color-fill-red-subtle); }
+:root.c-cash .m-circle.is-amber { background: var(--color-fill-amber-subtle); }
+:root.c-cash .m-row.is-selected { background: var(--color-fill-selected-default); }
+:root.c-cash .m-ask { box-shadow: var(--c-overlay); }
+:root.c-cash .m-iconbtn.is-plate { background: var(--color-surface-raised); box-shadow: var(--c-raised); width: var(--size-40); height: var(--size-40); }
+:root.c-cash .m-ask .m-iconbtn.is-plate, :root.c-cash .c-balance .m-iconbtn.is-plate, :root.c-cash .m-sheet .m-iconbtn.is-plate { background: var(--color-fill-secondary-default); box-shadow: none; }
+
+/* Chips, quick actions, buttons */
+:root.c-cash .m-chip, :root.c-cash .m-pillbtn { background: var(--color-surface-raised); box-shadow: var(--c-raised); }
+:root.c-cash .m-chip.is-selected { background: var(--color-fill-inverse-default); color: var(--color-text-oninverse-default); box-shadow: none; }
+:root.c-cash .m-chips { padding-block: var(--gap-4); }
+:root.c-cash .m-quick-plate { width: var(--size-64); height: var(--size-64); background: var(--color-surface-raised); box-shadow: var(--c-raised); }
+:root.c-cash .m-quick-plate.is-primary { background: var(--color-fill-inverse-default); box-shadow: var(--c-overlay); }
+:root.c-cash .m-quick .text-label-small { font-weight: var(--type-weight-semibold); }
+:root.c-cash :is(.m-footer, .m-sheet-foot, .c-balance-actions, .c-pay-actions) .srn-button { min-height: var(--size-56); font-size: var(--type-size-16); font-weight: var(--type-weight-semibold); }
+:root.c-cash .m-meter-track { height: var(--size-12); }
+:root.c-cash .lh-payment-card { border-radius: var(--c-radius); box-shadow: var(--c-overlay); }
+
+/* Home: the balance card and the grid of tiles */
+.c-me { display: inline-flex; align-items: center; gap: var(--gap-12); min-height: var(--size-44); padding-inline: var(--gap-8) var(--gap-12); border-radius: var(--radius-control-full); color: var(--color-text-primary); }
+.c-me img { width: var(--size-40); height: var(--size-40); border-radius: var(--radius-control-full); object-fit: cover; box-shadow: var(--c-raised); }
+.c-balance { display: flex; flex-direction: column; gap: var(--gap-4); padding: var(--gap-20); }
+.c-balance-top { display: flex; align-items: center; justify-content: space-between; gap: var(--gap-12); }
+.c-balance-value { font-size: var(--type-size-72); line-height: var(--size-48); font-weight: var(--type-weight-semibold); letter-spacing: -0.03em; }
+.c-balance-actions, .c-pay-actions { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap-12); }
+.c-balance-actions { margin-top: var(--gap-16); }
+.c-balance-actions .srn-button--outlined-secondary { background: var(--color-fill-secondary-default); box-shadow: none; border-color: transparent; }
+.c-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap-12); }
+.c-tile { display: flex; flex-direction: column; gap: var(--gap-2); min-width: var(--size-0); padding: var(--gap-16); color: var(--color-text-primary); }
+.c-tile[data-pressed] { background: var(--color-fill-secondary-default); }
+.c-tile-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--gap-12); color: var(--color-icon-tertiary); }
+.c-tile-thumb { display: inline-flex; align-items: center; justify-content: center; width: var(--size-48); height: var(--size-48); border-radius: var(--radius-control-full); background: var(--color-surface-sunken); }
+.c-tile-value { font-size: var(--type-size-20); line-height: var(--size-28); font-weight: var(--type-weight-semibold); letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Pay: the dark keypad screen (data-theme="dark" on the part) */
+.c-pay { position: absolute; inset: 0; display: flex; flex-direction: column; gap: var(--gap-16); padding: calc(var(--m-safe-top) + var(--gap-16)) var(--gap-20) calc(var(--m-tabbar) + var(--m-safe-bottom) + var(--gap-24)); background: var(--color-surface-default); color: var(--color-text-primary); }
+.c-pay-from { align-self: center; padding: var(--gap-8) var(--gap-16); border-radius: var(--radius-control-full); background: var(--color-fill-secondary-default); }
+.c-pay-amount { flex: 1 1 0; min-height: var(--size-0); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--gap-8); text-align: center; }
+:root.c-cash .c-pay .m-typed .text-display-small { font-size: var(--type-size-160); line-height: var(--size-72); }
+:root.c-cash .c-pay .m-typed.is-long .text-display-small { font-size: var(--type-size-96); }
+:root.c-cash .m-key { min-height: var(--size-64); font-size: var(--type-size-48); font-weight: var(--type-weight-medium); border-radius: var(--radius-control-full); }
+:root.c-cash .m-flow[data-theme="dark"] { background: var(--color-surface-default); color: var(--color-text-primary); }
+:root.c-cash .m-flow[data-theme="dark"] .m-footer { background: var(--color-surface-default); }
+
+/* Tab bar: one floating bar, Pay raised in the middle */
+:root.c-cash .c-tabs { inset: auto var(--gap-12) calc(var(--m-safe-bottom) + var(--gap-4)) var(--gap-12); gap: var(--gap-0); justify-content: space-between; align-items: center; min-height: var(--size-64); padding: var(--gap-4) var(--gap-8); border-radius: var(--radius-control-full); background: var(--color-surface-raised); box-shadow: var(--c-overlay); }
+.c-tab { flex: 1 1 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--gap-2); min-height: var(--size-56); border-radius: var(--radius-control-full); color: var(--color-text-tertiary); }
+.c-tab[aria-current="page"] { color: var(--color-text-primary); }
+.c-tab[data-pressed] { background: var(--color-fill-secondary-default); }
+.c-tab-pay { flex: none; display: inline-flex; align-items: center; justify-content: center; width: var(--size-64); height: var(--size-64); margin: calc(var(--gap-16) * -1) var(--gap-4) var(--gap-0); border-radius: var(--radius-control-full); background: var(--color-fill-inverse-default); color: var(--color-icon-oninverse-default); box-shadow: var(--c-overlay); }
+.c-tab-pay[data-pressed] { background: var(--color-fill-inverse-pressed); }
+.c-tab-pay[aria-current="page"] { outline: var(--size-2) solid var(--color-stroke-focus-neutral); outline-offset: var(--size-2); }
+
+/* Sheets and flows: grey parts inside a white sheet, white parts inside a grey flow */
+:root.c-cash .m-sheet :is(.m-list, .m-facts, .m-secret, .m-switches, .m-ask) { background: var(--color-surface-sunken); box-shadow: none; }
+:root.c-cash .m-sheet .m-list .m-circle { background: var(--color-surface-default); }
+:root.c-cash .m-screen .m-profile .m-circle.is-sunken, :root.c-cash .m-flow .m-profile .m-circle.is-sunken { background: var(--color-surface-raised); box-shadow: var(--c-raised); }
+:root.c-cash .m-result .lh-sent-mark { width: var(--size-96); height: var(--size-96); }
+:root.c-cash .m-steps span { height: var(--size-6); }
+:root.c-cash .m-screen .srn-segmented { background: var(--color-fill-secondary-default); }
+:root.c-cash .m-form .srn-field-group { min-height: var(--size-56); border-radius: var(--radius-container-m); }

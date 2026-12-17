@@ -1,0 +1,182 @@
+/* Lighthouse iOS app in Revolut's visual language (Dec 16, 2026), after the Revolut iOS screens on Mobbin: Home, amount
+   entry, Move money, Cards, Transactions, transaction details, Account and Settings. It leaves the Serenity palette on
+   purpose (the designer's request). What is taken from those screens:
+   - a full-bleed blue top on Home that fades into the page, the balance in the middle, translucent round actions;
+   - a black page in Dark and a light grey page in Light, with flat cards of one radius and no borders or dividers;
+   - the main button is a white pill in Dark and a black pill in Light; the second button is a grey pill. Blue is for
+     links, glyphs of settings rows, switches and progress, not for buttons;
+   - bold left titles under a bare back arrow, filled fields without borders, chips as bare text with a grey pill for the
+     chosen one, a tab bar attached to the bottom edge with blur.
+   The palette is declared once here (raw values only in this file); sizes, gaps and motion stay Serenity tokens. */
+
+:root.r-revo.r-color {
+  --rv-canvas: #f7f7f7;
+  --rv-card: #ffffff;
+  --rv-ink: #191c1f;
+  --rv-grey: #5e6670;
+  --rv-accent: #0666eb;
+  --rv-btn: #191c1f;
+  --rv-btn-hover: #2e3338;
+  --rv-onbtn: #ffffff;
+  --rv-fill2: #191c1f14;
+  --rv-fill2-pressed: #191c1f24;
+  --rv-field: #e9ebee;
+  --rv-plate: #eef0f3;
+  --rv-sheet: #f7f7f7;
+  --rv-sheet-card: #ffffff;
+  --rv-bar: #ffffffcc;
+  --rv-base: #ffffff;
+  --rv-btn-off: #191c1f29;
+  --rv-onbtn-off: #191c1f80;
+  --rv-page: #f7f7f7;
+  --rv-hero: linear-gradient(180deg, #1238ff 0%, #2348f2 50%, #3f5cf0 76%, #f7f7f7 100%);
+  --r-radius: var(--size-20);
+  --m-tabbar: var(--size-56);
+}
+:root.r-revo.r-color[data-theme="dark"] {
+  --rv-page: #000000;
+  --rv-hero: linear-gradient(180deg, #1238ff 0%, #0d2bc4 26%, #060f4a 52%, #000000 78%);
+}
+:root.r-revo.r-color[data-theme="dark"], :root.r-revo.r-color [data-theme="dark"] {
+  --rv-canvas: #000000;
+  --rv-card: #1c1c1e;
+  --rv-ink: #ffffff;
+  --rv-grey: #a3a8b0;
+  --rv-accent: #7ea6ff;
+  --rv-btn: #ffffff;
+  --rv-btn-hover: #ffffffe6;
+  --rv-onbtn: #191c1f;
+  --rv-fill2: #ffffff1f;
+  --rv-fill2-pressed: #ffffff33;
+  --rv-field: #1c1c1e;
+  --rv-plate: #2c2c30;
+  --rv-sheet: #1c1c1e;
+  --rv-sheet-card: #2a2a2e;
+  --rv-bar: #1c1c1ecc;
+  --rv-base: #000000;
+  --rv-btn-off: #ffffff2e;
+  --rv-onbtn-off: #ffffff8c;
+}
+@media (prefers-color-scheme: dark) {
+  :root.r-revo.r-color:not([data-theme="light"]):not(.theme-light):not(.x) {
+    --rv-canvas: #000000;
+    --rv-card: #1c1c1e;
+    --rv-ink: #ffffff;
+    --rv-grey: #a3a8b0;
+    --rv-accent: #7ea6ff;
+    --rv-btn: #ffffff;
+    --rv-btn-hover: #ffffffe6;
+    --rv-onbtn: #191c1f;
+    --rv-fill2: #ffffff1f;
+    --rv-fill2-pressed: #ffffff33;
+    --rv-field: #1c1c1e;
+    --rv-plate: #2c2c30;
+    --rv-sheet: #1c1c1e;
+    --rv-sheet-card: #2a2a2e;
+    --rv-bar: #1c1c1ecc;
+    --rv-base: #000000;
+    --rv-btn-off: #ffffff2e;
+    --rv-onbtn-off: #ffffff8c;
+    --rv-page: #000000;
+    --rv-hero: linear-gradient(180deg, #1238ff 0%, #0d2bc4 26%, #060f4a 52%, #000000 78%);
+  }
+}
+
+/* The Serenity tokens the screens read, pointed at the palette. Custom properties resolve where they are used here,
+   so a dark part inside a light page takes the dark palette. */
+:root.r-revo.r-color, :root.r-revo.r-color [data-theme="dark"] {
+  --color-surface-sunken: var(--rv-canvas);
+  --color-surface-default: var(--rv-base);
+  --color-surface-raised: var(--rv-card);
+  --color-surface-floating: var(--rv-card);
+  --color-text-primary: var(--rv-ink);
+  --color-text-secondary: var(--rv-grey);
+  --color-text-tertiary: var(--rv-grey);
+  --color-text-placeholder: var(--rv-grey);
+  --color-icon-primary: var(--rv-ink);
+  --color-icon-tertiary: var(--rv-grey);
+  --color-fill-inverse-default: var(--rv-btn);
+  --color-fill-inverse-hover: var(--rv-btn-hover);
+  --color-fill-inverse-pressed: var(--rv-btn-hover);
+  --color-fill-inverse-disabled: var(--rv-btn-off);
+  --color-text-oninverse-default: var(--rv-onbtn);
+  --color-icon-oninverse-default: var(--rv-onbtn);
+  --color-text-oninverse-disabled: var(--rv-onbtn-off);
+  --color-fill-secondary-default: var(--rv-fill2);
+  --color-fill-secondary-hover: var(--rv-fill2-pressed);
+  --color-fill-secondary-pressed: var(--rv-fill2-pressed);
+  --color-fill-selected-default: var(--rv-fill2);
+  --color-stroke-focus-neutral: var(--rv-accent);
+}
+
+/* Home: the blue top fades into the page */
+:root.r-revo.r-color .r-hero { background: var(--rv-hero); padding-bottom: var(--gap-96); --color-text-secondary: #ffffffe0; --color-fill-secondary-default: #ffffff33; --color-fill-secondary-pressed: #ffffff4d; --color-stroke-focus-neutral: #ffffff; }
+:root.r-revo.r-color .r-body { margin-top: calc(var(--gap-72) * -1); }
+:root.r-revo.r-color .r-statusbg { background: #1238ff; }
+:root.r-revo.r-color .r-top { margin-bottom: var(--gap-48); }
+:root.r-revo.r-color .r-hero-label { color: #ffffff; }
+:root.r-revo.r-color .r-hero-value { font-weight: 700; }
+:root.r-revo.r-color .r-hero .m-money-cents { color: #ffffff; }
+:root.r-revo.r-color .r-pill { min-height: var(--size-44); margin-top: var(--gap-8); }
+:root.r-revo.r-color .r-action-plate { width: var(--size-48); height: var(--size-48); }
+:root.r-revo.r-color .r-actions { margin-top: var(--gap-40); }
+:root.r-revo.r-color .r-card-foot { border-top: var(--stroke-none); color: var(--color-text-primary); }
+:root.r-revo.r-color .r-widget-bars i { background: var(--rv-fill2-pressed); }
+:root.r-revo.r-color .r-widget-bars i:first-child { background: var(--rv-accent); }
+:root.r-revo.r-color .m-ask { border: var(--stroke-none); }
+
+/* Welcome back and the first open: the same blue top, always into black */
+:root.r-revo.r-color .m-app[data-theme="dark"], :root.r-revo.r-color .m-app[data-theme="dark"] .m-screen { background: linear-gradient(180deg, #1238ff 0%, #0d2bc4 26%, #060f4a 52%, #000000 78%); }
+/* Pay and the amount steps: a plain black page, as the amount entry on Mobbin */
+:root.r-revo.r-color .c-pay, :root.r-revo.r-color .m-flow[data-theme="dark"] { background: #000000; --r-gradient: none; }
+:root.r-revo.r-color :is(.c-pay, .m-flow[data-theme="dark"], .m-app[data-theme="dark"]) .srn-button--outlined-secondary { background: var(--rv-fill2); color: #ffffff; }
+:root.r-revo.r-color .m-camera { background: #000000; }
+
+/* Buttons: pills. Black or white for the main one, grey for the second */
+:root.r-revo.r-color .srn-button { border-radius: var(--radius-control-full); }
+:root.r-revo.r-color .srn-button--outlined-secondary, :root.r-revo.r-color .srn-button--outlined-danger { background: var(--rv-fill2); border-color: transparent; }
+:root.r-revo.r-color .srn-button--outlined-secondary[data-pressed], :root.r-revo.r-color .srn-button--outlined-danger[data-pressed] { background: var(--rv-fill2-pressed); }
+:root.r-revo.r-color .m-link { color: var(--rv-accent); text-decoration: none; }
+:root.r-revo.r-color :is(.m-flow[data-theme="dark"], .m-app[data-theme="dark"]) .m-link { color: #ffffff; }
+
+/* Screens: a bare back arrow, a bold left title, round grey buttons for the actions of the screen */
+:root.r-revo.r-color .m-title h1 { font-weight: 700; letter-spacing: -0.02em; }
+:root.r-revo.r-color .m-group-head h2 { font-weight: var(--type-weight-semibold); }
+:root.r-revo.r-color .m-screen > .m-bar .m-iconbtn { background: none; }
+:root.r-revo.r-color .m-screen > .m-bar .m-bar-actions .m-iconbtn { background: var(--rv-fill2); }
+:root.r-revo.r-color .m-iconbtn.is-plate { background: var(--rv-fill2); }
+:root.r-revo.r-color .m-iconbtn-dot { background: #e23b4a; }
+
+/* Lists: flat cards, a grey round plate for a payment, a bare blue glyph for a row that only leads somewhere */
+:root.r-revo.r-color .m-circle:not(.is-green, .is-red, .is-amber) { background: var(--rv-plate); color: var(--color-text-primary); }
+:root.r-revo.r-color .m-row:has(> .m-row-chevron) > .m-circle:not(.is-green, .is-red, .is-amber):not(:has(img, .lh-card-thumb)) { background: none; color: var(--rv-accent); width: var(--size-28); }
+:root.r-revo.r-color .m-row-chevron { color: var(--rv-grey); }
+:root.r-revo.r-color .m-row-title, :root.r-revo.r-color .m-row-value { font-weight: var(--type-weight-medium); }
+:root.r-revo.r-color .m-sheet { background: var(--rv-sheet); }
+:root.r-revo.r-color .m-sheet :is(.m-list, .m-facts, .m-secret, .m-switches, .m-ask) { background: var(--rv-sheet-card); }
+:root.r-revo.r-color .m-sheet .m-circle:not(.is-green, .is-red, .is-amber) { background: var(--rv-fill2); }
+
+/* Chips, search and fields */
+:root.r-revo.r-color .m-chip, :root.r-revo.r-color .m-pillbtn { background: none; color: var(--color-text-secondary); }
+:root.r-revo.r-color .m-pillbtn { background: var(--rv-fill2); color: var(--color-text-primary); }
+:root.r-revo.r-color .m-chip.is-selected { background: var(--rv-fill2-pressed); color: var(--color-text-primary); font-weight: var(--type-weight-semibold); }
+:root.r-revo.r-color .m-chip-count { opacity: 1; }
+:root.r-revo.r-color .m-search { background: var(--rv-field); border-radius: var(--radius-control-full); min-height: var(--size-44); }
+:root.r-revo.r-color :is(.m-screen, .m-flow) .srn-field-group { border-color: transparent; border-radius: var(--size-16); background: var(--rv-card); }
+:root.r-revo.r-color .m-sheet .srn-field-group { border-color: transparent; border-radius: var(--size-16); background: var(--rv-sheet-card); }
+:root.r-revo.r-color .m-screen .srn-segmented { background: var(--rv-fill2); }
+
+/* Blue for what is on or in progress */
+:root.r-revo.r-color .srn-switch-track.is-on { background: var(--rv-accent); }
+:root.r-revo.r-color .srn-switch-track.is-on .srn-switch-handle { background: #ffffff; }
+:root.r-revo.r-color .m-meter-fill:not(.is-amber, .is-red) { background: var(--rv-accent); }
+:root.r-revo.r-color .m-steps span.is-done, :root.r-revo.r-color .m-steps span.is-on { background: var(--rv-accent); }
+:root.r-revo.r-color .m-quick-plate, :root.r-revo.r-color .m-quick-plate.is-primary { background: var(--rv-fill2); color: var(--color-text-primary); }
+
+/* Tab bar: on the bottom edge, across the screen, with blur. The current tab is only darker */
+:root.r-revo.r-color .r-tabbar { inset: auto var(--gap-0) var(--gap-0) var(--gap-0); }
+:root.r-revo.r-color .r-tabs { flex: 1 1 0; justify-content: space-around; gap: var(--gap-0); padding: var(--gap-4) var(--gap-8) calc(var(--m-safe-bottom) + var(--gap-4)); border: var(--stroke-none); border-radius: var(--radius-container-none); background: var(--rv-bar); box-shadow: none; -webkit-backdrop-filter: blur(var(--size-24)); backdrop-filter: blur(var(--size-24)); }
+:root.r-revo.r-color .r-tab { flex: 1 1 0; width: auto; min-height: var(--size-48); color: var(--rv-grey); background: none; }
+:root.r-revo.r-color .r-tab[aria-current="page"] { color: var(--color-text-primary); background: none; }
+:root.r-revo.r-color .c-pay { padding-bottom: calc(var(--m-tabbar) + var(--m-safe-bottom) + var(--gap-16)); }
+:root.r-revo.r-color:has(.c-pay) .r-tabs { --rv-bar: #1c1c1ecc; --rv-grey: #a3a8b0; --color-text-primary: #ffffff; }

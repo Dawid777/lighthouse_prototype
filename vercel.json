@@ -6,6 +6,89 @@
   "outputDirectory": "dist",
   "redirects": [
     {
+      "source": "/",
+      "has": [{ "type": "host", "value": "lighthouse-chat.*\\.vercel\\.app" }],
+      "destination": "/ios-8/",
+      "permanent": false
+    },
+    {
+      "source": "/ios-8",
+      "destination": "/ios-8/",
+      "permanent": false
+    },
+    {
+      "source": "/",
+      "has": [{ "type": "host", "value": "lighthouse-next.*\\.vercel\\.app" }],
+      "destination": "/ios-7/",
+      "permanent": false
+    },
+    {
+      "source": "/ios-7",
+      "destination": "/ios-7/",
+      "permanent": false
+    },
+    {
+      "source": "/",
+      "has": [{ "type": "host", "value": "lighthouse-wise.*\\.vercel\\.app" }],
+      "destination": "/ios-6/",
+      "permanent": false
+    },
+    {
+      "source": "/ios-6",
+      "destination": "/ios-6/",
+      "permanent": false
+    },
+    {
+      "source": "/",
+      "has": [{ "type": "host", "value": "lighthouse-blue.*\\.vercel\\.app" }],
+      "destination": "/ios-5/",
+      "permanent": false
+    },
+    {
+      "source": "/ios-5",
+      "destination": "/ios-5/",
+      "permanent": false
+    },
+    {
+      "source": "/",
+      "has": [{ "type": "host", "value": "lighthouse-revo.*\\.vercel\\.app" }],
+      "destination": "/ios-4/",
+      "permanent": false
+    },
+    {
+      "source": "/ios-4",
+      "destination": "/ios-4/",
+      "permanent": false
+    },
+    {
+      "source": "/",
+      "has": [{ "type": "host", "value": "lighthouse-cash.*\\.vercel\\.app" }],
+      "destination": "/ios-3/",
+      "permanent": false
+    },
+    {
+      "source": "/ios-3",
+      "destination": "/ios-3/",
+      "permanent": false
+    },
+    {
+      "source": "/",
+      "has": [{ "type": "host", "value": "lighthouse-desktop.*\\.vercel\\.app" }],
+      "destination": "/desktop/",
+      "permanent": false
+    },
+    {
+      "source": "/desktop",
+      "destination": "/desktop/",
+      "permanent": false
+    },
+    {
+      "source": "/",
+      "has": [{ "type": "host", "value": "lighthouse-ios.*\\.vercel\\.app" }],
+      "destination": "/ios-2/",
+      "permanent": false
+    },
+    {
       "source": "/v1",
       "destination": "/v1/",
       "permanent": false
@@ -18,6 +101,11 @@
     {
       "source": "/ios",
       "destination": "/ios/",
+      "permanent": false
+    },
+    {
+      "source": "/ios-2",
+      "destination": "/ios-2/",
       "permanent": false
     },
     {

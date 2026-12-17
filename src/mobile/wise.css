@@ -1,0 +1,167 @@
+/* Lighthouse iOS app in Wise's visual language (Dec 17, 2026), after the Wise iOS screens on Mobbin: Home, a balance,
+   send (amount, review), Cards, Payments, the profile and Settings. It leaves the Serenity palette on purpose (the
+   designer's request). What is taken from those screens:
+   - a white page (near black in Dark) with rows straight on it: a round outlined icon, a bold name, one grey line, a chevron;
+   - one bright green for the main action and the round actions, forest green for text that acts and for what is on;
+   - grey pills for the second actions, grey tiles for the accounts, bold section titles with an underlined link;
+   - round grey buttons in the bar, a plain tab bar on the bottom edge with a hairline.
+   The palette is declared once here (raw values only in this file); sizes, gaps and motion stay Serenity tokens. */
+
+:root.w-wise {
+  --ws-page: #ffffff;
+  --ws-card: #edefeb;
+  --ws-ink: #0e0f0c;
+  --ws-grey: #454745;
+  --ws-grey2: #5d6059;
+  --ws-accent: #163300;
+  --ws-fill2: #16330014;
+  --ws-fill2-pressed: #16330026;
+  --ws-line: #0e0f0c1f;
+  --ws-on-bg: #163300;
+  --ws-on-text: #9fe870;
+  --ws-sheet: #ffffff;
+  --ws-circle: #ffffff;
+  --ws-bright: #9fe870;
+  --ws-bright-hover: #80e142;
+  --ws-forest: #163300;
+  --m-tabbar: var(--size-56);
+}
+:root.w-wise[data-theme="dark"], :root.w-wise [data-theme="dark"] {
+  --ws-page: #121511;
+  --ws-card: #262925;
+  --ws-ink: #ffffff;
+  --ws-grey: #c5c8c2;
+  --ws-grey2: #a8aba5;
+  --ws-accent: #9fe870;
+  --ws-fill2: #ffffff1a;
+  --ws-fill2-pressed: #ffffff2e;
+  --ws-line: #ffffff2e;
+  --ws-on-bg: #9fe870;
+  --ws-on-text: #163300;
+  --ws-sheet: #1d201c;
+  --ws-circle: transparent;
+}
+@media (prefers-color-scheme: dark) {
+  :root.w-wise:not([data-theme="light"]):not(.theme-light):not(.x) {
+    --ws-page: #121511;
+    --ws-card: #262925;
+    --ws-ink: #ffffff;
+    --ws-grey: #c5c8c2;
+    --ws-grey2: #a8aba5;
+    --ws-accent: #9fe870;
+    --ws-fill2: #ffffff1a;
+    --ws-fill2-pressed: #ffffff2e;
+    --ws-line: #ffffff2e;
+    --ws-on-bg: #9fe870;
+    --ws-on-text: #163300;
+    --ws-sheet: #1d201c;
+    --ws-circle: transparent;
+  }
+}
+:root.w-wise, :root.w-wise [data-theme="dark"] {
+  --color-surface-default: var(--ws-page);
+  --color-surface-sunken: var(--ws-card);
+  --color-surface-raised: var(--ws-sheet);
+  --color-surface-floating: var(--ws-sheet);
+  --color-text-primary: var(--ws-ink);
+  --color-text-secondary: var(--ws-grey);
+  --color-text-tertiary: var(--ws-grey2);
+  --color-text-placeholder: var(--ws-grey2);
+  --color-icon-primary: var(--ws-ink);
+  --color-icon-tertiary: var(--ws-grey2);
+  --color-fill-inverse-default: var(--ws-bright);
+  --color-fill-inverse-hover: var(--ws-bright-hover);
+  --color-fill-inverse-pressed: var(--ws-bright-hover);
+  --color-fill-inverse-disabled: var(--ws-fill2);
+  --color-text-oninverse-default: var(--ws-forest);
+  --color-icon-oninverse-default: var(--ws-forest);
+  --color-text-oninverse-disabled: var(--ws-grey2);
+  --color-fill-secondary-default: var(--ws-fill2);
+  --color-fill-secondary-hover: var(--ws-fill2-pressed);
+  --color-fill-secondary-pressed: var(--ws-fill2-pressed);
+  --color-fill-selected-default: var(--ws-fill2);
+  --color-stroke-focus-neutral: var(--ws-accent);
+}
+:root.w-wise body, :root.w-wise .m-app, :root.w-wise .m-screen, :root.w-wise .m-flow, :root.w-wise .m-footer { background-color: var(--ws-page); }
+
+/* Buttons: pills. Bright green for the main one, a grey pill with green text for the second */
+:root.w-wise .srn-button { border-radius: var(--radius-control-full); font-weight: var(--type-weight-semibold); }
+:root.w-wise .srn-button--outlined-secondary, :root.w-wise .srn-button--outlined-danger { background: var(--ws-fill2); border-color: transparent; }
+:root.w-wise .srn-button--outlined-secondary { color: var(--ws-accent); }
+:root.w-wise .srn-button--outlined-secondary[data-pressed], :root.w-wise .srn-button--outlined-danger[data-pressed] { background: var(--ws-fill2-pressed); }
+:root.w-wise .srn-button--outlined-secondary[data-disabled] { color: var(--ws-grey2); }
+:root.w-wise :is(.m-footer, .m-sheet-foot) .srn-button { min-height: var(--size-56); font-size: var(--type-size-16); }
+:root.w-wise .m-link { color: var(--ws-accent); text-decoration: underline; text-underline-offset: var(--size-4); font-weight: var(--type-weight-semibold); }
+
+/* Type: bold titles, bold section titles */
+:root.w-wise .m-title h1 { font-weight: 700; letter-spacing: -0.02em; }
+:root.w-wise .m-group-head h2 { font-size: var(--type-size-28); line-height: var(--size-28); font-weight: var(--type-weight-semibold); letter-spacing: -0.01em; }
+:root.w-wise .m-group-head { min-height: var(--size-40); align-items: center; }
+:root.w-wise :is(.m-hero, .m-profile) .text-display-small { font-weight: 700; letter-spacing: -0.02em; }
+:root.w-wise .m-typed:not(.is-invalid) .text-display-small { color: var(--ws-accent); }
+:root.w-wise .m-typed .text-display-small { font-size: var(--type-size-128); line-height: var(--size-64); font-weight: 800; letter-spacing: -0.03em; }
+:root.w-wise .m-typed.is-long .text-display-small { font-size: var(--type-size-72); }
+
+/* Rows straight on the page */
+:root.w-wise .m-list, :root.w-wise .m-sheet .m-list { background: none; border-radius: var(--radius-container-none); overflow: visible; }
+:root.w-wise .m-row { min-height: var(--size-72); padding: var(--gap-12) var(--gap-8); margin-inline: calc(var(--gap-8) * -1); width: calc(100% + var(--gap-16)); border-radius: var(--size-16); gap: var(--gap-16); }
+:root.w-wise .m-row-title { font-weight: var(--type-weight-semibold); }
+:root.w-wise .m-row-value { font-weight: var(--type-weight-semibold); }
+:root.w-wise .m-row-chevron { color: var(--ws-ink); }
+:root.w-wise .m-circle { width: var(--size-48); height: var(--size-48); }
+:root.w-wise .m-circle--l { width: var(--size-56); height: var(--size-56); }
+:root.w-wise .m-circle--xl { width: var(--size-80); height: var(--size-80); }
+:root.w-wise .m-circle:not(.is-green, .is-red, .is-amber) { background: var(--ws-circle); box-shadow: inset 0 0 0 var(--size-1, 1px) var(--ws-line); color: var(--ws-ink); }
+:root.w-wise :is(.m-facts, .m-ask, .m-bars, .m-switches, .m-secret, .m-columns, .m-tile, .m-doc) { background: var(--ws-card); border: var(--stroke-none); border-radius: var(--size-16); }
+:root.w-wise .m-sheet { background: var(--ws-sheet); }
+
+/* Round buttons, chips, search */
+:root.w-wise .m-screen > .m-bar .m-iconbtn, :root.w-wise .m-iconbtn.is-plate { background: var(--ws-fill2); }
+:root.w-wise .m-screen > .m-bar .m-bar-actions .m-iconbtn { margin-inline-start: var(--gap-4); }
+:root.w-wise .m-iconbtn-dot { background: #c22e2e; }
+:root.w-wise .m-chip, :root.w-wise .m-pillbtn { background: var(--ws-fill2); color: var(--ws-ink); }
+:root.w-wise .m-chip.is-selected { background: var(--ws-on-bg); color: var(--ws-on-text); }
+:root.w-wise .m-chip-count { opacity: 1; }
+:root.w-wise .m-search { background: var(--ws-fill2); border-radius: var(--radius-control-full); }
+:root.w-wise .m-quick-plate, :root.w-wise .m-quick-plate.is-primary { width: var(--size-56); height: var(--size-56); background: var(--ws-bright); color: var(--ws-forest); }
+:root.w-wise .m-quick[data-pressed] .m-quick-plate { background: var(--ws-bright-hover); }
+:root.w-wise .m-quick .text-label-small { font-weight: var(--type-weight-semibold); color: var(--ws-accent); }
+:root.w-wise .m-screen .srn-segmented { background: var(--ws-fill2); }
+
+/* Forest green (bright green in Dark) for what is on or in progress */
+:root.w-wise .srn-switch-track.is-on { background: var(--ws-on-bg); }
+:root.w-wise .srn-switch-track.is-on .srn-switch-handle { background: var(--ws-page); }
+:root.w-wise .m-meter-fill:not(.is-amber, .is-red) { background: var(--ws-on-bg); }
+:root.w-wise .m-steps span.is-done { background: var(--ws-on-bg); }
+
+/* Home */
+.w-home .m-scroll { padding-top: calc(var(--m-safe-top) + var(--gap-8)); gap: var(--gap-24); }
+.w-top { display: flex; align-items: center; justify-content: space-between; }
+.w-avatar { display: inline-flex; border-radius: var(--radius-control-full); }
+.w-avatar img { width: var(--size-48); height: var(--size-48); border-radius: var(--radius-control-full); object-fit: cover; }
+.w-top .m-iconbtn.is-plate { width: var(--size-44); height: var(--size-44); }
+.w-balance { display: flex; flex-direction: column; gap: var(--gap-2); }
+.w-balance h1 { margin: var(--gap-0); }
+.w-balance-row { display: flex; align-items: center; gap: var(--gap-12); }
+.w-balance-value { font-size: var(--type-size-56); line-height: var(--size-40); font-weight: 700; letter-spacing: -0.02em; }
+.w-pills { display: flex; gap: var(--gap-8); margin-top: calc(var(--gap-8) * -1); }
+.w-pills .srn-button { min-height: var(--size-44); padding-inline: var(--gap-16); }
+.w-accounts { display: flex; gap: var(--gap-12); margin-inline: calc(var(--m-edge) * -1); padding-inline: var(--m-edge); overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; }
+.w-accounts::-webkit-scrollbar { display: none; }
+.w-tile { flex: 1 0 calc(50% - var(--gap-6)); min-width: var(--size-160); display: flex; flex-direction: column; justify-content: space-between; gap: var(--gap-32); min-height: var(--size-160); padding: var(--gap-16); border-radius: var(--size-20); background: var(--ws-card); color: var(--ws-ink); scroll-snap-align: start; }
+.w-tile[data-pressed] { background: var(--ws-fill2-pressed); }
+.w-tile-top { display: flex; align-items: center; gap: var(--gap-12); }
+.w-tile-end { display: flex; flex-direction: column; gap: var(--gap-4); }
+.w-tile-value { font-size: var(--type-size-28); line-height: var(--size-28); font-weight: 700; letter-spacing: -0.01em; }
+.w-home .m-ask h3 { margin: var(--gap-0); }
+
+/* Your account */
+.w-profile { display: flex; flex-direction: column; align-items: center; gap: var(--gap-4); padding-block: var(--gap-8); text-align: center; }
+.w-profile-name { margin: var(--gap-12) var(--gap-0) var(--gap-0); font-size: var(--type-size-32); line-height: var(--size-32); font-weight: 700; letter-spacing: -0.02em; }
+
+/* Tab bar: plain, on the bottom edge */
+:root.w-wise .w-tabbar { inset: auto var(--gap-0) var(--gap-0) var(--gap-0); }
+.w-tabs { flex: 1 1 0; display: flex; padding: var(--gap-4) var(--gap-8) calc(var(--m-safe-bottom) + var(--gap-4)); background: var(--ws-page); border-top: var(--stroke-default) solid var(--ws-line); }
+.w-tab { flex: 1 1 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--gap-4); min-height: var(--size-48); border-radius: var(--size-12); color: var(--ws-grey2); }
+.w-tab[aria-current="page"] { color: var(--ws-accent); }
+.w-tab[data-pressed] { background: var(--ws-fill2); }
