@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { Form, MenuTrigger, Button as AriaButton, CheckboxGroup, Label, Link as AriaLink } from 'react-aria-components';
 import { Checkbox } from '../serenity/Fields.jsx';
@@ -17,48 +17,41 @@ import { IOS } from '../platform.js';
 
 const go = (h) => { location.hash = h; };
 
-// Tasks (Figma 63:5057, rebuilt Dec 8, 2026 for one person, decision 1B): Stage 1 has one account owner (specification for the
-// designer, section 2), so a task is something Lighthouse asks the owner to do (5.1 documents and yearly checks, 5.4 card
-// activation and dispute questions), never an approval between people. 1.0 one board of TaskCards grouped by status (To do,
-// In review, Done; no view switcher since Dec 10, 2026), three columns from 1024 and the groups one under another below it,
-// 1.0.d all caught up, and 1.1 the task in
-// a Sheet from the end edge from 768; on a phone and on iOS the task opens as its own page. Routes: #/tasks, #/tasks/<id>.
-// Two ways a task opens (Figma Tasks 1.2.b Docked panel and 1.2.c Centred dialog, Dec 10, 2026; the designer kept both to
-// compare): docked (the default) puts the task in a second Pane beside the board from 1024, with no ModalOverlay (Sheet §
-// Docked panel), and in a Sheet from the end edge from 768 to 1023; dialog opens it in a Modal width=m from 768. Below 768
-// and on iOS the task is its own page either way. The scenario picks the way (Tasks: dialog), so it lasts for the visit.
-let panelMode = 'docked';
-
+// Tasks (Figma 63:5056): Stage 1 has one account owner (specification for the designer, section 2), so a task is something
+// Lighthouse asks the owner to do (5.1 documents and yearly checks, 5.4 card activation and dispute questions), never an
+// approval between people. Since Dec 17, 2026 one column of tasks (To do, In review and Done one under another) with the
+// selected task beside it, in place of the board of three columns and of the centred dialog. From 1024 the list is a Pane of
+// its own (up to Size/480, it scrolls by itself) and the details take the rest of the width; one task is always selected, so
+// they have no X. From 768 to 1023 a task opens in a Sheet from the end edge; on a phone and on iOS as its own page.
+// Routes: #/tasks (the first task to do), #/tasks/<id>.
 export function Tasks({ parts = [], preset }) {
-  if (preset && preset.panel) panelMode = preset.panel;
   const sheet = useMedia('(min-width: 768px)') && !IOS;
-  const wide = useWide();
+  const split = useWide() && !IOS;
   const id = parts[0];
   if (id && !sheet) return <TaskDetail id={id} />;
-  const docked = panelMode === 'docked' && wide;
   return (
     <>
-      <TaskList preset={preset} selected={docked ? id : undefined} />
-      {sheet && (docked ? <TaskAside id={id} />
-        : panelMode === 'dialog' ? <TaskModal key={id || 'none'} id={id} />
-        : <TaskSheet key={id || 'none'} id={id} />)}
+      <TaskList preset={preset} id={id} split={split} />
+      {sheet && !split && <TaskSheet key={id || 'none'} id={id} />}
     </>
   );
 }
 
-// One board, three columns, no view switcher (decision 1A, Dec 10, 2026; Figma Tasks 1.0.a, 1.0.b, 1.0.d, 1.0.e): To do and
-// In review hold the open tasks, Done what is finished. With nothing open, To do shows the all-caught-up EmptyState (s on the
-// board, m above the Done group below 1024); with no task at all, one EmptyState for the page.
+const findTask = (state, id) => (id && (state.tasks.find((x) => x.id === id) || state.completedTasks.find((x) => x.id === id))) || undefined;
+
+// One column in three groups: To do and In review hold the open tasks, Done what is finished. A group with nothing in it is
+// left out. With nothing open, the all-caught-up EmptyState stands beside the list from 1024 and over the Done group below
+// it; with no task at all, it is the page.
 const GROUPS = [['To do', 'azure'], ['In review', 'azure'], ['Done', 'green']];
 const CAUGHT_UP = { icon: 'check-circle', title: 'You’re all caught up', description: 'When we need something from you, like a document or a check, it shows up here.' };
 
 // Filters (Dec 10, 2026; Serenity Filters, SR-189 to SR-197): the filters Button: Icon in the PageHeader opens Dialog: Filters
 // (Modal m: one Disclosure per filter, Cancel, Save and Apply); applied filters show as a FilterBar between the header and
-// the board, one Tag: Filter per field, Clear all with a Toast and Undo, and the result count. Nothing changes before Apply.
+// the list, one Tag: Filter per field, Clear all with a Toast and Undo, and the result count. Nothing changes before Apply.
 const KINDS = ['Account checks', 'Cards', 'Payment disputes', 'Money and wallets'];
 export const kindOf = (t) => (/dispute/i.test(`${t.type || ''} ${t.result || ''}`) ? 'Payment disputes' : t.icon === 'credit-card' ? 'Cards' : t.icon === 'bank' || t.icon === 'wallet' ? 'Money and wallets' : 'Account checks');
 const STATUSES = ['To do', 'In review', 'Done'];
-// The shared filters and sorting (Filters.jsx, Dec 10, 2026): Kind, then Status; the board sorts inside every column by the
+// The shared filters and sorting (Filters.jsx, Dec 10, 2026): Kind, then Status; the list sorts inside every group by the
 // date on the card or the amount, from the sort icon beside the filters icon in the PageHeader (Dec 15, 2026).
 const FIELDS = [
   { id: 'kinds', label: 'Kind', options: KINDS, get: kindOf },
@@ -69,14 +62,13 @@ const SORTS = [
   { id: 'amount', label: 'Amount', kind: 'number', get: (t) => t.amount },
 ];
 
-function TaskList({ preset = {}, selected }) {
+function TaskList({ preset = {}, id, split }) {
   const { state } = useStore();
-  const wide = useWide();
   const filters = useFilters(FIELDS, preset.filters, preset.filtersOpen);
   const [sort, setSort] = useState(preset.sort || null);
   const open = state.tasks;
   const done = state.completedTasks;
-  // 2.0 (Figma Tasks 1.0): the caption counts the two open columns, "6 to do, 4 in review".
+  // 2.0 (Figma Tasks 1.0): the caption counts the two open groups, "6 to do, 4 in review".
   const nTodo = open.filter((t) => t.status === 'To do').length, nReview = open.filter((t) => t.status === 'In review').length;
   const caption = open.length ? [nTodo && `${nTodo} to do`, nReview && `${nReview} in review`].filter(Boolean).join(', ') : 'No open tasks';
   const itemsOf = (label) => sortItems((label === 'Done' ? done : open.filter((t) => t.status === label)).filter(filters.test), SORTS, sort);
@@ -84,50 +76,56 @@ function TaskList({ preset = {}, selected }) {
   const shown = GROUPS.reduce((n, [label]) => n + itemsOf(label).length, 0);
   const groups = applied && filters.value.statuses.length ? GROUPS.filter(([l]) => filters.value.statuses.includes(l)) : GROUPS;
   const any = open.length + done.length > 0;
+  // The task beside the list: the one opened, else the first task to do; with filters on, the first one left. With nothing to
+  // do the details say so until a task is picked.
+  const visible = groups.flatMap(([label]) => itemsOf(label));
+  const first = applied ? visible[0] : itemsOf('To do')[0];
+  const current = split ? (visible.find((t) => t.id === id) || first) : undefined;
+  const list = useRef(null);
+  // An address or another page can open a task further down: its card comes into view once both Panes are laid out.
+  useEffect(() => {
+    if (!id || !split) return undefined;
+    const r = setTimeout(() => list.current?.querySelector('.is-selected')?.scrollIntoView({ block: 'nearest' }), 0);
+    return () => clearTimeout(r);
+  }, [id, split]);
   return (
     <>
       <Header inline title="Tasks" description={caption} actions={<><FilterButton filters={filters} />{any && <SortButton sorts={SORTS} sort={sort} onSortChange={setSort} />}</>} />
-      <div className="lh-section lh-stack">
+      <div ref={list} className="lh-section lh-stack lh-task-list">
         <FilterTags filters={filters} shown={shown} />
         {!any
           ? <EmptyState {...CAUGHT_UP} />
           : applied && !shown
             ? <NoMatches filters={filters} what="tasks" />
             : (
-              // Lighthouse 2.0 board (Dec 11, 2026, Figma Tasks 1.0 Tasks 1440, 768 and 390): the kanban is back, in the 2.0 style.
-              // To do, In review and Done as three columns from 1024 and one under another below it; every task is a white card
-              // with a Stroke/Subtle edge (as the 2.0 cards), the icon and two lines on top, then the date and the amount (no action
-              // button on the card since Dec 11, 2026, 20:00). To do and In review cards open the task; Done does not.
-              <div data-open-task={selected || ''} className={cx('lh-board', wide && 'lh-board--columns', selected && 'lh-board--docked')} style={wide ? { '--lh-task-cols': groups.length } : undefined}>
-                {!wide && !open.length && !applied && <EmptyState size="m" {...CAUGHT_UP} />}
+              // Every task is the same white card with a Stroke/Subtle edge: the icon and two lines on top, then the date and the
+              // amount; no action button on the card (Dec 11, 2026, 20:00), the action is with the details.
+              <div className="lh-board">
+                {!split && !nTodo && !applied && <EmptyState size="m" {...CAUGHT_UP} />}
                 {groups.map(([label]) => {
                   const items = itemsOf(label);
-                  if (!items.length && !wide) return null;
+                  if (!items.length) return null;
                   const hid = `tg-${label.replace(/\s/g, '')}`;
                   return (
                     <section key={label} className="lh-board-col" aria-labelledby={hid}>
                       <h2 id={hid} className="lh-board-head"><span className="text-subtitle-small">{label}</span><span className="text-body-medium lh-muted num">{items.length}</span></h2>
-                      {label === 'To do' && !open.length && !applied && <EmptyState size="s" {...CAUGHT_UP} />}
-                      {!items.length && applied && <p className="text-body-small lh-muted lh-task-none">No tasks here match.</p>}
-                      {items.length > 0 && (
-                        <ul className="lh-board-cards" aria-label={label}>
-                          {items.map((t) => <li key={t.id}><BoardCard t={t} column={label} isSelected={selected === t.id} onOpen={label === 'Done' ? undefined : () => openTask(t.id, !!selected || panelMode === 'docked')} /></li>)}
-                        </ul>
-                      )}
+                      <ul className="lh-board-cards" aria-label={label}>
+                        {items.map((t) => <li key={t.id}><BoardCard t={t} column={label} isSelected={current?.id === t.id} onOpen={IOS && label === 'Done' ? undefined : () => go(`#/tasks/${t.id}`)} /></li>)}
+                      </ul>
                     </section>
                   );
                 })}
               </div>
             )}
       </div>
+      {split && any && !(applied && !shown) && <TaskAside t={current} id={id} />}
       <FiltersDialog filters={filters} />
     </>
   );
 }
 
-// The 2.0 board card (Dec 11, 2026). The title area is the card's button (its hit area covers the card), so the whole card opens
-// the task. Every column has the same card since Dec 11, 2026, 20:00: no action button in To do; the footer holds the date and
-// the amount; the task's action is in its panel.
+// The 2.0 task card (Dec 11, 2026). The title area is the card's button (its hit area covers the card), so the whole card opens
+// the task. Every group has the same card; the footer holds the date and the amount.
 function BoardCard({ t, column, onOpen, isSelected }) {
   const done = column === 'Done';
   const sub = done ? t.result : t.type;
@@ -193,7 +191,15 @@ const DETAILS = {
   k9: { title: 'Uber', badge: ['In review', 'neutral'], stat: ['24.60', 'Amount, USDC', 'Card payment · Aug 25, 2026'], rows: [['Card', 'Main card ••5555'], ['Sent', 'Sep 4, 2026'], ['We reply by', 'Sep 24, 2026']] },
   k10: { title: 'New phone number', badge: ['In review', 'neutral'], rows: [['New number', '+65 •••• 4821'], ['Sent', 'Sep 5, 2026'], ['We reply by', 'Sep 9, 2026']] },
 };
-const detailsOf = (t) => DETAILS[t.id] || { title: t.title, badge: [t.status, t.tone], rows: [['Task', t.type], ['Status', t.status]] };
+// Done tasks open too since Dec 17, 2026 (Figma Tasks 1.1.h): what came of it and when, no action.
+const DONE = {
+  d0: { stat: ['15.99', 'Amount, USDC', 'Payment dispute'], rows: [['Result', 'Refunded'], ['Finished', 'Aug 30, 2026']] },
+  d1: { rows: [['Card', 'Physical ••5555'], ['Finished', 'Aug 28, 2026']] },
+  d2: { rows: [['Account', 'DBS ••4417'], ['Finished', 'Aug 22, 2026']] },
+};
+const detailsOf = (t) => (t.result
+  ? { title: t.title, badge: ['Done', 'green'], rows: [['Task', t.result], ['Finished', t.date]], ...DONE[t.id] }
+  : DETAILS[t.id] || { title: t.title, badge: [t.status, t.tone], rows: [['Task', t.type], ['Status', t.status]] });
 
 // Shared by the Sheet and the phone page: the one action of a task. Sending something moves the task to In review; activating
 // the card finishes it (Figma 1.0.b Document sent, 1.0.e Card activated).
@@ -223,7 +229,7 @@ function useTaskAction(t) {
   return { pending, run, file, setFile, missing };
 }
 
-// What every way of opening a task shows (Figma 1.2.b and 1.2.c): the badge, a line on why we ask, the details and, for a
+// What every way of opening a task shows: the badge, a line on why we ask, the details and, for a
 // document, the DropZone (Serenity DropZone with a FileTrigger).
 function TaskBody({ t, a, size, heading, badge = true }) {
   const d = detailsOf(t);
@@ -242,29 +248,6 @@ function TaskBody({ t, a, size, heading, badge = true }) {
   );
 }
 
-const closeTask = () => go('#/tasks');
-
-// Docked: the board stays in view and the task fills the next card in the shell; the two Panes morph into place
-// (Expand/Morph through the View Transitions API; the size switches at once under reduced motion).
-// The browser holds the old picture until the update callback resolves, and it draws no frames meanwhile, so the callback
-// waits with timers (never requestAnimationFrame, which would stall it until the 4 s timeout) for the board to show the
-// new task: data-open-task on the board names it.
-const openTask = (id, morph) => navTask(`#/tasks/${id}`, morph);
-function navTask(h, morph) {
-  if (location.hash === h) return;
-  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (!morph || reduced || !('startViewTransition' in document)) { go(h); return; }
-  const want = h.split('/')[2] || '';
-  const shown = () => (document.querySelector('[data-open-task]')?.dataset.openTask || '') === want;
-  const vt = document.startViewTransition(() => new Promise((resolve) => {
-    go(h);
-    const t0 = performance.now();
-    const check = () => (shown() || performance.now() - t0 > 300 ? resolve() : setTimeout(check, 8));
-    setTimeout(check, 0);
-  }));
-  vt.ready.catch(() => {});
-}
-
 function TaskFacts({ t, size = 'm', heading }) {
   const d = detailsOf(t);
   const list = <DescriptionList items={d.rows} />;
@@ -276,10 +259,10 @@ function TaskFacts({ t, size = 'm', heading }) {
   );
 }
 
-// Figma 1.1.a–1.1.e at 1440 and 768: the board stays under the Scrim, the task slides in from the end edge.
+// Figma 1.1 at 768: the list stays under the Scrim, the task slides in from the end edge.
 function TaskSheet({ id }) {
   const { state } = useStore();
-  const t = id && state.tasks.find((x) => x.id === id);
+  const t = findTask(state, id);
   const a = useTaskAction(t);
   const d = t ? detailsOf(t) : {};
   const close = () => go('#/tasks');
@@ -295,56 +278,45 @@ function TaskSheet({ id }) {
   );
 }
 
-// Figma 1.2.c Centred dialog: a Modal width=m over the ModalOverlay. A task with an action collects it there, so the footer
-// holds Cancel before the action and there is no X (SR-059); a task in review only informs, so it keeps the X.
-function TaskModal({ id }) {
-  const { state } = useStore();
-  const t = id && state.tasks.find((x) => x.id === id);
-  const a = useTaskAction(t || {});
-  const d = t ? detailsOf(t) : {};
-  const acts = t && d.action && t.action;
-  return (
-    <Modal width="m" isOpen={!!t} onOpenChange={(o) => !o && closeTask()}>
-      {t && (
-        <Dialog isDismissible={!acts} title={d.title}
-          footer={acts ? <ButtonGroup><Button slot="close" variant="outlined" tone="secondary" size="m">Cancel</Button><Button size="m" onPress={a.run} isPending={a.pending} pendingLabel="Working">{d.action}</Button></ButtonGroup> : undefined}>
-          <TaskBody t={t} a={a} />
-        </Dialog>
-      )}
-    </Modal>
-  );
-}
-
-// Figma 1.2.b Docked panel: an aside in the second Pane of the shell (Sheet § Docked panel), never a dialog: no ModalOverlay,
-// focus is not trapped and Esc does not close it; its X and ⌘. (Ctrl+. on Windows and Linux) do. Another card swaps what
-// it shows. Focus moves to its title when a task opens.
-function TaskAside({ id }) {
-  const { state } = useStore();
+// Figma 1.1 at 1440: the details in the second Pane of the shell, never a dialog: focus is not trapped. Focus moves to the
+// title when a card is pressed and when the action moved the task on and the next one took its place, never on load or when
+// a filter changes what is selected.
+function TaskAside({ t, id }) {
   const [slot, setSlot] = useState(null);
-  useEffect(() => { setSlot(document.getElementById('lh-aside')); }, []);
-  const t = id && state.tasks.find((x) => x.id === id);
+  useLayoutEffect(() => { setSlot(document.getElementById('lh-aside')); }, []);
   const a = useTaskAction(t || {});
   const head = useRef(null);
+  const loaded = useRef(false);
+  const acted = useRef(false);
+  const shown = t ? t.id : 'caught-up';
   useEffect(() => {
-    if (!t) return undefined;
+    const move = loaded.current && (acted.current || id);
+    loaded.current = true;
+    acted.current = false;
+    if (!move) return undefined;
     const r = setTimeout(() => head.current?.focus({ preventScroll: true }), 60);
-    const onKey = (e) => { if ((e.metaKey || e.ctrlKey) && e.key === '.') { e.preventDefault(); closeTask(); } };
-    document.addEventListener('keydown', onKey);
-    return () => { clearTimeout(r); document.removeEventListener('keydown', onKey); };
-  }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
-  if (!slot || !t) return null;
+    return () => clearTimeout(r);
+  }, [shown]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!slot) return null;
+  if (!t) {
+    return createPortal(
+      <section className="lh-aside lh-aside--task lh-aside--empty motion-enter-fade" aria-label="Task details" ref={head} tabIndex={-1}><EmptyState size="m" headingLevel={2} {...CAUGHT_UP} /></section>,
+      slot,
+    );
+  }
   const d = detailsOf(t);
+  const run = () => { acted.current = t.action !== 'upload' || !!a.file; a.run(); };
   return createPortal(
-    <aside key={t.id} className="lh-aside motion-expand-morph" aria-labelledby="task-aside-title">
-      <div className="srn-dialog-head">
-        <div className="srn-dialog-titles">
-          <h2 id="task-aside-title" ref={head} tabIndex={-1} className="text-subtitle-small srn-dialog-title lh-flush">{d.title}</h2>
+    <section className="lh-aside lh-aside--task" aria-labelledby="task-aside-title">
+      <div key={t.id} className="lh-task-detail motion-enter-fade">
+        <div className="lh-task-detail-head">
+          <h2 id="task-aside-title" ref={head} tabIndex={-1} className="text-subtitle-medium srn-dialog-title lh-flush">{d.title}</h2>
+          <div><Tone tone={d.badge[1]}>{d.badge[0]}</Tone></div>
         </div>
-        <ButtonIcon size="s" isSquare={false} aria-label="Close" onPress={() => navTask('#/tasks', true)}><Icon name="close" size={20} /></ButtonIcon>
+        <TaskBody t={t} a={a} badge={false} />
+        {d.action && t.action && <ButtonGroup className="lh-task-detail-foot"><Button size="m" onPress={run} isPending={a.pending} pendingLabel="Working">{d.action}</Button></ButtonGroup>}
       </div>
-      <div className="srn-dialog-body"><TaskBody key={t.id} t={t} a={a} /></div>
-      {d.action && t.action && <div className="srn-dialog-foot"><ButtonGroup><Button size="m" onPress={a.run} isPending={a.pending} pendingLabel="Working">{d.action}</Button></ButtonGroup></div>}
-    </aside>,
+    </section>,
     slot,
   );
 }
@@ -352,7 +324,7 @@ function TaskAside({ id }) {
 // Phone (390) and iOS: the task as its own page with its one action.
 function TaskDetail({ id }) {
   const { state } = useStore();
-  const t = state.tasks.find((x) => x.id === id);
+  const t = findTask(state, id);
   const a = useTaskAction(t);
   if (!t) return <div className="lh-section"><EmptyState size="m" headingLevel={1} icon="check-circle" title="This task is done" description="You’ll find it under Done." action={<Button size="s" variant="outlined" tone="secondary" href="#/tasks">Back to Tasks</Button>} /></div>;
   const d = detailsOf(t);

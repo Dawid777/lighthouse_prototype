@@ -484,7 +484,7 @@ button.lh-task-card { cursor: pointer; }
 /* 1.2 Card settings: Gap/40 between the parts of the form (name and account, Limits, Where it works). */
 .lh-card-settings { gap: var(--gap-40); }
 .lh-card-settings > .lh-stack:not(.lh-stack--tight), .lh-card-settings section { gap: var(--gap-24); }
-.lh-pane:has(.lh-task-board--columns), .lh-pane:has(.lh-board--columns) { view-transition-name: task-board; view-transition-class: motion-expand-morph; }
+.lh-pane:has(.lh-task-board--columns) { view-transition-name: task-board; view-transition-class: motion-expand-morph; }
 /* Transactions and Payments (Dec 11, 2026): the list Pane morphs beside the docked panel the same way. */
 .lh-open-row { display: contents; }
 .lh-pane:has([data-open-item]) { view-transition-name: docked-list; view-transition-class: motion-expand-morph; }
@@ -706,11 +706,8 @@ button.lh-task-card { cursor: pointer; }
 .lh-send-text { display: flex; flex-direction: column; flex: 1 1 auto; min-width: var(--size-0); }
 .lh-send-actions { display: flex; }
 @media (max-width: 767px) { .lh-send-actions > * { flex: 1 1 auto; } .lh-send-summary { padding: var(--gap-8) var(--gap-16); } }
-/* Tasks board, Lighthouse 2.0 (Dec 11, 2026; Figma Tasks 1.0 Tasks 1440, 768, 390): three columns from 1024 (Gap/16), one
-   under another below it (Gap/40); white cards with a Stroke/Subtle edge, Corner radius/Container/M, Gap/16 inside. */
+/* Tasks, Lighthouse 2.0 (Figma Tasks 1.0): one column, the groups one under another (Gap/40); white cards with a Stroke/Subtle edge, Corner radius/Container/M, Gap/16 inside. */
 .lh-board { display: flex; flex-direction: column; gap: var(--gap-40); }
-.lh-board--columns { display: grid; grid-template-columns: repeat(var(--lh-task-cols, 3), minmax(var(--size-0), 1fr)); gap: var(--gap-16); align-items: start; }
-.lh-board--docked.lh-board--columns { grid-template-columns: repeat(auto-fit, minmax(var(--size-160), 1fr)); }
 .lh-board-col { display: flex; flex-direction: column; gap: var(--gap-12); min-width: var(--size-0); }
 .lh-board-head { display: flex; align-items: baseline; gap: var(--gap-8); margin: var(--gap-0); font: inherit; }
 .lh-board-cards { list-style: none; margin: var(--gap-0); padding: var(--gap-0); display: flex; flex-direction: column; gap: var(--gap-12); }
@@ -726,6 +723,22 @@ button.lh-task-card { cursor: pointer; }
 .lh-board-foot > span { pointer-events: none; white-space: nowrap; }
 .lh-board-foot > span:first-child { min-width: var(--size-0); overflow: hidden; text-overflow: ellipsis; }
 .lh-board-foot > :last-child { flex: none; }
+/* Tasks from 1024 (Dec 17, 2026; Figma Tasks 1.0): the list Pane, Size/480 at most, as tall as the window with the title in
+   place and the cards scrolling under it, and the selected task in the Pane beside it, which takes the rest of the width.
+   The titles of both Panes share one line. The list keeps Gap/4 at its sides for the focus ring of the cards. */
+@media (min-width: 1024px) {
+  .lh-main:has(.lh-aside--task) > .lh-pane { flex: 0 0 clamp(var(--size-320), 42%, var(--size-480)); height: calc(100dvh - var(--gap-8) * 2); min-height: var(--size-0); overflow: clip; }
+  .lh-main:has(.lh-aside--task) > .lh-pane > .lh-page { display: flex; flex-direction: column; min-height: var(--size-0); padding-block-end: var(--gap-0); }
+  .lh-main:has(.lh-aside--task) .lh-task-list { flex: 1 1 0; min-height: var(--size-0); overflow-y: auto; margin-inline: var(--gap-12); padding: var(--gap-4) var(--gap-4) var(--gap-64); scroll-padding-block: var(--gap-48) var(--gap-24); }
+  .lh-aside-slot:has(.lh-aside--task) { flex: 1 1 0; min-width: var(--size-0); }
+}
+.lh-aside--task { width: auto; padding: var(--gap-48) var(--gap-48) var(--gap-64); outline: none; }
+.lh-aside--empty { align-items: center; justify-content: center; }
+.lh-task-detail { display: flex; flex-direction: column; gap: var(--gap-24); max-width: var(--layout-container-reading); }
+.lh-task-detail-head { display: flex; flex-direction: column; gap: var(--gap-8); }
+.lh-task-detail-foot { justify-content: flex-end; }
+.lh-task-detail-foot > * { flex: 0 0 auto; }
+.lh-task-list > .srn-filterbar + .lh-board { margin-block-start: var(--gap-24); }
 /* Add money 1.0 (Figma 1314:15749): the method's line wraps on the phone instead of ending in an ellipsis. */
 .lh-gridlist-wrap .srn-gridlist-desc { white-space: normal; }
 

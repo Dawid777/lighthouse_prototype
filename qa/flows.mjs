@@ -529,43 +529,52 @@ try {
       await page.setViewportSize(size);
     });
     await part('Tasks', async () => {
-      // Docked panel (Figma Tasks 1.2.b, the default): the task opens beside the board, no dialog.
+      // One column of tasks and the selected task beside it (Figma Tasks 1.0 and 1.1, Dec 17, 2026).
       await page.goto(`${ORIGIN}/?theme=light#/tasks`);
       await page.waitForTimeout(600);
-      // Sorting (Dec 15, 2026): the sort icon in the PageHeader, after Filters, opens the Menu of the orders.
       const header = page.locator('.srn-page-header');
       const sortIcon = header.getByRole('button', { name: 'Sort', exact: true });
       check('Tasks: the sort icon is in the header, the only Sort on the page', (await sortIcon.count()) === 1 && (await page.getByRole('button', { name: 'Sort', exact: true }).count()) === 1);
-      const amounts = () => page.getByRole('list', { name: 'Done' }).getByRole('listitem').allInnerTexts();
-      const before = await amounts();
+      const pane = page.locator('.lh-aside--task');
+      const title = () => pane.getByRole('heading', { level: 2 }).innerText();
+      const lists = page.locator('.lh-board ul');
+      const lefts = await lists.evaluateAll((l) => [...new Set(l.map((x) => Math.round(x.getBoundingClientRect().x)))]);
+      check('Tasks: To do, In review and Done stand in one column', (await lists.count()) === 3 && lefts.length === 1, lefts.join());
+      check('Tasks: the first task to do is open on arrival, with no dialog and no Close', (await title()) === 'Send a proof of address' && (await page.getByRole('dialog').count()) === 0 && (await pane.getByRole('button', { name: 'Close' }).count()) === 0);
+      const done = () => page.getByRole('list', { name: 'Done' }).getByRole('listitem').allInnerTexts();
+      const before = await done();
       await sortIcon.click();
       await page.getByRole('menuitemradio', { name: 'Date: oldest first' }).click();
       await page.waitForTimeout(400);
-      check('Tasks: choosing an order sorts the board and names the icon', (await header.getByRole('button', { name: 'Sorted by Date: oldest first' }).count()) === 1 && (await amounts()).join() !== before.join());
-      await page.getByRole('button', { name: /Send a proof of address/ }).first().click();
-      await page.waitForTimeout(800);
-      const aside = page.locator('aside.lh-aside');
-      check('Tasks: the task opens beside the board, not in a dialog', (await aside.count()) === 1 && (await page.getByRole('dialog').count()) === 0);
-      await aside.getByRole('button', { name: 'Send document' }).click();
+      check('Tasks: choosing an order sorts the groups and names the icon', (await header.getByRole('button', { name: 'Sorted by Date: oldest first' }).count()) === 1 && (await done()).join() !== before.join());
+      await page.goto(`${ORIGIN}/?screen=tasks&theme=light`);
+      await page.waitForTimeout(700);
+      await page.getByRole('button', { name: /^Grab/ }).click();
+      await page.waitForTimeout(500);
+      check('Tasks: a card swaps the details and focus goes to their title', (await title()) === 'Grab' && (await page.evaluate(() => document.activeElement?.id)) === 'task-aside-title');
+      await page.getByRole('button', { name: /^Netflix/ }).click();
+      await page.waitForTimeout(500);
+      check('Tasks: a finished task opens with no action', (await title()) === 'Netflix' && (await pane.getByRole('button').count()) === 0);
+      await page.getByRole('button', { name: /^Send a proof of address/ }).click();
+      await page.waitForTimeout(500);
+      await pane.getByRole('button', { name: 'Send document' }).click();
       await page.waitForTimeout(300);
-      check('Tasks: Send document without a file says what is missing', (await aside.getByRole('alert').innerText()).includes('Add your document first.'));
-      await aside.locator('input[type="file"]').setInputFiles({ name: 'statement.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4') });
+      check('Tasks: Send document without a file says what is missing', (await pane.getByRole('alert').innerText()).includes('Add your document first.'));
+      await pane.locator('input[type="file"]').setInputFiles({ name: 'statement.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4') });
       await page.waitForTimeout(200);
-      await aside.getByRole('button', { name: 'Send document' }).click();
+      await pane.getByRole('button', { name: 'Send document' }).click();
       await page.waitForTimeout(1100);
       const inReview = await page.getByRole('list', { name: 'In review' }).getByRole('listitem').count();
       check('Tasks: Send document moves the task to In review', inReview === 5, `${inReview} in review`);
-      check('Tasks: the panel closes after sending', (await page.locator('aside.lh-aside').count()) === 0);
-      // Centred dialog (Figma 1.2.c): the scenario opens tasks in a Modal with Cancel and the action.
-      await page.goto(`${ORIGIN}/?screen=tasks-dialog&theme=light`);
-      await page.waitForTimeout(600);
-      await page.getByRole('button', { name: /Verify your identity again/ }).first().click();
+      check('Tasks: the next task to do takes its place', (await title()) === 'Verify your identity again', await title());
+      // An address opens a task further down with its card in view.
+      await page.goto(`${ORIGIN}/?screen=task-review&theme=light`);
       await page.waitForTimeout(800);
-      const dlg = page.getByRole('dialog');
-      check('Tasks: in the dialog scenario the task opens in a dialog with Cancel', (await dlg.count()) === 1 && (await dlg.getByRole('button', { name: 'Cancel' }).count()) === 1 && (await page.locator('aside.lh-aside').count()) === 0);
-      await dlg.getByRole('button', { name: 'Cancel' }).click();
+      const seen = await page.locator('.lh-board-card.is-selected').evaluate((x) => { const r = x.getBoundingClientRect(); return r.top >= 0 && r.bottom <= window.innerHeight; });
+      check('Tasks: a task opened by its address has its card in view', seen && (await title()) === 'Deli 77');
+      await page.goto(`${ORIGIN}/?screen=tasks-done&theme=light`);
       await page.waitForTimeout(600);
-      check('Tasks: Cancel closes the dialog', (await page.getByRole('dialog').count()) === 0);
+      check('Tasks: with nothing to do the details say so', (await pane.innerText()).includes('You’re all caught up'));
     });
     await part('Settings', async () => {
       await page.goto(`${ORIGIN}/?theme=light#/settings/preferences`);
