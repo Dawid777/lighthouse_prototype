@@ -178,7 +178,7 @@ export function Activity() {
   const days = useMemo(() => { const m = new Map(); shown.forEach((t) => { const d = dayOf(t); m.set(d, [...(m.get(d) || []), t]); }); return [...m]; }, [shown]);
   const actions = <IconBtn icon="sort" label={sort === 'date' ? 'Sort' : `Sort, ${SORTS.find((s) => s.id === sort).label}`} badge={sort !== 'date'} onPress={() => setSorting(true)} />;
   return (
-    <Screen title="Activity" actions={actions}>
+    <Screen title="Activity" back={app.wise || undefined} actions={actions}>
       {p.load === 'loading' ? <Skeleton rows={7} /> : p.load === 'error' ? (
         <EmptyState size="m" icon="cloud-off" title="We couldn’t load your activity" description="Check your connection and try again."
           action={<Button size="m" variant="outlined" tone="secondary" onPress={() => toast('Trying again')}>Try again</Button>} />
