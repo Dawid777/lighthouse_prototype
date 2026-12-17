@@ -73,13 +73,8 @@ export function CHome() {
   const { state } = app;
   const load = app.preset.load;
   const empty = load === 'empty' || load === 'error';
-  const [menu, setMenu] = useState(false);
   const [acc, setAcc] = useState(null);
   const operating = state.accounts.find((a) => a.id === 'operating');
-  const open = openInvoices(state);
-  const due = billsDue(state);
-  const lateIn = open.filter((i) => i.status === 'overdue').length;
-  const lateOut = due.filter((b) => b.tone === 'red').length;
   const account = state.accounts.find((a) => a.id === acc);
   const { moneyIn, moneyOut, label } = state.month;
   return (
@@ -95,7 +90,7 @@ export function CHome() {
           <Act icon="arrow-up-right" label="Send" primary isDisabled={empty} onPress={() => app.open('c-who', { mode: 'send' })} />
           <Act icon="arrow-down-left" label="Request" onPress={() => app.open('c-who', { mode: 'request' })} />
           <Act icon="plus" label="Add" onPress={() => app.open('n-add')} />
-          <Act icon="more" label="More" onPress={() => setMenu(true)} />
+          <Act icon="switch-horizontal" label="Move" isDisabled={empty} onPress={() => app.open('n-move')} />
         </div>
         {load === 'error' ? <Button size="m" variant="outlined" tone="secondary" onPress={() => toast('Trying again')}>Try again</Button> : !empty && load !== 'loading' && (
           <>
@@ -127,16 +122,39 @@ export function CHome() {
           {account.id === 'operating' ? <Facts items={[['Ready to spend', fmt(account.available)], ['Reserved for cards and bills', fmt(Math.round((account.balance - account.available) * 100) / 100)]]} /> : <p className="text-body-medium n-quiet n-center">Money you set aside. Move it to Operating to spend it.</p>}
         </>}
       </Sheet>
-      <Sheet isOpen={menu} onClose={() => setMenu(false)} title="More">
-        <ul className="n-list">
-          <Line lead={<Avatar icon="transfer" />} title="Move between accounts" sub="Operating and Reserve" chevron onPress={() => { setMenu(false); app.open('n-move'); }} />
-          <Line lead={<Avatar icon="arrow-down-left" />} title="Get paid" sub={`${open.length} invoices unpaid`} note={lateIn ? `${lateIn} late` : undefined} noteTone="danger" chevron onPress={() => { setMenu(false); app.go('#/clients'); }} />
-          <Line lead={<Avatar icon="receipt" />} title="Bills" sub={`${due.length} to pay`} note={lateOut ? `${lateOut} late` : undefined} noteTone="danger" chevron onPress={() => { setMenu(false); app.go('#/bills'); }} />
-          <Line lead={<Avatar icon="bank" />} title="Add from your bank" sub="A transfer in AED" chevron onPress={() => { setMenu(false); app.open('n-bank'); }} />
-          <Line lead={<Avatar icon="tag" />} title="Expenses" sub={`${state.expenses.length} sent in`} chevron onPress={() => { setMenu(false); app.go('#/expenses'); }} />
-        </ul>
-      </Sheet>
     </div>
+  );
+}
+
+// ───────────────────────────────────────────── Paperwork: invoices, bills and expenses
+
+/** The fifth tab. What is owed to the owner, what the owner owes, what was spent out of pocket: three doors, and under
+    them only what is late. */
+export function CPaper() {
+  const app = useApp();
+  const { state } = app;
+  const open = openInvoices(state);
+  const due = billsDue(state);
+  const lateIn = open.filter((i) => i.status === 'overdue');
+  const lateOut = due.filter((b) => b.tone === 'red');
+  const late = [...lateOut.map((b) => ({ id: b.id, name: b.vendor, sub: `Bill · ${b.status}`, value: -b.amount, go: () => app.open('n-bill', { id: b.id }) })),
+    ...lateIn.map((i) => ({ id: i.id, name: i.customer, sub: `Invoice · was due ${i.due}`, value: invTotal(i), go: () => app.open('n-invoice', { id: i.id }) }))];
+  const [all, setAll] = useState(false);
+  return (
+    <Page title="Paperwork" actions={<IconBtn icon="plus" label="New invoice" className="n-round" onPress={() => app.open('n-invoice-new')} />}>
+      <ul className="n-list">
+        <Line lead={<Avatar icon="arrow-down-left" />} title="Get paid" sub={`${open.length} invoice${open.length === 1 ? '' : 's'} unpaid`} value={fmt(open.reduce((s, i) => s + invTotal(i), 0))} note={lateIn.length ? `${lateIn.length} late` : undefined} noteTone="danger" href="#/clients" />
+        <Line lead={<Avatar icon="arrow-up-right" />} title="Bills" sub={`${due.length} to pay`} value={fmt(due.reduce((s, b) => s + b.amount, 0))} note={lateOut.length ? `${lateOut.length} late` : undefined} noteTone="danger" href="#/bills" />
+        <Line lead={<Avatar icon="tag" />} title="Expenses" sub={`${state.expenses.length} sent in`} chevron href="#/expenses" />
+      </ul>
+      {late.length > 0 && (
+        <section className="n-day" aria-label="Late">
+          <h2 className="text-body-small n-danger">Late</h2>
+          <ul className="n-list">{late.slice(0, all ? late.length : 3).map((x) => <Line key={x.id} lead={<Avatar name={x.name} square />} title={x.name} sub={x.sub} value={signed(x.value)} valueTone={x.value > 0 ? 'in' : undefined} onPress={x.go} />)}</ul>
+          {late.length > 3 && !all && <Button size="m" variant="outlined" tone="secondary" onPress={() => setAll(true)}>Show {late.length - 3} more</Button>}
+        </section>
+      )}
+    </Page>
   );
 }
 
@@ -399,5 +417,5 @@ function PayRedirect({ onClose, mode = 'send', to }) {
   return null;
 }
 
-export const CHAT_TABS = [['home', 'Home', 'home'], ['activity', 'Activity', 'receipt'], ['pay', 'Payments', 'transfer'], ['cards', 'Cards', 'credit-card']];
+export const CHAT_TABS = [['home', 'Home', 'home'], ['activity', 'Activity', 'receipt'], ['pay', 'Payments', 'transfer'], ['cards', 'Cards', 'credit-card'], ['paper', 'Paperwork', 'file']];
 export const CHAT_OVERLAYS = { 'c-who': WhoSheet, 'c-new': NewSheet, 'n-pay': PayRedirect };

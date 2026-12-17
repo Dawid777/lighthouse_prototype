@@ -22,6 +22,6 @@ export const CHAT_GROUPS = [
     { id: 'biz', label: 'A business: the ledger', route: 'biz/Northwind%20Ltd' }, { id: 'biz-pay', label: 'A business: pay a bill', route: 'biz/Nano%20Tech%20LLC/pay' }, { id: 'biz-new', label: 'A business: nothing yet', route: 'biz/Globex' },
   ]],
   ['Cards', from('cards', 'card-more', 'card-details', 'card-frozen', 'card-limit', 'card-new', 'card-new-limit')],
-  ['Get paid, bills, expenses', from('clients', 'invoices', 'invoice', 'invoice-new', 'invoice-new-lines', 'bills', 'bill', 'expenses', 'expenses-empty', 'expense-new')],
+  ['Paperwork', [{ id: 'paper', label: 'Paperwork', route: 'paper' }, ...from('clients', 'invoices', 'invoice', 'invoice-new', 'invoice-new-lines', 'bills', 'bill', 'expenses', 'expenses-empty', 'expense-new')]],
 ];
 export const CHAT_SCREENS = Object.fromEntries(CHAT_GROUPS.flatMap(([, items]) => items.map((x) => [x.id, x])));

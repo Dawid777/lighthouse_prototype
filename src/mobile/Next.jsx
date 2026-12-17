@@ -541,11 +541,13 @@ export function ProfileSheet({ isOpen, onClose }) {
     <Sheet isOpen={isOpen} onClose={onClose} title="You" tall>
       <div className="n-hero"><Avatar name={name} size="xl" /><h3 className="n-h2">{name}</h3><span className="text-body-medium n-quiet">Firefly LLC · {state.settings.email}</span></div>
       <Switcher label="Appearance" items={[['system', 'Auto'], ['light', 'Light'], ['dark', 'Dark']]} value={app.theme} onChange={app.setTheme} />
+      {!app.chat && <>
       <ul className="n-list">
         <Line lead={<Avatar icon="check-circle" />} title="Needs you" sub={`${state.tasks.filter((t) => t.status === 'To do').length} tasks`} chevron onPress={() => app.open('n-needs')} />
         <Line lead={<Avatar icon="receipt" />} title="Bills" sub={`${billsDue(state).length} to pay`} chevron onPress={() => { onClose(); app.go('#/bills'); }} />
         <Line lead={<Avatar icon="bank" />} title="Add from your bank" chevron onPress={() => app.open('n-bank')} />
       </ul>
+      </>}
       <ul className="n-list">
         <Line lead={<Avatar icon="user" />} title="Your details" chevron onPress={() => app.open('n-details')} />
         <Line lead={<Avatar icon="shield" />} title="Security" sub="Face ID is on" chevron onPress={() => app.open('n-security')} />
