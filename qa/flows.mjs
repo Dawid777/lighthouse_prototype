@@ -14,7 +14,7 @@ const check = (name, ok, detail = '') => { results.push({ name, ok, detail }); c
 
 async function newPage(width = 1440) {
   const ctx = await browser.newContext({ viewport: { width, height: 900 } });
-  await ctx.route(`${ORIGIN}/**`, (r) => { const p = new URL(r.request().url()).pathname; const f = join('dist', p === '/' ? 'index.html' : p); return existsSync(f) ? r.fulfill({ status: 200, contentType: TYPES[extname(f)], body: readFileSync(f) }) : r.fulfill({ status: 404 }); });
+  await ctx.route(`${ORIGIN}/**`, (r) => { const p = new URL(r.request().url()).pathname; const f = join('dist', p.endsWith('/') ? `${p}index.html` : p); return existsSync(f) ? r.fulfill({ status: 200, contentType: TYPES[extname(f)], body: readFileSync(f) }) : r.fulfill({ status: 404 }); });
   await ctx.route('https://rsms.me/**', (r) => r.fulfill({ status: 200, contentType: 'text/css', body: '' }));
   try { await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: ORIGIN }); } catch { /* the copy falls back to its toast */ }
   const page = await ctx.newPage();
@@ -365,7 +365,7 @@ try {
       await page.waitForTimeout(600);
       await page.keyboard.press(`${mod}+k`);
       await page.waitForTimeout(400);
-      await page.keyboard.type('move money');
+      await page.keyboard.type('transfer funds');
       await page.waitForTimeout(300);
       await page.keyboard.press('Enter');
       await page.waitForTimeout(800);
@@ -510,6 +510,31 @@ try {
       await page.goto(`${ORIGIN}/?theme=light#/contacts/acme-corp`);
       await page.waitForTimeout(700);
       check('Customers: an old #/contacts address opens the customer', page.url().endsWith('#/customers/acme-corp') && (await page.locator('aside.lh-aside').getByRole('heading', { name: 'Acme Corp' }).count()) === 1, page.url());
+    });
+    // Search names every page and action once (review item 41, Dec 15, 2026).
+    await part('Search has no doubles', async () => {
+      await page.goto(`${ORIGIN}/?theme=light#/home`);
+      await page.waitForTimeout(600);
+      await page.keyboard.press('Control+k');
+      await page.waitForTimeout(500);
+      const names = await page.getByRole('dialog', { name: 'Search' }).locator('.srn-listbox-section').evaluateAll((s) => s.slice(0, 2).flatMap((x) => [...x.querySelectorAll('[role=option]')].map((o) => o.textContent.trim())));
+      check('Search: every page and action is there once', names.length > 12 && new Set(names).size === names.length, names.join(', '));
+      await page.keyboard.press('Escape');
+    });
+    // A bill on the iPhone opens as a sheet over Payments and is paid after Face ID (review item 43, Dec 15, 2026).
+    await part('A bill on the iPhone', async () => {
+      const size = page.viewportSize();
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.goto(`${ORIGIN}/ios/?theme=light&bare=1&screen=payments`);
+      await page.waitForTimeout(900);
+      await page.locator('.lh-rows .lh-row').first().click();
+      await page.waitForTimeout(900);
+      const sheet = page.getByRole('dialog', { name: 'Tax Bureau Inc' });
+      check('iPhone bill: a row opens its sheet', (await sheet.count()) === 1);
+      await sheet.getByRole('button', { name: /^Pay 11,600\.00/ }).click();
+      await page.waitForTimeout(5000);
+      check('iPhone bill: paid after Face ID, the list is back', (await sheet.count()) === 0 && (await page.locator('.lh-rows').getByText('Tax Bureau Inc').count()) === 0);
+      await page.setViewportSize(size);
     });
     // Sorting on a phone (decision 2A, Dec 15, 2026): the sort icon in the header of every list, as on Tasks.
     await part('Sort on a phone', async () => {

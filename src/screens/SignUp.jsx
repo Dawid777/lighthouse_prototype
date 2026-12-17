@@ -51,10 +51,10 @@ function strength(pw, suggested) {
 // form at 768 on the steps whose template shows it (start, check-email, expired), none at 390. Every way into Lighthouse
 // uses it: sign up, sign in and recovery, and the consoles' staff sign-in, where brand names the console beside the jewel.
 // The Lighthouse logo is back on sign up, sign in and recovery (Dec 14, 2026; it was off from Dec 11, decision 2A).
-export function AuthLayout({ children, mediaBelow = false, footer = false, brand, homeHref = '#/signup' }) {
+export function AuthLayout({ children, footer = false, brand, homeHref = '#/signup' }) {
   const name = brand && <span className="lh-auth-product text-body-medium">{brand}</span>;
   return (
-    <div className={cx('lh-auth', mediaBelow && 'has-media-below')}>
+    <div className="lh-auth">
       <div className="lh-auth-form">
         <header className="lh-auth-header"><a href={homeHref} className="lh-auth-logo" aria-label={brand || 'Lighthouse'}><Jewel size={32} /></a>{name}</header>
         <main id="main" className="lh-auth-main" tabIndex={-1}>
@@ -66,7 +66,6 @@ export function AuthLayout({ children, mediaBelow = false, footer = false, brand
         {footer && <footer className="lh-auth-footer"><Link onPress={() => toast('Terms open in a new tab in the product')}>Terms and privacy</Link></footer>}
       </div>
       <div className="lh-auth-brand" aria-hidden="true"><MediaFrame ratio="4:5" /></div>
-      {mediaBelow && <div className="lh-auth-media-below" aria-hidden="true"><MediaFrame ratio="16:9" /></div>}
     </div>
   );
 }
@@ -158,7 +157,7 @@ export function SignUp({ step = 'start', preset = {}, go }) {
       return go('password');
     };
     return (
-      <AuthLayout mediaBelow>
+      <AuthLayout>
         <Title>Create account</Title>
         <Form onSubmit={submit} validationBehavior="aria" className="lh-auth-form-fields">
           <TextField key={`c-${play}`} label={label} placeholder="name@example.com" autoFocus inputRef={fieldRef} autoComplete="username"
@@ -217,7 +216,7 @@ export function SignUp({ step = 'start', preset = {}, go }) {
 
   if (step === 'check-email') {
     return (
-      <AuthLayout mediaBelow footer>
+      <AuthLayout footer>
         <Title description="Check your email inbox and click on the link we sent to confirm registration.">Check your email</Title>
         <Button variant="outlined" tone="secondary" size="l" onPress={() => toast(`New link sent to ${email}`)}>Send a new link</Button>
         <Switch question="Wrong email?" onPress={() => go('start')}>Change it</Switch>
@@ -256,7 +255,7 @@ export function SignUp({ step = 'start', preset = {}, go }) {
 
   // expired (1.4)
   return (
-    <AuthLayout mediaBelow footer>
+    <AuthLayout footer>
       <Title description={`Links work for 24 hours. We can send a new one to ${email}.`}>This link has expired</Title>
       <Button size="l" onPress={() => { toast(`New link sent to ${email}`); go('check-email'); }}>Send a new link</Button>
       <Switch question="Already confirmed?" href={IOS ? '#/welcome' : '#/signin'}>Sign in</Switch>

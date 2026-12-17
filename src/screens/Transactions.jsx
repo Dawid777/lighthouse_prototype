@@ -154,10 +154,11 @@ const TransactionList = React.memo(function TransactionList({ open, preset = {},
 // two read the same: Status, Who (icon and name), Type (Card when the list is card payments; from 1024), Date, Amount.
 export function TxTable({ items, onAction, label = 'Transactions', card = false, desktop = true, sorts, sort, onSortChange, currentKey, tight }) {
   const wideCols = card || desktop;
+  const roomier = useMedia('(min-width: 1280px)'); // narrower, the name takes what the type and the date can spare
   const rows = items.map((t) => ({ id: t.id, Merchant: <Named icon={txIcon(t)}>{t.name}</Named>, MerchantText: t.name, Type: card ? (t.card || '—') : t.type, Date: dayOf(t), DateText: t.date, Amount: signed(t.amount), Status: <Tone tone={statusTone[t.status] || 'neutral'}>{t.status}</Tone> }));
   return (
     <Table variant="lh2" label={label} rows={rows} onAction={onAction} sorts={sorts} sort={sort} onSortChange={onSortChange} currentKey={currentKey}
-      columns={tight ? [{ label: 'Status', width: '29%' }, { id: 'Merchant', label: 'Who', strong: true }, { label: 'Amount', align: 'end', strong: true, width: '24%' }] : [{ id: 'Merchant', label: 'Who', strong: true, width: wideCols ? '29.5%' : '36%' }, { label: 'Status', width: wideCols ? '16%' : '18%' }, wideCols && { label: card ? 'Card' : 'Type', id: 'Type', muted: true, width: '18%' }, { label: 'Date', muted: true, width: wideCols ? '16%' : '22%' }, { label: 'Amount', align: 'end', strong: true }].filter(Boolean)} />
+      columns={tight ? [{ label: 'Status', width: '29%' }, { id: 'Merchant', label: 'Who', strong: true }, { label: 'Amount', align: 'end', strong: true, width: '24%' }] : [{ id: 'Merchant', label: 'Who', strong: true, width: !wideCols ? '40%' : roomier ? '29.5%' : '32%' }, { label: 'Status', width: wideCols ? '16%' : '18%' }, wideCols && { label: card ? 'Card' : 'Type', id: 'Type', muted: true, width: roomier ? '18%' : '16%' }, { label: 'Date', muted: true, width: wideCols ? '16%' : '18%' }, { label: 'Amount', align: 'end', strong: true }].filter(Boolean)} />
   );
 }
 // A transaction as a 2.0 list row on a phone (Home's Activity, a sorted Transactions list): the type and the day under it.

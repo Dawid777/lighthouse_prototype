@@ -451,7 +451,7 @@ const LISTS = [
     ['More', 'Copies the email address that forwards bills to the Inbox.'],
     ['Send money', 'Opens Send money.'],
     ['Upload bill', 'Adds a bill file to the Inbox.'],
-    ['A bill', 'Prototype only: a note says the bill details open.'],
+    ['A bill', 'Opens its details: pay it now or on the due date.'],
     ['Try again', 'Shown when payments can’t load.'],
     TABS,
   ] },

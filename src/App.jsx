@@ -369,22 +369,19 @@ export function App({ initial, initialTheme, lab = false }) {
     return () => document.removeEventListener('keydown', onKey);
   }, [overlay, isCompact, toggleSidebar]);
 
+  // Every page once under Go to (the Sidebar's pages, then the ones it has not), every task once under Actions.
   const searchGroups = [
-    { name: 'Go to', items: NAV.map((n) => ({ id: `go-${n.id}`, label: n.label, run: () => { location.hash = `#/${n.id}`; } })) },
+    { name: 'Go to', items: [...NAV.map((n) => [n.id, n.label]), ['money-movement', 'Money movement'], ['move-money', 'Move money'], ['settings', 'Settings'],
+      ['settings/preferences', 'Preferences'], ['settings/privacy', 'Privacy and data'], ['help', 'Get help']]
+      .filter(([id], i, all) => all.findIndex(([x]) => x === id) === i)
+      .map(([id, label]) => ({ id: `go-${id.replace('/', '-')}`, label, run: () => { location.hash = `#/${id}`; } })) },
     { name: 'Actions', items: [
       { id: 'act-send', label: 'Send money', run: () => { location.hash = '#/transactions/send'; } },
       { id: 'act-add', label: 'Add money', run: () => open({ kind: 'add-money' }) },
       { id: 'act-expense', label: 'Submit an expense', run: () => open({ kind: 'expense' }) },
-      { id: 'act-transfer', label: 'Move money', run: () => open({ kind: 'transfer' }) },
+      { id: 'act-transfer', label: 'Transfer funds', run: () => open({ kind: 'transfer' }) },
       { id: 'act-card', label: 'New card', run: () => { location.hash = '#/cards/new'; } },
       { id: 'act-invoice', label: 'New invoice', run: () => { location.hash = '#/invoices/new'; } },
-      { id: 'go-mm', label: 'Money movement', run: () => { location.hash = '#/money-movement'; } },
-      { id: 'go-move', label: 'Move money', run: () => { location.hash = '#/move-money'; } },
-      { id: 'go-customers', label: 'Customers', run: () => { location.hash = '#/customers'; } },
-      { id: 'go-settings', label: 'Settings', run: () => { location.hash = '#/settings'; } },
-      { id: 'go-help', label: 'Get help', run: () => { location.hash = '#/help'; } },
-      { id: 'go-preferences', label: 'Preferences', run: () => { location.hash = '#/settings/preferences'; } },
-      { id: 'go-privacy', label: 'Privacy and data', run: () => { location.hash = '#/settings/privacy'; } },
     ] },
     { name: 'Transactions', items: state.transactions.map((t) => ({ id: `tx-${t.id}`, label: t.name, meta: signed(t.amount), run: () => open({ kind: 'detail', key: `tx:${t.id}` }) })) },
     { name: 'Cards', items: state.cards.map((c) => ({ id: `card-${c.id}`, label: `${c.name} ••${c.last4}`, meta: fmt(c.balance), run: () => open({ kind: 'detail', key: `card:${c.id}` }) })) },

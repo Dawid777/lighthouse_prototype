@@ -116,7 +116,7 @@ function StaffSignIn({ product, state, draftNote, onContinue, onReset }) {
   else body = (<>{h('Sign in')}{p(state === 'signed-out' ? `You were signed out after 15 minutes without activity. ${draftNote}Sign in to continue where you left off.` : 'Use your Lighthouse work account. You’ll confirm it’s you with your passkey. The console opens only on the Lighthouse network.')}
     <Button size="l" isPending={state === 'waiting'} pendingLabel="Waiting for sign-in" onPress={onContinue}>Continue with SSO</Button>{help}</>);
   return (
-    <AuthLayout mediaBelow brand={product} homeHref="#/">
+    <AuthLayout brand={product} homeHref="#/">
       <div key={state} className="lh-signin-body">{body}</div>
     </AuthLayout>
   );
