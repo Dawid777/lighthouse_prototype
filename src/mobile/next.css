@@ -255,3 +255,35 @@ a.c-tile[data-pressed] { background: var(--color-fill-secondary-pressed); }
 .n-track li.is-done, .n-track li.is-now { color: var(--color-text-primary); }
 .n-track li.is-done .n-track-dot { background: var(--color-fill-inverse-default); color: var(--color-icon-oninverse-default); box-shadow: none; }
 .n-track li.is-now .n-track-dot { box-shadow: inset 0 0 0 var(--size-6) var(--color-fill-inverse-default); }
+
+/* Home of the second take: the balance in the air, the rest by the thumb */
+.n-home .c-balance { padding-block: var(--gap-8) var(--gap-4); }
+.n-home:has(.c-balance) .m-scroll { gap: var(--gap-16); }
+.n-home:has(.c-balance) .n-line { min-height: var(--size-56); }
+.c-below { display: flex; flex-direction: column; gap: var(--gap-12); flex-shrink: 0; }
+.c-now, .c-card { display: flex; align-items: center; gap: var(--gap-12); width: 100%; padding: var(--gap-12) var(--gap-16) var(--gap-12) var(--gap-12); border: var(--stroke-none); border-radius: var(--radius-container-xl); background: var(--color-surface-sunken); color: var(--color-text-primary); text-align: start; cursor: pointer; }
+:is(.c-now, .c-card)[data-pressed] { background: var(--color-fill-secondary-pressed); }
+.c-now .n-av.is-icon { background: var(--color-surface-default); }
+.c-now--month { flex-direction: column; align-items: stretch; gap: var(--gap-8); padding: var(--gap-16); }
+.c-now-head { display: flex; align-items: center; justify-content: space-between; }
+.c-now-bar { display: grid; grid-template-columns: var(--size-32) 1fr auto; align-items: center; gap: var(--gap-12); }
+.c-now-bar .n-meter { margin: var(--gap-0); background: var(--color-fill-secondary-pressed); }
+.c-card .lh-card-thumb { flex: none; width: var(--size-56); height: var(--size-36); margin: var(--gap-0) var(--gap-4); border-radius: var(--size-6); }
+.c-card--limit { flex-direction: column; align-items: stretch; gap: var(--gap-8); padding: var(--gap-12) var(--gap-16) var(--gap-16) var(--gap-12); }
+.c-card-top { display: flex; align-items: center; gap: var(--gap-8); }
+.c-card-top .text-body-strong-medium { flex: 1 1 0; min-width: var(--size-0); }
+.c-card--limit .lh-card-thumb { width: var(--size-32); height: var(--size-20); border-radius: var(--size-4); }
+.c-card-nums { display: flex; align-items: baseline; justify-content: space-between; gap: var(--gap-12); padding-inline-start: var(--gap-4); }
+.c-card-nums strong { font-weight: var(--type-weight-semibold); }
+.c-card--limit .n-meter { margin: var(--gap-0) var(--gap-0) var(--gap-0) var(--gap-4); background: var(--color-fill-secondary-pressed); }
+
+/* Home after the other apps: the actions right under the balance, accounts, the month in one line */
+.c-month { display: flex; flex-direction: column; gap: var(--gap-8); width: 100%; padding: var(--gap-16); border: var(--stroke-none); border-radius: var(--radius-container-xl); background: var(--color-surface-sunken); color: var(--color-text-primary); text-align: start; cursor: pointer; flex-shrink: 0; }
+.c-month[data-pressed] { background: var(--color-fill-secondary-pressed); }
+.c-month-head { display: flex; align-items: center; justify-content: space-between; }
+.c-month-nums { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap-12); }
+.c-month-nums > span { display: flex; flex-direction: column; gap: var(--gap-2); }
+/* Three tabs (/ios-12/): the latest payments on Home name their way into Activity in the same row, so it shows without scrolling. */
+.c-latest-head { display: flex; align-items: center; justify-content: space-between; gap: var(--gap-12); }
+.c-latest-head h2 { margin: var(--gap-0); }
+.c-latest-head .n-textbtn { display: inline-flex; align-items: center; align-self: auto; margin-inline-end: calc(var(--gap-16) * -1); }

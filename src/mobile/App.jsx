@@ -10,7 +10,7 @@ import { Cards, AllCards, CardSettings, CardDetailsSheet, CardFreezeSheet, CardR
 import { Bills, BillSheet, Invoices, Invoice, NewInvoiceFlow, Customers, Customer, NewCustomerSheet, Tasks, TaskSheet, Expenses, ExpenseSheet } from './Business.jsx';
 import { CashHome, Pay, CashTabBar } from './Cash.jsx';
 import { RevoHome, RevoTabBar } from './Revo.jsx';
-import { CHome, CActivity, CPay, CThread, CBiz, CHAT_TABS, CHAT_OVERLAYS } from './NextChat.jsx';
+import { CHome, CActivity, CPay, CPaper, CThread, CBiz, CHAT_TABS, CHAT_OVERLAYS, THREE_TABS, THREE_TAB_OF, three } from './NextChat.jsx';
 import { BANK_OVERLAYS } from './NextBank.jsx';
 import { NStart, NSignUp, NSignIn, NVerify, NExpenses, MORE_OVERLAYS } from './NextMore.jsx';
 import { NHome, NCards, NClients, NBills, NLock, NTabBar, NEXT_OVERLAYS } from './Next.jsx';
@@ -35,7 +35,7 @@ const TABS = [
 ];
 const TAB_OF = { home: 'home', accounts: 'home', notifications: 'home', cards: 'cards', activity: 'activity' };
 const AUTH = ['start', 'signup', 'signin', 'lock', 'verify'];
-const TITLES = { clients: 'Get paid', recipients: 'Recipients', payments: 'Payments', pay: 'Pay', home: 'Home', cards: 'Cards', activity: 'Activity', more: 'More', accounts: 'Account', notifications: 'Notifications', insights: 'Insights', bills: 'Bills', invoices: 'Invoices', customers: 'Customers', tasks: 'Tasks', expenses: 'Expenses', settings: 'Settings', help: 'Help', start: 'Welcome', signup: 'Create account', signin: 'Sign in', lock: 'Welcome back', verify: 'Verify your identity' };
+const TITLES = { paper: 'Paperwork', clients: 'Get paid', recipients: 'Recipients', payments: 'Payments', pay: 'Pay', home: 'Home', cards: 'Cards', activity: 'Activity', more: 'More', accounts: 'Account', notifications: 'Notifications', insights: 'Insights', bills: 'Bills', invoices: 'Invoices', customers: 'Customers', tasks: 'Tasks', expenses: 'Expenses', settings: 'Settings', help: 'Help', start: 'Welcome', signup: 'Create account', signin: 'Sign in', lock: 'Welcome back', verify: 'Verify your identity' };
 const hashParts = () => (location.hash.replace(/^#\/?/, '').split('?')[0] || 'lock').split('/');
 const storage = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* the choice lasts this visit */ } } };
 const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -126,7 +126,8 @@ export function App({ scenario, initialTheme, desktop = false, look }) {
       if (st.at(-1) === key) return;
       if (goingUp.current) { goingUp.current = false; visited.current = [key]; motion.current = 'back'; setParts(next); setOv((o) => ({ ...o, open: false })); return; }
       const isBack = st.at(-2) === key;
-      const tabJump = key === 'pay' || key === 'clients' || key === 'recipients' || key === 'payments' || !!TABS.find((t) => t.id === key) || AUTH.includes(next[0]) !== AUTH.includes(st.at(-1).split('/')[0]);
+      // With three tabs (/ios-12/) only Home, Payments and Cards are tabs: Activity, Get paid and Bills are screens one step in, with Back.
+      const tabJump = (three ? THREE_TABS.some(([id]) => id === key) : key === 'pay' || key === 'paper' || key === 'clients' || key === 'recipients' || key === 'payments' || !!TABS.find((t) => t.id === key)) || AUTH.includes(next[0]) !== AUTH.includes(st.at(-1).split('/')[0]);
       if (isBack) st.pop(); else if (tabJump && next.length === 1) visited.current = [key]; else st.push(key);
       motion.current = tabJump && !isBack ? 'fade' : isBack ? 'back' : 'forward';
       setParts(next); setOv((o) => ({ ...o, open: false }));
@@ -139,7 +140,7 @@ export function App({ scenario, initialTheme, desktop = false, look }) {
     if (visited.current.length > 1) return history.back();
     const p = hashParts();
     goingUp.current = true;
-    return go(chat && (p[0] === 'chat' || p[0] === 'biz') ? '#/pay' : p.length > 1 ? `#/${p.slice(0, -1).join('/')}` : AUTH.includes(p[0]) ? '#/start' : next ? '#/home' : wise ? (['bills', 'invoices', 'customers', 'expenses'].includes(p[0]) ? '#/payments' : ['settings', 'help', 'tasks'].includes(p[0]) ? '#/more' : '#/home') : TAB_OF[p[0]] === 'home' ? '#/home' : '#/more');
+    return go(chat && (p[0] === 'chat' || p[0] === 'biz') ? '#/pay' : chat && three && ['clients', 'bills', 'expenses'].includes(p[0]) ? (p[0] === 'expenses' ? '#/activity' : '#/pay') : chat && ['clients', 'bills', 'expenses'].includes(p[0]) ? '#/paper' : p.length > 1 ? `#/${p.slice(0, -1).join('/')}` : AUTH.includes(p[0]) ? '#/start' : next ? '#/home' : wise ? (['bills', 'invoices', 'customers', 'expenses'].includes(p[0]) ? '#/payments' : ['settings', 'help', 'tasks'].includes(p[0]) ? '#/more' : '#/home') : TAB_OF[p[0]] === 'home' ? '#/home' : '#/more');
   }, [go, wise, next, chat]);
   useEffect(() => { document.title = `${TITLES[route] || 'Lighthouse'} · ${desktop ? 'Lighthouse' : 'Lighthouse iOS'}`; }, [route, desktop]);
 
@@ -164,7 +165,7 @@ export function App({ scenario, initialTheme, desktop = false, look }) {
   const app = useMemo(() => ({ state, dispatch, go, back, open, close, faceId, theme, setTheme, preset, desktop, desktopTop, id, cash, wise, chat }), [cash, wise, chat, state, go, back, open, close, faceId, theme, setTheme, preset, desktop, desktopTop]);
 
   const screen = (() => {
-    if (chat && ['home', 'activity', 'pay', 'chat', 'biz'].includes(route)) return route === 'home' ? <CHome /> : route === 'activity' ? <CActivity /> : route === 'pay' ? <CPay /> : route === 'chat' ? <CThread name={a} action={b} /> : <CBiz name={a} action={b} />;
+    if (chat && ['home', 'activity', 'pay', 'paper', 'chat', 'biz'].includes(route)) return route === 'home' ? <CHome /> : route === 'activity' ? <CActivity /> : route === 'pay' ? <CPay /> : route === 'paper' ? (three ? <CPay /> : <CPaper />) : route === 'chat' ? <CThread name={a} action={b} /> : <CBiz name={a} action={b} />;
     if (next) return route === 'start' ? <NStart /> : route === 'signup' ? <NSignUp step={a} /> : route === 'signin' ? <NSignIn /> : route === 'verify' ? <NVerify step={a} /> : route === 'expenses' ? <NExpenses /> : route === 'lock' ? <NLock /> : route === 'cards' ? <NCards /> : route === 'clients' ? <NClients /> : route === 'bills' ? <NBills /> : <NHome />;
     switch (route) {
       case 'home': return wise ? <WiseHome /> : revo ? <RevoHome /> : cash ? <CashHome /> : <Home />;
@@ -207,7 +208,7 @@ export function App({ scenario, initialTheme, desktop = false, look }) {
           <div className="m-stage">
             <div key={path} className={cx('m-screen-wrap', m === 'fade' ? 'motion-navigate-fade' : m ? 'motion-navigate-axis' : undefined)} data-motion-direction={m === 'back' ? 'back' : undefined}>{screen}</div>
           </div>
-          {!noTabs && (chat ? <NTabBar tabs={CHAT_TABS} current={['clients', 'bills', 'expenses'].includes(route) ? 'home' : route} /> : next ? <NTabBar current={route} onSend={() => open('n-pay', { mode: 'send' })} /> : wise ? <WiseTabBar current={WISE_TAB[route]} /> : revo ? <RevoTabBar current={route === 'pay' ? 'pay' : TAB_OF[route] || 'more'} /> : cash ? <CashTabBar current={route === 'pay' ? 'pay' : TAB_OF[route] || 'more'} /> : <TabBar current={TAB_OF[route] || 'more'} onAdd={() => open('actions')} />)}
+          {!noTabs && (chat && three ? <NTabBar tabs={THREE_TABS} current={THREE_TAB_OF[route]} /> : chat ? <NTabBar tabs={CHAT_TABS} current={['clients', 'bills', 'expenses'].includes(route) ? 'paper' : route} /> : next ? <NTabBar current={route} onSend={() => open('n-pay', { mode: 'send' })} /> : wise ? <WiseTabBar current={WISE_TAB[route]} /> : revo ? <RevoTabBar current={route === 'pay' ? 'pay' : TAB_OF[route] || 'more'} /> : cash ? <CashTabBar current={route === 'pay' ? 'pay' : TAB_OF[route] || 'more'} /> : <TabBar current={TAB_OF[route] || 'more'} onAdd={() => open('actions')} />)}
           {!desktop && <div className="m-home-indicator" aria-hidden="true"><span /></div>}
           {Overlay && <Overlay key={`${ov.kind}-${ov.n}`} isOpen={ov.open} onClose={close} {...ov.props} />}
           {(bio === 'checking' || bio === 'done') && (

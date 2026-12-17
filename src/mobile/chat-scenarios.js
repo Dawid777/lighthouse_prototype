@@ -7,6 +7,7 @@ export const CHAT_GROUPS = [
   ['Start', from('start', 'signup', 'signup-code', 'signup-faceid', 'verify', 'verify-document', 'verify-camera', 'verify-selfie', 'verify-done', 'lock', 'signin')],
   ['Home', [
     ...from('home', 'home-empty', 'home-loading', 'home-error'),
+    { id: 'home-calm', label: 'Home: an ordinary day, nothing waits', route: 'home', preset: { now: 'none' } }, { id: 'home-recent', label: 'Home: the latest two instead of the month', route: 'home', preset: { now: 'none', recent: true } },
     { id: 'who-send', label: 'Send: who', route: 'home', overlay: ['c-who', { mode: 'send' }] }, { id: 'who-request', label: 'Request: who', route: 'home', overlay: ['c-who', { mode: 'request' }] },
     ...from('add', 'add-bank', 'add-bank-amount', 'add-bank-min', 'add-bank-details', 'add-bank-expired', 'add-bank-waiting', 'add-bank-converting', 'add-bank-added', 'move', 'needs', 'task', 'profile', 'month', 'details', 'security', 'notify', 'help'),
   ]],
@@ -21,6 +22,6 @@ export const CHAT_GROUPS = [
     { id: 'biz', label: 'A business: the ledger', route: 'biz/Northwind%20Ltd' }, { id: 'biz-pay', label: 'A business: pay a bill', route: 'biz/Nano%20Tech%20LLC/pay' }, { id: 'biz-new', label: 'A business: nothing yet', route: 'biz/Globex' },
   ]],
   ['Cards', from('cards', 'card-more', 'card-details', 'card-frozen', 'card-limit', 'card-new', 'card-new-limit')],
-  ['Get paid, bills, expenses', from('clients', 'invoices', 'invoice', 'invoice-new', 'invoice-new-lines', 'bills', 'bill', 'expenses', 'expenses-empty', 'expense-new')],
+  ['Paperwork', [{ id: 'paper', label: 'Paperwork', route: 'paper' }, ...from('clients', 'invoices', 'invoice', 'invoice-new', 'invoice-new-lines', 'bills', 'bill', 'expenses', 'expenses-empty', 'expense-new')]],
 ];
 export const CHAT_SCREENS = Object.fromEntries(CHAT_GROUPS.flatMap(([, items]) => items.map((x) => [x.id, x])));
