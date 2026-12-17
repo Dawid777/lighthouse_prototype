@@ -23,6 +23,28 @@
     },
     {
       "source": "/",
+      "has": [{ "type": "host", "value": "lighthouse-green.*\\.vercel\\.app" }],
+      "destination": "/ios-10/",
+      "permanent": false
+    },
+    {
+      "source": "/ios-10",
+      "destination": "/ios-10/",
+      "permanent": false
+    },
+    {
+      "source": "/",
+      "has": [{ "type": "host", "value": "lighthouse-ugly.*\\.vercel\\.app" }],
+      "destination": "/ios-11/",
+      "permanent": false
+    },
+    {
+      "source": "/ios-11",
+      "destination": "/ios-11/",
+      "permanent": false
+    },
+    {
+      "source": "/",
       "has": [{ "type": "host", "value": "lighthouse-next.*\\.vercel\\.app" }],
       "destination": "/ios-7/",
       "permanent": false

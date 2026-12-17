@@ -15,6 +15,8 @@
 | Lighthouse iOS, new app | `/ios-7/` | The iOS app designed again from nothing: minimal, mobile only, Serenity black, white and grey; three tabs, sheets from the bottom, the rest behind drop-downs (Dec 17, 2026) | not in Figma yet |
 | Lighthouse iOS, new app with chat payments | `/ios-8/` | The new app, second take: Home without activity, an Activity tab with filters, Payments as threads (a chat with a person, a ledger with a business) (Dec 17, 2026) | not in Figma yet |
 | Lighthouse iOS, new app with a mood | `/ios-9/` | The app of `/ios-8/` with more character: a display typeface for numbers, Dark first, emoji, the owner's accent colour, reactions and quick amounts in a chat, a gradient behind the balance, looser words. Leaves Serenity on purpose, an exploration (Dec 17, 2026) | not in Figma yet |
+| Lighthouse iOS, after Cash App | `/ios-10/` | The app of `/ios-9/` after Cash App: three tabs in a small pill (Money, Pay, Activity), Pay is a keypad on a green screen (the amount first, then who), Money holds the balance, the card, the accounts and the paperwork as cards. Leaves Serenity on purpose, an exploration (Dec 17, 2026) | not in Figma |
+| Lighthouse iOS, after Ugly Cash | `/ios-11/` | The app of `/ios-9/` after Ugly Cash (Dec 17, 2026) | not in Figma |
 | Lighthouse iOS app, Cash look | `/ios-3/` | The iOS app 2.0 restyled after Cash App, in black, white and grey (Dec 16, 2026) | not in Figma yet |
 | Lighthouse iOS app 2.0 | `/ios-2/` | Customers on iPhone: a phone-first app of its own (Dec 16, 2026) | not in Figma yet |
 
