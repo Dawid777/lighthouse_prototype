@@ -8,7 +8,7 @@ export const CHAT_GROUPS = [
   ['Home', [
     ...from('home', 'home-empty', 'home-loading', 'home-error'),
     { id: 'who-send', label: 'Send: who', route: 'home', overlay: ['c-who', { mode: 'send' }] }, { id: 'who-request', label: 'Request: who', route: 'home', overlay: ['c-who', { mode: 'request' }] },
-    ...from('add', 'add-bank', 'move', 'needs', 'task', 'profile', 'month', 'details', 'security', 'notify', 'help'),
+    ...from('add', 'add-bank', 'add-bank-amount', 'add-bank-min', 'add-bank-details', 'add-bank-expired', 'add-bank-waiting', 'add-bank-converting', 'add-bank-added', 'move', 'needs', 'task', 'profile', 'month', 'details', 'security', 'notify', 'help'),
   ]],
   ['Activity', [
     { id: 'activity', label: 'Activity', route: 'activity' }, { id: 'activity-in', label: 'Activity: money in', route: 'activity', preset: { kind: 'in' } }, { id: 'activity-week', label: 'Activity: last 7 days', route: 'activity', preset: { when: 'week' } },

@@ -11,6 +11,7 @@ import { Bills, BillSheet, Invoices, Invoice, NewInvoiceFlow, Customers, Custome
 import { CashHome, Pay, CashTabBar } from './Cash.jsx';
 import { RevoHome, RevoTabBar } from './Revo.jsx';
 import { CHome, CActivity, CPay, CThread, CBiz, CHAT_TABS, CHAT_OVERLAYS } from './NextChat.jsx';
+import { BANK_OVERLAYS } from './NextBank.jsx';
 import { NStart, NSignUp, NSignIn, NVerify, NExpenses, MORE_OVERLAYS } from './NextMore.jsx';
 import { NHome, NCards, NClients, NBills, NLock, NTabBar, NEXT_OVERLAYS } from './Next.jsx';
 import { WiseHome, Recipients, PaymentsHub, WiseProfile, WiseTabBar, WISE_TAB } from './Wise.jsx';
@@ -194,7 +195,7 @@ export function App({ scenario, initialTheme, desktop = false, look }) {
   const auth = AUTH.includes(route);
   const noTabs = auth || (chat && (route === 'chat' || route === 'biz')) || (route === 'cards' && b === 'settings') || (route === 'settings' && a === 'account');
   const camera = route === 'verify' && (a === 'camera' || a === 'selfie');
-  const Overlay = ov.kind ? (chat && CHAT_OVERLAYS[ov.kind]) || (next && (NEXT_OVERLAYS[ov.kind] || MORE_OVERLAYS[ov.kind])) || OVERLAYS[ov.kind] : null;
+  const Overlay = ov.kind ? (chat && CHAT_OVERLAYS[ov.kind]) || (next && (NEXT_OVERLAYS[ov.kind] || MORE_OVERLAYS[ov.kind] || BANK_OVERLAYS[ov.kind])) || OVERLAYS[ov.kind] : null;
   const m = motion.current;
 
   return (

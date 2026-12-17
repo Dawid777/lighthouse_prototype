@@ -8,6 +8,7 @@ import { total } from '../data.js';
 import { fmt, signed } from '../format.js';
 import { useApp, Sheet, Flow, Keypad, Typed, amountOf, Money, IconBtn, Result, ProtoNote, focusRing } from './kit.jsx';
 import { PEOPLE, invTotal } from './Money.jsx';
+import { bank, BankPill } from './NextBank.jsx';
 
 // Lighthouse iOS, designed again from nothing (Dec 17, 2026). Mobile only, in the black, white and grey of Serenity.
 // What the owner does most is on top: see the money and what moved, send it, ask for it. The rest waits one tap away,
@@ -142,6 +143,7 @@ export function NHome() {
           <Act icon="plus" label="Add" onPress={() => app.open('n-add')} />
           <Act icon="more" label="More" onPress={() => setMenu(true)} />
         </div>
+        <BankPill />
         <section className="n-section" aria-label="Activity">
           <div className="n-section-head">
             {q === null ? <h2 className="n-h2">Activity</h2> : (
@@ -181,7 +183,7 @@ export function NHome() {
         <ul className="n-list">
           <Line lead={<Avatar icon="transfer" />} title="Move between accounts" sub="Operating and Reserve" chevron onPress={() => { setMenu(false); app.open('n-move'); }} />
           <Line lead={<Avatar icon="receipt" />} title="Bills" sub={`${billsDue(state).length} to pay`} chevron onPress={() => { setMenu(false); app.go('#/bills'); }} />
-          <Line lead={<Avatar icon="bank" />} title="Account details" sub="For money coming in" chevron onPress={() => { setMenu(false); app.open('n-add', { step: 'bank' }); }} />
+          <Line lead={<Avatar icon="bank" />} title="Add from your bank" sub="A transfer in AED" chevron onPress={() => { setMenu(false); app.open('n-bank'); }} />
           <Line lead={<Avatar icon="chart-line-up" />} title="This month" sub="Money in, money out, where it went" chevron onPress={() => { setMenu(false); app.open('n-month'); }} />
           <Line lead={<Avatar icon="tag" />} title="Expenses" sub={`${state.expenses.length} sent in`} chevron onPress={() => { setMenu(false); app.go('#/expenses'); }} />
         </ul>
@@ -292,18 +294,18 @@ export function PayFlow({ isOpen, onClose, mode = 'send', to, amount }) {
 }
 
 export function AddSheet({ isOpen, onClose, step: step0 }) {
+  const app = useApp();
   const [step, setStep] = useState(step0 || 'how');
   const copy = (what) => toast(`${what} copied`, 'success');
   const field = (k, v) => <div key={k}><dt className="text-body-medium">{k}</dt><dd className="text-body-strong-medium num">{v}<IconBtn icon="copy" label={`Copy ${k.toLowerCase()}`} size={16} className="n-round" onPress={() => copy(k)} /></dd></div>;
   return (
-    <Sheet isOpen={isOpen} onClose={onClose} title={step === 'how' ? 'Add money' : step === 'bank' ? 'From your bank' : 'From a wallet'}>
+    <Sheet isOpen={isOpen} onClose={onClose} title={step === 'how' ? 'Add money' : 'From a wallet'}>
       {step === 'how' && (
         <ul className="n-list">
-          <Line lead={<Avatar icon="bank" />} title="From your bank" sub="A transfer, 1 to 2 working days" chevron onPress={() => setStep('bank')} />
+          <Line lead={<Avatar icon="bank" />} title="From your bank" sub={bank.pending ? 'One is on its way. See where it is' : 'A transfer, 1 to 2 working days'} chevron onPress={() => app.open('n-bank')} />
           <Line lead={<Avatar icon="wallet" />} title="From a wallet" sub="USDC, in a few minutes" chevron onPress={() => setStep('wallet')} />
         </ul>
       )}
-      {step === 'bank' && <><p className="text-body-medium n-quiet">Send a transfer to these details. It lands in Operating.</p><dl className="n-facts">{[['Name', 'Firefly LLC'], ['Account', '[Partner bank] ••4417'], ['Reference', 'LH-7Q4K92']].map(([k, v]) => field(k, v))}</dl><ProtoNote>the bank partner is not chosen yet, so the account is a placeholder.</ProtoNote></>}
       {step === 'wallet' && <><p className="text-body-medium n-quiet">Send only USDC to this address. Other coins can’t be brought back.</p><dl className="n-facts">{field('Address', '0x71C4…a94f')}</dl></>}
     </Sheet>
   );
@@ -542,7 +544,7 @@ export function ProfileSheet({ isOpen, onClose }) {
       <ul className="n-list">
         <Line lead={<Avatar icon="check-circle" />} title="Needs you" sub={`${state.tasks.filter((t) => t.status === 'To do').length} tasks`} chevron onPress={() => app.open('n-needs')} />
         <Line lead={<Avatar icon="receipt" />} title="Bills" sub={`${billsDue(state).length} to pay`} chevron onPress={() => { onClose(); app.go('#/bills'); }} />
-        <Line lead={<Avatar icon="bank" />} title="Account details" chevron onPress={() => app.open('n-add', { step: 'bank' })} />
+        <Line lead={<Avatar icon="bank" />} title="Add from your bank" chevron onPress={() => app.open('n-bank')} />
       </ul>
       <ul className="n-list">
         <Line lead={<Avatar icon="user" />} title="Your details" chevron onPress={() => app.open('n-details')} />

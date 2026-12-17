@@ -237,3 +237,21 @@ a.c-tile[data-pressed] { background: var(--color-fill-secondary-pressed); }
 .c-bubble.is-in .c-bubble-label, .c-bubble.is-ask .c-bubble-label { color: var(--color-text-secondary); }
 .c-bubble .n-chip { margin-top: var(--gap-8); }
 .c-ref { align-self: stretch; }
+
+/* A bank transfer (NextBank.jsx) */
+.n-notice { display: flex; align-items: center; gap: var(--gap-12); width: 100%; padding: var(--gap-12) var(--gap-16) var(--gap-12) var(--gap-12); border: var(--stroke-none); border-radius: var(--radius-container-xl); background: var(--color-surface-sunken); color: var(--color-text-primary); text-align: start; cursor: pointer; flex-shrink: 0; }
+.n-notice .n-av.is-icon { background: var(--color-surface-default); }
+.n-amount-wide { align-self: stretch; }
+.n-amount > p strong { font-weight: var(--type-weight-semibold); }
+.n-hero-unit { font-size: var(--type-size-20); font-weight: var(--type-weight-medium); letter-spacing: 0; color: var(--color-text-secondary); }
+.n-facts.is-off dd { color: var(--color-text-secondary); text-decoration: line-through; }
+.n-track { display: flex; flex-direction: column; margin: var(--gap-0); padding: var(--gap-0); list-style: none; }
+.n-track li { position: relative; display: flex; gap: var(--gap-12); padding-bottom: var(--gap-24); color: var(--color-text-secondary); }
+.n-track li:last-child { padding-bottom: var(--gap-0); }
+.n-track li::before { content: ""; position: absolute; inset: var(--size-24) auto var(--gap-0) calc(var(--size-12) - var(--stroke-default) / 2); width: var(--stroke-default); background: var(--color-stroke-default); }
+.n-track li:last-child::before { display: none; }
+.n-track li.is-done::before { background: var(--color-fill-inverse-default); }
+.n-track-dot { flex: none; display: inline-flex; align-items: center; justify-content: center; width: var(--size-24); height: var(--size-24); border-radius: var(--radius-control-full); background: var(--color-surface-default); box-shadow: inset 0 0 0 var(--stroke-strong) var(--color-stroke-default); }
+.n-track li.is-done, .n-track li.is-now { color: var(--color-text-primary); }
+.n-track li.is-done .n-track-dot { background: var(--color-fill-inverse-default); color: var(--color-icon-oninverse-default); box-shadow: none; }
+.n-track li.is-now .n-track-dot { box-shadow: inset 0 0 0 var(--size-6) var(--color-fill-inverse-default); }

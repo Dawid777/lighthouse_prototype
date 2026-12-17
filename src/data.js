@@ -73,7 +73,7 @@ export function reducer(state, action) {
         ...state,
         accounts: state.accounts.map((a) => a.id !== 'operating' ? a : { ...a, balance: round2(a.balance + value), available: round2(a.available + value) }),
         month: { ...state.month, moneyIn: round2(state.month.moneyIn + value) },
-        transactions: [{ id: id('t'), name: 'USDC deposit', sub: 'Deposit, just now', amount: value, method: 'Ethereum (ERC-20)', category: 'Deposit', date: 'Just now', status: 'Processing', isNew: true }, ...state.transactions],
+        transactions: [{ id: id('t'), name: action.name || 'USDC deposit', sub: 'Deposit, just now', amount: value, method: action.method || 'Ethereum (ERC-20)', category: 'Deposit', date: 'Just now', status: 'Processing', isNew: true }, ...state.transactions],
       };
     }
     case 'expense':
