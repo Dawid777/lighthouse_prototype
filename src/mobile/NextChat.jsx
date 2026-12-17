@@ -21,6 +21,17 @@ import { Avatar, Line, Act, Switcher, More, Facts, Page, cls, txMark, dayOf, cli
 //   · Businesses (square marks): a ledger. Bills and invoices as documents, Pay and Invoice at the bottom; paying asks
 //     for a reference and shows the details to check before Face ID.
 
+// The same app with three tabs (/ios-10/, Dec 17, 2026): Home, Payments, Cards.
+// - Paperwork is folded into Payments: what is owed to the owner and what the owner owes are two numbers above the list
+//   (they open Get paid and Bills); the businesses under them already come with the late ones first.
+// - Activity leaves the tab bar: Home shows the latest three payments with See all, and a search button; Activity opens
+//   from Home as a screen with Back, with the same search and filters.
+// - Expenses and the month open from More in Activity.
+// - Going deeper keeps the tab bar, with the tab the screen belongs to chosen; only a chat and a ledger, which have their
+//   own Request / Send and Invoice / Pay bar at the bottom, take its place.
+export const three = /\/ios-10(\/|$)/.test(location.pathname);
+let searchFirst = false; // Home's search button opens Activity with the search field ready
+
 const person = (name) => PEOPLE.some((p) => p.full === name) || NEW_PEOPLE.has(name);
 const NEW_PEOPLE = new Set();
 const REQUESTS = new Map(); // requests made in this visit, by person
@@ -79,11 +90,12 @@ export function CHome() {
   const operating = state.accounts.find((a) => a.id === 'operating');
   const account = state.accounts.find((a) => a.id === acc);
   const { moneyIn, moneyOut, label } = state.month;
+  const recent = three ? app.preset.recent !== false : app.preset.recent; // with three tabs the latest payments are Home's way into Activity
   return (
     <div className="m-screen n-page n-home">
       <Aurora />
       <div className="m-scroll" id="main" tabIndex={0} role="region" aria-label="Home">
-        <div className="n-top"><AriaButton aria-label="Your profile" onPress={() => app.open('n-profile')} className={cls('n-me')}><Avatar name={`${state.settings.first} ${state.settings.last}`} /></AriaButton></div>
+        <div className="n-top"><AriaButton aria-label="Your profile" onPress={() => app.open('n-profile')} className={cls('n-me')}><Avatar name={`${state.settings.first} ${state.settings.last}`} /></AriaButton>{three && !empty && load !== 'loading' && <IconBtn icon="search" label="Search activity" className="n-round" onPress={() => { searchFirst = true; app.go('#/activity'); }} />}</div>
         <section className="n-balance c-balance" aria-label="Balance">
           <span className="text-body-medium n-quiet">Total · USDC</span>
           <h1 className="n-balance-value">{load === 'loading' ? '…' : level >= 1 ? <CountUp value={empty ? 0 : total(state)} /> : <Money value={empty ? 0 : total(state)} />}</h1>
@@ -104,11 +116,11 @@ export function CHome() {
                 {state.accounts.map((a) => <Line key={a.id} lead={<Avatar icon={a.id === 'reserve' ? 'vault' : 'bank'} emoji={emojiOf(a.id)} />} title={a.name} sub={a.id === 'reserve' ? 'Set aside' : <><span className="num">{fmt(a.available)}</span> ready to spend</>} value={fmt(a.balance)} onPress={() => setAcc(a.id)} />)}
               </ul>
             </section>
-            {app.preset.recent ? (
+            {recent ? (
               <section className="n-day" aria-label="Latest">
-                <h2 className="text-body-small n-quiet">Latest</h2>
-                <ul className="n-list">{state.transactions.slice(0, 2).map((t) => <Line key={t.id} lead={txMark(t)} title={t.short || t.name} sub={t.type || t.category} value={signed(t.amount)} valueTone={t.amount > 0 ? 'in' : undefined} onPress={() => app.open('n-tx', { id: t.id })} />)}</ul>
-                <AriaLink href="#/activity" className={cls('n-textbtn text-body-strong-medium')}>See all</AriaLink>
+                {three ? <div className="c-latest-head"><h2 className="text-body-small n-quiet">Latest</h2><AriaLink href="#/activity" className={cls('n-textbtn text-body-strong-medium')}>See all</AriaLink></div> : <h2 className="text-body-small n-quiet">Latest</h2>}
+                <ul className="n-list">{state.transactions.slice(0, three ? 3 : 2).map((t) => <Line key={t.id} lead={txMark(t)} title={t.short || t.name} sub={t.status === 'Completed' || !three ? t.type || t.category : `${t.type || t.category} · ${t.status}`} value={signed(t.amount)} valueTone={t.amount > 0 ? 'in' : undefined} onPress={() => app.open('n-tx', { id: t.id })} />)}</ul>
+                {!three && <AriaLink href="#/activity" className={cls('n-textbtn text-body-strong-medium')}>See all</AriaLink>}
               </section>
             ) : (
               <AriaButton onPress={() => app.open('n-month')} className={cls('c-month')}>
@@ -178,6 +190,10 @@ export function CActivity() {
   const [pending, setPending] = useState(false);
   const [sheet, setSheet] = useState(!!p.filters);
   const [shown, setShown] = useState(12);
+  const [more, setMore] = useState(!!p.more);
+  const field = useRef(null);
+  // From Home's search button the field is ready to type in; after the screen itself took the focus (App.jsx does that on every step).
+  useEffect(() => { if (!searchFirst) return undefined; searchFirst = false; const t = setTimeout(() => field.current?.focus(), 60); return () => clearTimeout(t); }, []);
   const match = (t, k = kind, a = acct, w = when, pe = pending) => (a === 'all' || !t.account || t.account.toLowerCase().startsWith(a))
     && (k === 'all' || (k === 'in' ? t.amount > 0 : k === 'out' ? t.amount < 0 : k === 'cards' ? t.type === 'Card payment' : t.type !== 'Card payment' && t.type !== 'Reward'))
     && inWhen(t, w) && (!pe || t.status !== 'Completed') && (!q || `${t.name} ${t.category}`.toLowerCase().includes(q.toLowerCase()));
@@ -190,8 +206,8 @@ export function CActivity() {
   const narrowed = kind !== 'all' || extra.length > 0 || q;
   const clear = () => { setKind('all'); setAcct('all'); setWhen('all'); setPending(false); setQ(''); };
   return (
-    <Page title="Activity" actions={<IconBtn icon="filter" label={extra.length ? `Filters, ${extra.length} on` : 'Filters'} badge={extra.length > 0} className="n-round" onPress={() => setSheet(true)} />}>
-      <label className="n-search"><Icon name="search" size={20} /><input aria-label="Search activity" placeholder="Name or category" value={q} onChange={(e) => setQ(e.target.value)} /></label>
+    <Page title="Activity" back={three} actions={<><IconBtn icon="filter" label={extra.length ? `Filters, ${extra.length} on` : 'Filters'} badge={extra.length > 0} className="n-round" onPress={() => setSheet(true)} />{three && <IconBtn icon="more" label="More" className="n-round" onPress={() => setMore(true)} />}</>}>
+      <label className="n-search"><Icon name="search" size={20} /><input aria-label="Search activity" placeholder="Name or category" ref={field} value={q} onChange={(e) => setQ(e.target.value)} /></label>
       <div className="c-chips" role="group" aria-label="Kind">
         {KINDS.map(([id, text]) => <AriaButton key={id} aria-pressed={kind === id} onPress={() => { setKind(id); setShown(12); }} className={(s) => cx('n-chip text-label-medium', kind === id && 'is-on', focusRing(s))}>{text}</AriaButton>)}
       </div>
@@ -214,6 +230,14 @@ export function CActivity() {
         <div className="c-filter"><h3 className="text-body-strong-medium">When</h3><Switcher label="When" items={WHEN} value={when} onChange={setWhen} /></div>
         <div className="n-switches"><Switch isSelected={pending} onChange={setPending} description="Pending, processing or declined">Only not finished</Switch></div>
       </Sheet>
+      {three && (
+        <Sheet isOpen={more} onClose={() => setMore(false)} title="More">
+          <ul className="n-list">
+            <Line lead={<Avatar icon="chart-line-up" />} title={state.month.label} sub="Money in, money out and where it went" chevron onPress={() => { setMore(false); app.open('n-month'); }} />
+            <Line lead={<Avatar icon="tag" />} title="Expenses" sub="What you paid from your own pocket" chevron onPress={() => { setMore(false); app.go('#/expenses'); }} />
+          </ul>
+        </Sheet>
+      )}
     </Page>
   );
 }
@@ -228,9 +252,25 @@ export function CPay() {
   const has = (n) => !q || n.toLowerCase().includes(q.toLowerCase());
   const people = [...PEOPLE.map((p) => p.full), ...NEW_PEOPLE].filter(has);
   const biz = bizOf(state).filter((b) => has(b.name));
+  const open = openInvoices(state);
+  const due = billsDue(state);
+  const lateIn = open.filter((i) => i.status === 'overdue').length;
+  const lateOut = due.filter((b) => b.tone === 'red').length;
+  const tile = (to, label, value, count, late, one) => (
+    <AriaLink href={to} className={cls('c-tile')}>
+      <span className="c-month-head"><span className="text-body-small n-quiet">{label}</span><Icon name="chevron-right" size={16} className="n-line-chevron" /></span><Money value={value} className="c-tile-value" />
+      <span className={cx('text-body-small', late ? 'n-danger' : 'n-quiet')}>{late ? `${late} late` : `${count} ${one}${count === 1 ? '' : 's'}`}</span>
+    </AriaLink>
+  );
   const last = (name) => { const x = threadOf(state, name).at(-1); return x ? `${x.kind === 'request' ? 'You asked for' : x.dir === 'out' ? 'You sent' : 'You got'} ${fmt(x.amount)} · ${x.day}` : 'No payments yet'; };
   return (
     <Page title="Payments" actions={<IconBtn icon="plus" label="Someone new" className="n-round" onPress={() => app.open('c-new', { kind: view === 'people' ? 'person' : 'business' })} />}>
+      {three && !q && (open.length > 0 || due.length > 0) && (
+        <nav className="c-tiles" aria-label="Invoices and bills">
+          {open.length > 0 && tile('#/clients', 'Owed to you', open.reduce((s, i) => s + invTotal(i), 0), open.length, lateIn, 'invoice')}
+          {due.length > 0 && tile('#/bills', 'To pay', due.reduce((s, b) => s + b.amount, 0), due.length, lateOut, 'bill')}
+        </nav>
+      )}
       <label className="n-search"><Icon name="search" size={20} /><input aria-label="Search people and businesses" placeholder="Name" value={q} onChange={(e) => { setQ(e.target.value); }} /></label>
       <Switcher label="Show" items={[['people', 'People'], ['business', 'Businesses']]} value={view} onChange={setView} />
       {view === 'people' ? (
@@ -423,4 +463,7 @@ function PayRedirect({ onClose, mode = 'send', to }) {
 }
 
 export const CHAT_TABS = [['home', 'Home', 'home'], ['activity', 'Activity', 'receipt'], ['pay', 'Payments', 'transfer'], ['cards', 'Cards', 'credit-card'], ['paper', 'Paperwork', 'file']];
+export const THREE_TABS = [['home', 'Home', 'home'], ['pay', 'Payments', 'transfer'], ['cards', 'Cards', 'credit-card']];
+/** The tab a screen belongs to, with three tabs. */
+export const THREE_TAB_OF = { home: 'home', activity: 'home', expenses: 'home', pay: 'pay', paper: 'pay', clients: 'pay', bills: 'pay', cards: 'cards' };
 export const CHAT_OVERLAYS = { 'c-who': WhoSheet, 'c-new': NewSheet, 'n-pay': PayRedirect };
