@@ -7,7 +7,9 @@ import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { GROUPS as BASE_GROUPS } from '../src/mobile/scenarios.js';
 import { NEXT_GROUPS } from '../src/mobile/next-scenarios.js';
 import { CHAT_GROUPS } from '../src/mobile/chat-scenarios.js';
-const GROUPS = process.env.NEXT === 'chat' ? CHAT_GROUPS : process.env.NEXT ? NEXT_GROUPS : BASE_GROUPS;
+import { SKIN_GROUPS } from '../src/mobile/skin-scenarios.js';
+// SKIN=cash (/ios-10/) or SKIN=ugly (/ios-11/): the takes after other products, with their own scenario lists.
+const GROUPS = process.env.SKIN ? SKIN_GROUPS[process.env.SKIN] : process.env.NEXT === 'chat' ? CHAT_GROUPS : process.env.NEXT ? NEXT_GROUPS : BASE_GROUPS;
 
 const BASE = process.env.BASE || 'http://localhost:4173/ios-2/';
 const OUT = process.env.OUT || 'qa/report/ios2';

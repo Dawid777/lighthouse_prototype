@@ -325,6 +325,8 @@ export const ALL_PROTOTYPES = [
   { id: 'ios-7', label: 'iOS, new app', href: '/ios-7/' },
   { id: 'ios-8', label: 'iOS, new app with chat payments', href: '/ios-8/' },
   { id: 'ios-9', label: 'iOS, new app with a mood', href: '/ios-9/' },
+  { id: 'ios-10', label: 'iOS, after Cash App', href: '/ios-10/' },
+  { id: 'ios-11', label: 'iOS, after Ugly Cash', href: '/ios-11/' },
   { id: 'desktop', label: 'Desktop app (after iOS 2.0)', href: '/desktop/' },
   { id: 'home-lab', label: 'Home lab', href: '/home-lab/' },
   { id: 'ios-lab', label: 'iOS lab', href: '/ios-lab/' },

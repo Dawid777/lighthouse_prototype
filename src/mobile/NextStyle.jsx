@@ -12,7 +12,13 @@ import { focusRing } from './kit.jsx';
 // These leave Serenity on purpose (a typeface, colours and gradients that are not tokens), so they are explorations.
 
 // Only the third step became a prototype, at its own address (/ios-9/). /ios-8/ stays as it was (level 0).
-export const level = /\/ios-9(\/|$)/.test(location.pathname) ? 3 : 0;
+// Two more takes of that app, each after another product (Dec 17, 2026): /ios-10/ after Cash App, /ios-11/ after Ugly Cash.
+// They keep what step 3 added in behaviour (emoji, reactions, quick amounts, the balance counting up, looser words) and
+// bring their own look and their own navigation (Skin.jsx, cashapp.css, ugly.css).
+export const skin = /\/ios-10(\/|$)/.test(location.pathname) ? 'cash' : /\/ios-11(\/|$)/.test(location.pathname) ? 'ugly' : null;
+export const level = skin || /\/ios-9(\/|$)/.test(location.pathname) ? 3 : 0;
+/** A section that was a tab in /ios-8/ and is a page with Back in a skin with fewer tabs. */
+export const folded = (id) => (skin === 'cash' ? ['cards', 'pay', 'paper'] : skin === 'ugly' ? ['paper', 'pay'] : []).includes(id);
 /** Looser words at step 3, never on an error or a confirmation. */
 export const say = (plain, loose) => (level >= 3 ? loose : plain);
 
@@ -37,7 +43,7 @@ export function CountUp({ value, className }) {
 const ACCENTS = [['mono', 'Black and white'], ['violet', 'Violet', '#6d4aff', '#ffffff', '#ff7ac6', '#4f8bff'], ['lime', 'Lime', '#b8f400', '#1a1a1a', '#3ddc97', '#3dc8dc'], ['coral', 'Coral', '#ff6a55', '#1a1a1a', '#ffb347', '#ff5fa2'], ['blue', 'Blue', '#2f6bff', '#ffffff', '#35d0ff', '#7a5cff']];
 const read = () => { try { return localStorage.getItem('lh-accent'); } catch { return null; } };
 export function applyAccent(id = read() || 'violet') {
-  if (level < 2) return 'mono';
+  if (level < 2 || skin) return 'mono'; // a skin has its own colour
   const [, , colour, on, second, third] = ACCENTS.find(([x]) => x === id) || ACCENTS[1];
   const root = document.documentElement;
   const tokens = ['--color-fill-inverse-default', '--color-fill-inverse-hover', '--color-fill-inverse-pressed'];
@@ -51,7 +57,7 @@ export function applyAccent(id = read() || 'violet') {
 /** In the profile at step 2: the owner's colour for the main button, sent bubbles and the chosen tab. */
 export function AccentPicker() {
   const [at, setAt] = useState(read() || 'violet');
-  if (level < 2) return null;
+  if (level < 2 || skin) return null;
   const pick = (id) => { try { localStorage.setItem('lh-accent', id); } catch { /* a private window keeps it for this visit */ } setAt(applyAccent(id)); };
   return (
     <div className="g-accents" role="group" aria-label="Your colour">
@@ -62,7 +68,7 @@ export function AccentPicker() {
 
 /** Behind the balance on Home: three soft lights in the owner's colours that drift slowly (an aurora). Still with reduced motion. */
 export function Aurora() {
-  if (level < 3) return null;
+  if (level < 3 || skin) return null;
   return <div className="g-aurora" aria-hidden="true"><span /><span /><span /></div>;
 }
 

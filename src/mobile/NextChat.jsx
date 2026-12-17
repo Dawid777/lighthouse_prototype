@@ -9,7 +9,7 @@ import { fmt, signed } from '../format.js';
 import { useApp, Sheet, Keypad, Typed, amountOf, Money, IconBtn, focusRing } from './kit.jsx';
 import { PEOPLE, invTotal } from './Money.jsx';
 import { bank } from './NextBank.jsx';
-import { level, say, emojiOf, CountUp, Reaction, QuickAmounts, Aurora } from './NextStyle.jsx';
+import { level, say, emojiOf, CountUp, Reaction, QuickAmounts, Aurora, folded } from './NextStyle.jsx';
 import { Avatar, Line, Act, Switcher, More, Facts, Page, cls, txMark, dayOf, clientsOf, billsDue, openInvoices } from './Next.jsx';
 
 // The new iOS app, second take (Dec 17, 2026): less on every screen, and paying as a conversation.
@@ -21,9 +21,13 @@ import { Avatar, Line, Act, Switcher, More, Facts, Page, cls, txMark, dayOf, cli
 //   · Businesses (square marks): a ledger. Bills and invoices as documents, Pay and Invoice at the bottom; paying asks
 //     for a reference and shows the details to check before Face ID.
 
-const person = (name) => PEOPLE.some((p) => p.full === name) || NEW_PEOPLE.has(name);
-const NEW_PEOPLE = new Set();
+export const person = (name) => PEOPLE.some((p) => p.full === name) || NEW_PEOPLE.has(name);
+export const NEW_PEOPLE = new Set();
 const REQUESTS = new Map(); // requests made in this visit, by person
+/** A request made outside the chat (the keypad of a skin) shows in the chat like any other. */
+export const requestFrom = (name, value, note) => REQUESTS.set(name, [...(REQUESTS.get(name) || []), { id: `r${Date.now()}`, kind: 'request', dir: 'out', amount: value, note, day: 'Today', time: 'Now' }]);
+/** An amount typed before the person was chosen (the keypad of a skin): the sheet of the thread opens with it. */
+export const prefill = { text: '', note: '' };
 const PAST = { // what went between the owner and each person before, so a chat is not empty
   'Kristin Watson': [['in', 60, 'Tickets', 'Aug 12, 2026', '6:40pm'], ['out', 120, 'Dinner', 'Aug 14, 2026', '9:12pm']],
   'Alan Rutledge': [['out', 45, 'Taxi', 'Aug 9, 2026', '11:05pm']],
@@ -36,7 +40,7 @@ const threadOf = (state, name) => [
   ...state.transactions.filter((t) => t.name === name).reverse().map((t) => ({ id: t.id, dir: 'out', amount: -t.amount, note: t.category === 'Transfer' ? '' : t.category, day: dayOf(t), time: t.date === 'Just now' ? 'Now' : t.date.split(' ')[0] })),
   ...(REQUESTS.get(name) || []),
 ].sort((a, b) => (a.day === 'Today') - (b.day === 'Today'));
-const bizOf = (state) => {
+export const bizOf = (state) => {
   const clients = clientsOf(state);
   const names = [...new Set([...clients.map((c) => c.name), ...state.bills.map((b) => b.vendor), ...state.recipients.map((r) => r.name)])].filter((n) => !person(n));
   return [...names, ...[...NEW_BIZ].filter((n) => !names.includes(n))].map((name) => {
@@ -45,13 +49,13 @@ const bizOf = (state) => {
     return { name, owed: c?.owed || 0, open: c?.open || [], late: c?.late || 0, bills, toPay: bills.reduce((s, b) => s + b.amount, 0), lateBills: bills.filter((b) => b.tone === 'red').length };
   }).sort((a, b) => (b.late + b.lateBills) - (a.late + a.lateBills) || (b.owed + b.toPay) - (a.owed + a.toPay));
 };
-const NEW_BIZ = new Set();
-const href = (name, action) => `#/${person(name) ? 'chat' : 'biz'}/${encodeURIComponent(name)}${action ? `/${action}` : ''}`;
+export const NEW_BIZ = new Set();
+export const href = (name, action) => `#/${person(name) ? 'chat' : 'biz'}/${encodeURIComponent(name)}${action ? `/${action}` : ''}`;
 
 // ───────────────────────────────────────────── Home: the balance and what may need you
 
 /** Only when something waits: a transfer on its way, or a task. On an ordinary day it is not there. */
-function Now() {
+export function Now() {
   const app = useApp();
   const tasks = app.state.tasks.filter((t) => t.status === 'To do');
   const card = (label, title, sub, onPress, icon) => (
@@ -144,7 +148,7 @@ export function CPaper() {
     ...lateIn.map((i) => ({ id: i.id, name: i.customer, sub: `Invoice · was due ${i.due}`, value: invTotal(i), go: () => app.open('n-invoice', { id: i.id }) }))];
   const [all, setAll] = useState(false);
   return (
-    <Page title="Paperwork" actions={<IconBtn icon="plus" label="New invoice" className="n-round" onPress={() => app.open('n-invoice-new')} />}>
+    <Page title="Paperwork" back={folded('paper')} actions={<IconBtn icon="plus" label="New invoice" className="n-round" onPress={() => app.open('n-invoice-new')} />}>
       <ul className="n-list">
         <Line lead={<Avatar icon="arrow-down-left" />} title="Get paid" sub={`${open.length} invoice${open.length === 1 ? '' : 's'} unpaid`} value={fmt(open.reduce((s, i) => s + invTotal(i), 0))} note={lateIn.length ? `${lateIn.length} late` : undefined} noteTone="danger" href="#/clients" />
         <Line lead={<Avatar icon="arrow-up-right" />} title="Bills" sub={`${due.length} to pay`} value={fmt(due.reduce((s, b) => s + b.amount, 0))} note={lateOut.length ? `${lateOut.length} late` : undefined} noteTone="danger" href="#/bills" />
@@ -230,7 +234,7 @@ export function CPay() {
   const biz = bizOf(state).filter((b) => has(b.name));
   const last = (name) => { const x = threadOf(state, name).at(-1); return x ? `${x.kind === 'request' ? 'You asked for' : x.dir === 'out' ? 'You sent' : 'You got'} ${fmt(x.amount)} · ${x.day}` : 'No payments yet'; };
   return (
-    <Page title="Payments" actions={<IconBtn icon="plus" label="Someone new" className="n-round" onPress={() => app.open('c-new', { kind: view === 'people' ? 'person' : 'business' })} />}>
+    <Page title={folded('pay') ? 'People' : 'Payments'} back={folded('pay')} actions={<IconBtn icon="plus" label="Someone new" className="n-round" onPress={() => app.open('c-new', { kind: view === 'people' ? 'person' : 'business' })} />}>
       <label className="n-search"><Icon name="search" size={20} /><input aria-label="Search people and businesses" placeholder="Name" value={q} onChange={(e) => { setQ(e.target.value); }} /></label>
       <Switcher label="Show" items={[['people', 'People'], ['business', 'Businesses']]} value={view} onChange={setView} />
       {view === 'people' ? (
@@ -284,12 +288,12 @@ function AmountSheet({ isOpen, onClose, mode, who, business, bill, onDone }) {
   const app = useApp();
   const { state } = app;
   const send = mode === 'send';
-  const [text, setText] = useState(bill ? String(bill.amount) : '');
-  const [note, setNote] = useState(bill?.invoice || '');
+  const [text, setText] = useState(bill ? String(bill.amount) : prefill.text);
+  const [note, setNote] = useState(bill?.invoice || prefill.note);
   const [from, setFrom] = useState('operating');
   const [check, setCheck] = useState(false);
   const [busy, setBusy] = useState(false);
-  useEffect(() => { if (isOpen) { setText(bill ? String(bill.amount) : ''); setNote(bill?.invoice || ''); setCheck(false); } }, [isOpen, bill?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (isOpen) { setText(bill ? String(bill.amount) : prefill.text); setNote(bill?.invoice || prefill.note); setCheck(false); } }, [isOpen, bill?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const acc = state.accounts.find((a) => a.id === from);
   const available = from === 'operating' ? acc.available : acc.balance;
   const value = amountOf(text);
@@ -372,7 +376,7 @@ export function CThread({ name: raw = '', action }) {
         <span ref={end} />
       </div>
       <div className="c-compose"><Button size="l" variant="outlined" tone="secondary" onPress={() => setMode('request')}>Request</Button><Button size="l" onPress={() => setMode('send')}>Send</Button></div>
-      <AmountSheet isOpen={!!mode} onClose={() => setMode(null)} mode={mode || 'send'} who={name} onDone={done} />
+      <AmountSheet isOpen={!!mode} onClose={() => { prefill.text = ''; prefill.note = ''; setMode(null); }} mode={mode || 'send'} who={name} onDone={done} />
     </div>
   );
 }
@@ -383,7 +387,7 @@ export function CBiz({ name: raw = '', action }) {
   const { state, dispatch } = app;
   const name = decodeURIComponent(raw) || 'Northwind Ltd';
   const b = bizOf(state).find((x) => x.name === name) || { name, owed: 0, open: [], late: 0, bills: [], toPay: 0, lateBills: 0 };
-  const [pay, setPay] = useState(action === 'pay' ? { bill: b.bills[0] } : null);
+  const [pay, setPay] = useState(action === 'pay' ? { bill: prefill.text ? undefined : b.bills[0] } : null);
   const paid = [...state.bills.filter((x) => x.vendor === name && x.group === 'paid').map((x) => ({ id: x.id, title: `Bill ${x.invoice || ''}`.trim(), sub: `You paid · ${x.paidOn || x.due}`, value: -x.amount })),
     ...state.invoices.filter((i) => i.customer === name && i.status === 'paid').map((i) => ({ id: i.id, title: `Invoice ${i.id}`, sub: 'They paid', value: invTotal(i) })),
     ...state.transactions.filter((t) => t.name === name).map((t) => ({ id: t.id, title: t.category === 'Transfer' ? 'Payment' : t.category, sub: `You paid · ${t.date}`, value: t.amount }))];
@@ -410,7 +414,7 @@ export function CBiz({ name: raw = '', action }) {
         {paid.length > 0 && <More label={`Settled (${paid.length})`} open={!b.bills.length && !b.open.length}><ul className="n-list">{paid.map((x) => <Line key={x.id} lead={<Avatar icon="check" square />} title={x.title} sub={x.sub} value={signed(x.value)} valueTone={x.value > 0 ? 'in' : undefined} />)}</ul></More>}
       </div>
       <div className="c-compose"><Button size="l" variant="outlined" tone="secondary" onPress={() => app.open('n-invoice-new', { to: name })}>Invoice</Button><Button size="l" onPress={() => setPay({})}>Pay</Button></div>
-      <AmountSheet isOpen={!!pay} onClose={() => setPay(null)} mode="send" who={name} business bill={pay?.bill} onDone={done} />
+      <AmountSheet isOpen={!!pay} onClose={() => { prefill.text = ''; prefill.note = ''; setPay(null); }} mode="send" who={name} business bill={pay?.bill} onDone={done} />
     </div>
   );
 }

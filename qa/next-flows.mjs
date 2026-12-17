@@ -5,7 +5,9 @@ const browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome'
 const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
 let pass = 0; const fails = [];
 const CHAT = !!process.env.CHAT; // the second take (/ios-8/): its own ways to pay and to read activity
-const SKIP = CHAT ? ['tabs', 'send to a person', 'send more than you have', 'request from a client', 'filter and search activity', 'a client and an invoice', 'switch the balance'] : [];
+const SKIN = process.env.SKIN; // a take after another product (/ios-10/ cash, /ios-11/ ugly): CHAT=1 SKIN=cash BASE=…/ios-10/
+const SKIN_SKIP = { cash: ['chat: tabs', 'chat: send from Home', 'chat: an account, the month and the rest from Home', 'chat: paperwork', 'chat: request from a business is an invoice', 'add money by bank transfer', 'sign up and get verified', 'sign in with a code'], ugly: [] }[SKIN] || [];
+const SKIP = [...SKIN_SKIP, ...(CHAT ? ['tabs', 'send to a person', 'send more than you have', 'request from a client', 'filter and search activity', 'a client and an invoice', 'switch the balance'] : [])];
 const check = async (name, fn) => {
   if (SKIP.includes(name)) return;
   const page = await ctx.newPage();
@@ -60,6 +62,22 @@ if (CHAT) {
   await check('chat: an account, the month and the rest from Home', async (p) => { await open(p, '&screen=home'); await tapLike(p, 'Reserve'); await see(p, 'Money you set aside'); await tap(p, 'Close'); await tapLike(p, 'Money in'); await see(p, 'Where it went'); await tap(p, 'Close'); await tap(p, 'Move'); await see(p, 'Move between accounts'); });
   await check('chat: paperwork', async (p) => { await open(p, '&screen=paper'); await tapLike(p, 'Tax Bureau Inc'); await see(p, 'Pay 11,600.00 USDC'); await tap(p, 'Close'); await tapLike(p, 'Get paid', 'link'); await see(p, 'Owed to you'); await tap(p, 'Back'); await tapLike(p, 'Bills', 'link'); await see(p, 'USDC to pay'); await tap(p, 'Back'); await tapLike(p, 'Expenses', 'link'); await see(p, 'Add an expense'); });
   await check('chat: a client opens its ledger', async (p) => { await open(p, '&screen=clients'); await tapLike(p, 'Northwind Ltd'); await see(p, 'Owes you'); await tap(p, 'Back'); await see(p, 'Get paid'); });
+}
+
+if (SKIN === 'cash') {
+  await check('cash: three tabs', async (p) => { await open(p, '&screen=home'); await see(p, 'Balance · USDC'); await tap(p, 'Pay', 'link'); await see(p, 'ready to spend'); await tap(p, 'Activity', 'link'); await see(p, 'Aug 27, 2026'); await tap(p, 'Money', 'link'); await see(p, 'Paperwork'); });
+  await check('cash: pay a person from the keypad', async (p) => { await open(p, '&screen=keypad'); await keys(p, '25'); await tap(p, 'Pay'); await tapLike(p, 'Kristin Watson'); await fill(p, 'For', 'Lunch'); await tap(p, 'Pay 25.00 USDC'); await see(p, 'Lunch'); await see(p, 'Now'); });
+  await check('cash: request from the keypad', async (p) => { await open(p, '&screen=keypad'); await keys(p, '60'); await tap(p, 'Request'); await tapLike(p, 'Alan Rutledge'); await tap(p, 'Request 60.00 USDC'); await see(p, 'You asked for'); });
+  await check('cash: a business goes on to its reference', async (p) => { await open(p, '&screen=keypad'); await keys(p, '100'); await tap(p, 'Pay'); await fill(p, 'To', 'Acme'); await tapLike(p, 'Acme Corp'); await fill(p, 'For', 'INV-9'); await tap(p, 'Continue'); await see(p, 'Pay Acme Corp'); await tap(p, 'Continue'); await see(p, 'Check the details'); await tap(p, 'Pay 100.00 USDC'); await see(p, 'paid to Acme Corp'); });
+  await check('cash: request from a business is an invoice', async (p) => { await open(p, '&screen=keypad'); await keys(p, '900'); await tap(p, 'Request'); await tapLike(p, 'Meridian Health'); await tap(p, 'Make an invoice'); await see(p, 'New invoice'); });
+  await check('cash: more than you have', async (p) => { await open(p, '&screen=keypad-over'); await see(p, 'You have 11,446.45 USDC'); if (!(await p.getByRole('button', { name: 'Pay', exact: true }).isDisabled())) throw new Error('Pay is not off'); });
+  await check('cash: hide the balance', async (p) => { await open(p, '&screen=home'); await tap(p, 'Hide the balance'); await see(p, '••••'); await tap(p, 'Show the balance'); await see(p, '1,787,361'); });
+  await check('cash: the card and back', async (p) => { await open(p, '&screen=home'); await tapLike(p, 'Main card', 'link'); await see(p, 'left to spend'); await tap(p, 'Back'); await see(p, 'Balance · USDC'); });
+  await check('cash: paperwork from Money', async (p) => { await open(p, '&screen=home'); await tapLike(p, 'Get paid', 'link'); await see(p, 'Owed to you'); await tap(p, 'Back'); await see(p, 'Paperwork'); await tapLike(p, 'Bills', 'link'); await see(p, 'USDC to pay'); await tap(p, 'Back'); await tapLike(p, 'Expenses', 'link'); await see(p, 'Add an expense'); });
+  await check('cash: an account, the month and move', async (p) => { await open(p, '&screen=home'); await tapLike(p, 'Reserve'); await see(p, 'Money you set aside'); await tap(p, 'Close'); await tapLike(p, 'October 2026'); await see(p, 'Where it went'); await tap(p, 'Close'); await tap(p, 'Move'); await see(p, 'Move between accounts'); });
+  await check('cash: people from the search', async (p) => { await open(p, '&screen=home'); await tap(p, 'Find people and businesses'); await see(p, 'People'); await tapLike(p, 'Sam Park', 'link'); await see(p, 'Logo work'); });
+  await check('cash: add money by bank transfer', async (p) => { await open(p, '&screen=home'); await tap(p, 'Add money'); await tapLike(p, 'From your bank'); await keys(p, '10000'); await see(p, '2,714.05 USDC'); await tap(p, 'Continue'); await tap(p, 'I’ve sent it'); await tap(p, 'Done'); await tapLike(p, 'Bank transfer on its way'); await tap(p, 'Prototype: next step'); await tap(p, 'Prototype: next step'); await see(p, '2,714.05 USDC added'); await tap(p, 'Done'); await see(p, '1,790,075'); });
+  await check('cash: sign up lands on Money', async (p) => { await open(p, '&screen=verify-done'); await tap(p, 'Go to your account'); await see(p, 'Balance · USDC'); });
 }
 
 console.log(`${pass} of ${pass + fails.length} flows pass`); fails.forEach((f) => console.log('FAIL', f));

@@ -9,7 +9,7 @@ import { fmt, signed } from '../format.js';
 import { useApp, Sheet, Flow, Keypad, Typed, amountOf, Money, IconBtn, Result, ProtoNote, focusRing } from './kit.jsx';
 import { PEOPLE, invTotal } from './Money.jsx';
 import { bank, BankPill } from './NextBank.jsx';
-import { emojiOf, AccentPicker, say } from './NextStyle.jsx';
+import { emojiOf, AccentPicker, say, folded } from './NextStyle.jsx';
 
 // Lighthouse iOS, designed again from nothing (Dec 17, 2026). Mobile only, in the black, white and grey of Serenity.
 // What the owner does most is on top: see the money and what moved, send it, ask for it. The rest waits one tap away,
@@ -418,7 +418,7 @@ export function NCards() {
   const txRow = (t) => <Line key={t.id} lead={<Avatar name={t.merchant} />} title={t.merchant} sub={t.status === 'Completed' || !t.status ? t.date : `${t.status} · ${t.date}`} value={signed(t.amount)} valueTone={t.status === 'Declined' ? 'off' : undefined} />;
   if (!card) return <Page title="Cards"><div className="n-empty"><Avatar icon="credit-card" size="l" /><h3 className="text-body-strong-large">No cards yet</h3></div></Page>;
   return (
-    <Page title="Cards" actions={<IconBtn icon="plus" label="New card" className="n-round" onPress={() => app.open('n-card-new')} />}>
+    <Page title="Cards" back={folded('cards')} actions={<IconBtn icon="plus" label="New card" className="n-round" onPress={() => app.open('n-card-new')} />}>
       <div className="n-rail" ref={rail} onScroll={onScroll} role="group" aria-label="Your cards" tabIndex={0}>
         {cards.map((c, i) => <div key={c.id} className={cx('n-rail-item', i === at && 'is-current')}><PaymentCard name={c.name} last4={c.last4} design={c.design} format={c.type} frozen={c.frozen} /></div>)}
       </div>
