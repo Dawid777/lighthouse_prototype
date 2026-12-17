@@ -144,6 +144,8 @@ function ContactList({ view0, viewFromHash, preset, openId }) {
   lastView.id = view;
   const changeView = (v) => { setView(v); history.replaceState(null, '', viewHash(v)); };
   const openRow = (k) => (dockedNow() ? navAside : go)(`#/customers/${k}`);
+  const roomier = useMedia('(min-width: 1280px)');
+  const tight = !roomier && wide1024 && !!openId; // a panel under 1280 leaves the table under 500
   const slim = wide1024 && !!openId; // as Figma 1.0.d: How you pay them hides while the panel is open
   const noneYet = <EmptyState title="No customers yet" description="Add the people and companies you pay or send invoices to." action={<Button size="s" variant="outlined" tone="secondary" onPress={() => setAdding(true)}>New customer</Button>} />;
   const noMatch = <EmptyState title={`No results for “${q}”`} description="Check the spelling or try another word." action={<Button size="s" variant="outlined" tone="secondary" onPress={search.clear}>Clear search</Button>} />;
@@ -155,14 +157,12 @@ function ContactList({ view0, viewFromHash, preset, openId }) {
   return (
     <>
       {/* Lighthouse 2.0 (user, Dec 14, 2026): from 1024 up the views sit in the PageHeader title row, centred (Serenity PageHeader Navigation); below 1024 in their own row under the title. */}
-      <Header inline togglesCentred title="Customers" toggles={wide1024 && !IOS && !empty ? <TableBar part="views" views={VIEWS} value={view} onChange={changeView} /> : undefined}
-        actions={<PageActions primaryIcon tools={empty ? null : search.tool}
+      <Header inline title="Customers" toggles={empty ? undefined : IOS ? <SegmentedControl label="View" items={VIEWS} value={view} onChange={changeView} /> : <TableBar part="views" views={VIEWS} value={view} onChange={changeView} />}
+        actions={<PageActions tools={empty ? null : search.tool}
         more={empty ? [] : [{ id: 'export', label: 'Export as CSV', icon: 'download', onPress: () => toast('Customers exported', 'success', { description: `${list.length} rows as CSV` }) }]}
         primary={{ id: 'new', label: 'New customer', icon: 'plus', onPress: () => setAdding(true) }} />} />
       {empty ? <div className="lh-section">{noneYet}</div> : (
         <div className="lh-section lh-stack">
-          {IOS ? <SegmentedControl label="View" items={VIEWS} value={view} onChange={changeView} />
-            : !wide1024 && <div className="lh-views-row"><TableBar part="views" views={VIEWS} value={view} onChange={changeView} /></div>}
           {search.rowBare}
           {/* No count over No results (Serenity 2.0 Tables 1.5, Figma 1.0.c): the EmptyState says it. */}
           <p className={cx('text-body-small lh-secondary', q && !list.length && 'lh-visually-hidden')} aria-live="polite">{list.length} {list.length === 1 ? 'customer' : 'customers'}</p>
@@ -172,7 +172,7 @@ function ContactList({ view0, viewFromHash, preset, openId }) {
                   items={list.map((c) => ({ id: c.id, status: c.type, tone: 'neutral', icon: c.icon, title: c.name, sub: lastPayment(c) === 'Never' ? (c.pay ? c.pay.short : 'No payment details') : lastPayment(c) }))} />
               : (q ? noMatch : noneYet))
             : <Table variant="lh2" label="Customers" rows={rows} onAction={openRow} currentKey={openId} empty={q ? noMatch : noneYet}
-                columns={[{ id: 'Status', label: 'Type', width: wide1024 ? '14%' : '20%' }, { label: 'Name', strong: true, width: wide1024 ? (slim ? '46%' : '36%') : '44%' },
+                columns={[{ id: 'Status', label: 'Type', width: tight ? '25%' : wide1024 ? '14%' : '20%' }, { label: 'Name', strong: true, width: tight ? '42%' : wide1024 ? (slim ? '46%' : '36%') : '44%' },
                   wide1024 && !slim && { id: 'Pay', label: 'How you pay them', muted: true, width: '25%' }, { id: 'Last', label: 'Last payment', muted: true }].filter(Boolean)} />}
         </div>
       )}
@@ -297,7 +297,7 @@ function Contact({ id }) {
   ].filter(Boolean);
   return (
     <>
-      <Header title={c.name} crumbs={[{ label: 'Customers', href: '#/customers' }, { label: c.name }]}
+      <Header inline title={c.name} crumbs={[{ label: 'Customers', href: '#/customers' }, { label: c.name }]}
         actions={<PageActions more={more} secondary={{ id: 'invoice', label: 'New invoice', icon: 'file', onPress: () => go(`#/invoices/new/${c.id}`) }} primary={{ id: 'send', label: 'Send money', icon: 'send', onPress: () => go(sendHref) }} />} />
       <div className="lh-section lh-stack">
         <Stat size="l" value={fmt(big[0])} description={desc}>{big[1]}</Stat>

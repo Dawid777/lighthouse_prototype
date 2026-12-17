@@ -111,7 +111,7 @@ function AppDispute() {
           <Item label="Card · Grab Singapore" description="Nov 20, 2026 · card ••7712" value="−18.40" /><Item label="Reason" description="Charged more than once" /><Item label="What you told us" description="I was charged twice for the same ride." />
           <div className="lh-card-foot">
             <p className="text-body-small lh-secondary">Link valid for 7 days. We’ll update you here and in your messages.</p>
-            <div className="lh-case-actions"><Button size="m" variant="ghost" tone="secondary" onPress={() => go('#/help')}>Something’s wrong</Button><Button size="m" isDisabled={signed} onPress={() => { setSigned(true); toast('Dispute signed and sent', 'success'); }}>{signed ? 'Signed and sent' : 'Sign and send'}</Button></div>
+            <div className="lh-case-actions lh-case-actions--stack"><Button size="m" variant="ghost" tone="secondary" onPress={() => go('#/help')}>Something’s wrong</Button><Button size="m" isDisabled={signed} onPress={() => { setSigned(true); toast('Dispute signed and sent', 'success'); }}>{signed ? 'Signed and sent' : 'Sign and send'}</Button></div>
           </div>
         </Card>
       </Single>

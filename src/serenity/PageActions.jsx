@@ -15,10 +15,11 @@ import { HeaderCompact } from './headerFit.js';
 // room for it beside the view switch (HeaderCompact, decision 1A, Dec 14, 2026).
 // An action is { id, label, onPress, icon?, description?, danger?, file? }; `file` makes it a FileTrigger (Upload bill).
 // The icon shows only in More; the header buttons are text only, as in Figma.
-// primaryIcon (Customers, decision 1A, Dec 14, 2026): below 768 the primary action is a round solid Button: Icon with its
-// icon, so the title and every action keep one row at the 28 content edge; its label is the accessible name.
-export function PageActions({ tools, more = [], secondary, primary, primaryIcon }) {
+export function PageActions({ tools, more = [], secondary, primary }) {
   const roomy = useMedia('(min-width: 768px)') && !IOS && !React.useContext(HeaderCompact);
+  // Below 768 the primary action is a round solid Button: Icon (its label stays as the name), so the title and the actions
+  // always fit one line (user, decision 2A, Dec 15, 2026; Customers had it since Dec 14). A docked panel keeps the label.
+  const phone = !useMedia('(min-width: 768px)');
   const menu = [...(!roomy && secondary ? [secondary] : []), ...more].filter(Boolean);
   const size = roomy ? 'm' : 's';
   // iPhone (Dec 11, 2026): every header action is a Button: Icon in the Toolbar: Bar trailing capsule (ios.css lifts the
@@ -29,8 +30,9 @@ export function PageActions({ tools, more = [], secondary, primary, primaryIcon 
       const i = <ButtonIcon size="m" isSquare={false} aria-label={a.label} onPress={a.file ? undefined : a.onPress}><Icon name={iconOf(a)} size={20} /></ButtonIcon>;
       return a.file ? <FileTrigger onSelect={a.onSelect}>{i}</FileTrigger> : i;
     }
-    if (solid && primaryIcon && !roomy) {
-      return <ButtonIcon size="s" variant="solid" tone="primary" isSquare={false} aria-label={a.label} onPress={a.onPress}><Icon name={iconOf(a)} size={16} /></ButtonIcon>;
+    if (solid && phone) {
+      const i = <ButtonIcon size="s" variant="solid" tone="primary" isSquare={false} aria-label={a.label} onPress={a.file ? undefined : a.onPress}><Icon name={iconOf(a)} size={16} /></ButtonIcon>;
+      return a.file ? <FileTrigger onSelect={a.onSelect}>{i}</FileTrigger> : i;
     }
     const b = (
       <Button size={size} variant={solid ? undefined : 'outlined'} tone={solid ? undefined : 'secondary'}

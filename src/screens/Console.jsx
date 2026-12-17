@@ -133,7 +133,7 @@ function Record({ id, crumbs, title, caption, badges, tabs, more, actions, activ
   const [tab, setTab] = useState(initialTab && tabs.includes(initialTab) ? initialTab : tabs[0]);
   return (
     <>
-      <Header inline togglesCentred title={title} caption={caption} crumbs={crumbs} badges={badges}
+      <Header inline title={title} caption={caption} crumbs={crumbs} badges={badges}
         toggles={<TabNav name={id} label={`${caption} sections`} items={tabs.map((t) => ({ id: t, label: t }))} value={tab} onChange={setTab} />}
         actions={<>{actions}{more && <MoreMenu items={more} />}</>} />
       <TabPanelOf name={id}>

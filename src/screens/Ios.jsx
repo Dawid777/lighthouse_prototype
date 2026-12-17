@@ -191,7 +191,7 @@ const MORE = [
 export function More({ onLogout }) {
   return (
     <div className="ios-more">
-      <h1 className="text-subtitle-medium srn-page-title ios-more-title">More</h1>
+      <h1 className="text-subtitle-large srn-page-title ios-more-title">More</h1>
       <FocusLink href="#/settings" className="ios-row motion-feedback-hover">
         <span className="ios-row-text"><span className="text-body-large">Dawid</span><span className="text-body-medium lh-secondary">Firefly LLC</span></span>
         <Icon name="chevron-right" size={20} />

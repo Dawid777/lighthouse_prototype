@@ -78,7 +78,10 @@ html.is-framed #root::-webkit-scrollbar { display: none; width: 0; height: 0; }
 /* ---------- Main, pages ---------- */
 .ios-main { display: block; padding: var(--ios-top) 0 calc(var(--ios-tabbar) + var(--ios-bottom) + var(--gap-40)); outline: none; }
 .ios-page.lh-page { padding: 0 var(--gap-4) var(--gap-40); }
+/* The title starts where the content does, Gap/16 from the screen (SR-285). */
 .ios-page .srn-page-header { padding-top: var(--gap-0); }
+.ios-page .lh-title { padding-top: var(--gap-0); min-height: var(--size-44); }
+.ios-page :is(.srn-page-header, .lh-title):not(.lh-settings > *) { padding-inline: var(--gap-12); }
 
 /* ---------- Tabs: Bar and HomeIndicator ---------- */
 /* Tabs: Bar: TabList glass with Gap/2 padding, equal 52-high tabs (icon over a 10 px label), the selected tab a flat
@@ -115,7 +118,7 @@ html.is-framed #root::-webkit-scrollbar { display: none; width: 0; height: 0; }
 
 /* ---------- More ---------- */
 .ios-more { display: flex; flex-direction: column; gap: var(--gap-16); padding: 0 var(--gap-12); }
-.ios-more-title { margin: 0; padding: var(--gap-8) var(--gap-4) 0; }
+.ios-more-title { margin: 0; min-height: var(--size-44); align-content: center; padding: 0 var(--gap-4); }
 .ios-more-group { display: flex; flex-direction: column; gap: var(--gap-0); }
 .ios-more-group-title { margin: 0; padding: 0 var(--gap-4) var(--gap-4); }
 .ios-more-list { margin: 0; padding: 0; list-style: none; }
@@ -228,3 +231,19 @@ html[data-platform="ios"] .srn-toast-region { top: calc(var(--ios-status) + var(
 /* The keyboard of the phone frame is up (PrototypePanel sets html[data-keyboard="open"]): on an iPhone it covers the Tabs: Bar
    and the HomeIndicator, and the frame draws the HomeIndicator on top of it (VirtualKeyboard). A sheet rests on the keyboard. */
 html[data-keyboard="open"] :is(.ios-tabbar, .ios-home-indicator) { display: none; }
+
+/* Send money on the iPhone: Review sits over the Tabs: Bar, never under it (Dec 15, 2026); on the keyboard once it is up. */
+@media (max-width: 767px) {
+  html[data-platform="ios"] .lh-send { padding-bottom: calc(var(--size-80) + var(--ios-tabbar)); }
+  html[data-platform="ios"] .lh-send-actions { bottom: calc(var(--ios-bottom) - var(--gap-12) + var(--ios-tabbar)); padding-block: var(--gap-12); border-top: none; background: transparent; z-index: var(--prim-z-index-scrim); }
+  html[data-platform="ios"][data-keyboard="open"] .lh-send-actions { bottom: var(--gap-0); background: var(--color-surface-default); }
+}
+
+/* An iPad has no Dynamic Island: the time at the leading edge, the signals at the trailing one. */
+@media (min-width: 768px) {
+  html[data-platform="ios"] { --ios-status: var(--size-32); }
+  .ios-island { display: none; }
+  .ios-status { grid-template-columns: 1fr 1fr; padding-inline: var(--gap-24); }
+  .ios-status-time { justify-self: start; }
+  .ios-status-icons { justify-self: end; }
+}

@@ -442,7 +442,7 @@ function SettingsHome({ theme, onTheme }) {
       </div>
       <section className="lh-section lh-block" aria-labelledby="h-appearance">
         <div className="lh-block-head"><h2 id="h-appearance" className="text-subtitle-small">Appearance</h2></div>
-        <div><SegmentedControl label="Appearance" size="s" items={[{ id: 'light', label: 'Light' }, { id: 'dark', label: 'Dark' }, { id: 'system', label: 'Auto' }]} value={theme} onChange={onTheme} /></div>
+        <div><SegmentedControl label="Appearance" size="s" items={[{ id: 'system', label: 'Auto' }, { id: 'light', label: 'Light' }, { id: 'dark', label: 'Dark' }]} value={theme} onChange={onTheme} /></div>
       </section>
       <div className="lh-section">
         <ul className="lh-rows" aria-label="Settings">
