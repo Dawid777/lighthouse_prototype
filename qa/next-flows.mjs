@@ -31,5 +31,15 @@ await check('a client and an invoice', async (p) => { await open(p, '&screen=cli
 await check('dark mode from the profile', async (p) => { await open(p, '&screen=profile'); await tap(p, 'Dark'); if ((await p.evaluate(() => document.documentElement.dataset.theme)) !== 'dark') throw new Error('theme not dark'); });
 await check('log out', async (p) => { await open(p, '&screen=profile'); await tap(p, 'Log out'); await see(p, 'Sign in with Face ID'); });
 
+const fill = (page, label, text) => page.getByLabel(label, { exact: true }).last().fill(text);
+await check('sign up and get verified', async (p) => { await open(p, '&screen=start'); await tap(p, 'Create an account'); await fill(p, 'Email', 'ana@example.com'); await tap(p, 'Continue'); await fill(p, 'Code from the email', '2137'); await see(p, 'Sign in with a glance'); await tap(p, 'Not now'); await see(p, 'check it’s you'); await tap(p, 'Start'); await tapLike(p, 'Passport'); await tap(p, 'Take the photo'); await tap(p, 'Take the photo'); await see(p, 'You’re verified'); await tap(p, 'Go to your account'); await see(p, 'Activity'); });
+await check('sign in with a code', async (p) => { await open(p, '&screen=lock'); await tap(p, 'Use a code from your email'); await fill(p, 'Code from the email', '1111'); await see(p, 'isn’t right'); await fill(p, 'Code from the email', '2137'); await see(p, 'Activity'); });
+await check('a new card', async (p) => { await open(p, '&screen=cards'); await tap(p, 'New card'); await fill(p, 'Name it', 'Ads'); await tap(p, 'Continue'); await keys(p, '800'); await tap(p, 'Create the card'); await see(p, 'Ads is ready'); await tap(p, 'Done'); await see(p, 'Ads · left to spend'); });
+await check('change a card limit', async (p) => { await open(p, '&screen=card-limit'); await keys(p, '0'); await tap(p, 'Save'); await see(p, 'Limit saved'); });
+await check('an invoice with two lines', async (p) => { await open(p, '&screen=invoice-new-lines'); await fill(p, 'Line 1', 'Logo'); await fill(p, 'Amount of line 1', '500'); await tap(p, 'Add a line'); await fill(p, 'Line 2', 'Website'); await fill(p, 'Amount of line 2', '750'); await tap(p, 'Send · 1,250.00 USDC'); await see(p, '1,250.00 USDC invoiced'); });
+await check('add an expense', async (p) => { await open(p, '&screen=expenses'); await tap(p, 'Add an expense'); await fill(p, 'Where', 'Cafe Uno'); await fill(p, 'Amount', '12.5'); await tap(p, 'Meals'); await tap(p, 'Add · 12.50 USDC'); await see(p, 'Expense added'); await see(p, 'Cafe Uno'); });
+await check('your details', async (p) => { await open(p, '&screen=details'); await fill(p, 'First name', 'Dave'); await tap(p, 'Save'); await see(p, 'Saved'); });
+await check('help message', async (p) => { await open(p, '&screen=help'); await fill(p, 'Or tell us what happened', 'My card was declined'); await tap(p, 'Send the message'); await see(p, 'Message sent'); });
+
 console.log(`${pass} of ${pass + fails.length} flows pass`); fails.forEach((f) => console.log('FAIL', f));
 await browser.close();

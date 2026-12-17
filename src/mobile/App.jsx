@@ -10,6 +10,7 @@ import { Cards, AllCards, CardSettings, CardDetailsSheet, CardFreezeSheet, CardR
 import { Bills, BillSheet, Invoices, Invoice, NewInvoiceFlow, Customers, Customer, NewCustomerSheet, Tasks, TaskSheet, Expenses, ExpenseSheet } from './Business.jsx';
 import { CashHome, Pay, CashTabBar } from './Cash.jsx';
 import { RevoHome, RevoTabBar } from './Revo.jsx';
+import { NStart, NSignUp, NSignIn, NVerify, NExpenses, MORE_OVERLAYS } from './NextMore.jsx';
 import { NHome, NCards, NClients, NBills, NLock, NTabBar, NEXT_OVERLAYS } from './Next.jsx';
 import { WiseHome, Recipients, PaymentsHub, WiseProfile, WiseTabBar, WISE_TAB } from './Wise.jsx';
 import { More, Settings, Help, HelpMessageSheet, Start, SignUp, SignIn, Lock, Verify, NotFound } from './Account.jsx';
@@ -160,7 +161,7 @@ export function App({ scenario, initialTheme, desktop = false, look }) {
   const app = useMemo(() => ({ state, dispatch, go, back, open, close, faceId, theme, setTheme, preset, desktop, desktopTop, id, cash, wise }), [cash, wise, state, go, back, open, close, faceId, theme, setTheme, preset, desktop, desktopTop]);
 
   const screen = (() => {
-    if (next) return route === 'lock' ? <NLock /> : route === 'cards' ? <NCards /> : route === 'clients' ? <NClients /> : route === 'bills' ? <NBills /> : <NHome />;
+    if (next) return route === 'start' ? <NStart /> : route === 'signup' ? <NSignUp step={a} /> : route === 'signin' ? <NSignIn /> : route === 'verify' ? <NVerify step={a} /> : route === 'expenses' ? <NExpenses /> : route === 'lock' ? <NLock /> : route === 'cards' ? <NCards /> : route === 'clients' ? <NClients /> : route === 'bills' ? <NBills /> : <NHome />;
     switch (route) {
       case 'home': return wise ? <WiseHome /> : revo ? <RevoHome /> : cash ? <CashHome /> : <Home />;
       case 'pay': return cash ? <Pay /> : <NotFound />;
@@ -190,7 +191,7 @@ export function App({ scenario, initialTheme, desktop = false, look }) {
   const auth = AUTH.includes(route);
   const noTabs = auth || (route === 'cards' && b === 'settings') || (route === 'settings' && a === 'account');
   const camera = route === 'verify' && (a === 'camera' || a === 'selfie');
-  const Overlay = ov.kind ? (next && NEXT_OVERLAYS[ov.kind]) || OVERLAYS[ov.kind] : null;
+  const Overlay = ov.kind ? (next && (NEXT_OVERLAYS[ov.kind] || MORE_OVERLAYS[ov.kind])) || OVERLAYS[ov.kind] : null;
   const m = motion.current;
 
   return (

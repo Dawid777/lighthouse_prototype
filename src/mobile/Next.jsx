@@ -19,7 +19,7 @@ import { PEOPLE, invTotal } from './Money.jsx';
 // Patterns taken from Cash App (the amount and the keypad), Wise (who first, a plain review), Revolut (round actions,
 // the account switcher) and Mercury (one quiet list of what moved).
 
-const cls = (name) => (s) => cx(name, 'motion-feedback-press', focusRing(s));
+export const cls = (name) => (s) => cx(name, 'motion-feedback-press', focusRing(s));
 const initials = (n) => n.replace(/[^\p{L}\p{N}\s]/gu, '').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
 const shade = (n) => [...n].reduce((s, c) => s + c.charCodeAt(0), 0) % 4;
 const dayOf = (t) => (/^\d/.test(t.date) ? t.date.replace(/^\S+\s/, '') : 'Today');
@@ -33,7 +33,7 @@ export function Avatar({ name = '', icon, size = 'm', tone }) {
 }
 
 /** One line of a list: a mark, a name, one quiet line, and what it is worth. */
-function Line({ lead, title, sub, value, valueTone, note, noteTone, chevron, onPress, href }) {
+export function Line({ lead, title, sub, value, valueTone, note, noteTone, chevron, onPress, href }) {
   const inner = (
     <>
       {lead}
@@ -48,7 +48,7 @@ function Line({ lead, title, sub, value, valueTone, note, noteTone, chevron, onP
 }
 
 /** A round action with its name under it. */
-function Act({ icon, label, onPress, primary, isDisabled }) {
+export function Act({ icon, label, onPress, primary, isDisabled }) {
   return (
     <AriaButton onPress={onPress} isDisabled={isDisabled} className={cls('n-act')}>
       <span className={cx('n-act-plate', primary && 'is-primary')} aria-hidden="true"><Icon name={icon} size={24} /></span><span className="text-label-small">{label}</span>
@@ -57,7 +57,7 @@ function Act({ icon, label, onPress, primary, isDisabled }) {
 }
 
 /** Two or three choices in one pill; the thumb slides to the chosen one. */
-function Switcher({ label, items, value, onChange }) {
+export function Switcher({ label, items, value, onChange }) {
   const at = Math.max(0, items.findIndex(([id]) => id === value));
   return (
     <div className="n-switcher" role="group" aria-label={label} style={{ '--n-count': items.length, '--n-at': at }}>
@@ -68,15 +68,15 @@ function Switcher({ label, items, value, onChange }) {
 }
 
 /** What is not needed at first sight: closed until asked for. */
-function More({ label, children, open }) {
+export function More({ label, children, open }) {
   return <details className="n-more" open={open}><summary className="text-body-strong-medium"><span>{label}</span><Icon name="chevron-down" size={16} /></summary><div className="n-more-body">{children}</div></details>;
 }
 
-function Facts({ items }) {
+export function Facts({ items }) {
   return <dl className="n-facts">{items.filter(Boolean).map(([k, v]) => <div key={k}><dt className="text-body-medium">{k}</dt><dd className="text-body-strong-medium num">{v}</dd></div>)}</dl>;
 }
 
-function Page({ title, sub, back, actions, children, label }) {
+export function Page({ title, sub, back, actions, children, label }) {
   const app = useApp();
   return (
     <div className="m-screen n-page">
@@ -104,7 +104,7 @@ export function NHome() {
   const app = useApp();
   const { state } = app;
   const p = app.preset;
-  const empty = p.load === 'empty';
+  const empty = p.load === 'empty' || p.load === 'error';
   const [acct, setAcct] = useState('all');
   const [pick, setPick] = useState(false);
   const [menu, setMenu] = useState(false);
@@ -154,8 +154,8 @@ export function NHome() {
           </div>
           {p.load === 'loading' ? <div className="n-skeleton" role="status" aria-label="Loading">{[0, 1, 2, 3].map((i) => <span key={i} />)}</div>
             : !list.length ? (
-              <div className="n-empty"><Avatar icon={empty ? 'wallet' : 'search'} size="l" /><h3 className="text-body-strong-large">{empty ? 'No money yet' : 'Nothing here'}</h3><p className="text-body-medium n-quiet">{empty ? 'Add money from your bank or a wallet. It shows here as soon as it arrives.' : 'Try another word or filter.'}</p>
-                {empty ? <Button size="m" onPress={() => app.open('n-add')}>Add money</Button> : <Button size="m" variant="outlined" tone="secondary" onPress={() => { setKind('all'); setQ(null); }}>Show everything</Button>}</div>
+              <div className="n-empty"><Avatar icon={empty ? 'wallet' : 'search'} size="l" /><h3 className="text-body-strong-large">{p.load === 'error' ? 'We couldn’t load your money' : empty ? 'No money yet' : 'Nothing here'}</h3><p className="text-body-medium n-quiet">{p.load === 'error' ? 'It is safe. Check your connection and try again.' : empty ? 'Add money from your bank or a wallet. It shows here as soon as it arrives.' : 'Try another word or filter.'}</p>
+                {p.load === 'error' ? <Button size="m" variant="outlined" tone="secondary" onPress={() => toast('Trying again')}>Try again</Button> : empty ? <Button size="m" onPress={() => app.open('n-add')}>Add money</Button> : <Button size="m" variant="outlined" tone="secondary" onPress={() => { setKind('all'); setQ(null); }}>Show everything</Button>}</div>
             ) : (
               <>
                 {days.map(([d, items]) => (
@@ -182,6 +182,8 @@ export function NHome() {
           <Line lead={<Avatar icon="transfer" />} title="Move between accounts" sub="Operating and Reserve" chevron onPress={() => { setMenu(false); app.open('n-move'); }} />
           <Line lead={<Avatar icon="receipt" />} title="Bills" sub={`${billsDue(state).length} to pay`} chevron onPress={() => { setMenu(false); app.go('#/bills'); }} />
           <Line lead={<Avatar icon="bank" />} title="Account details" sub="For money coming in" chevron onPress={() => { setMenu(false); app.open('n-add', { step: 'bank' }); }} />
+          <Line lead={<Avatar icon="chart-line-up" />} title="This month" sub="Money in, money out, where it went" chevron onPress={() => { setMenu(false); app.open('n-month'); }} />
+          <Line lead={<Avatar icon="tag" />} title="Expenses" sub={`${state.expenses.length} sent in`} chevron onPress={() => { setMenu(false); app.go('#/expenses'); }} />
         </ul>
       </Sheet>
       <Sheet isOpen={filter} onClose={() => setFilter(false)} title="Show">
@@ -399,11 +401,12 @@ export function NCards() {
   const { state, dispatch } = app;
   const cards = state.cards.filter((c) => c.listed !== false && c.status !== 'Cancelled').slice(0, 5);
   const [at, setAt] = useState(Math.max(0, cards.findIndex((c) => c.id === (app.preset.card || 'c3'))));
-  const [menu, setMenu] = useState(false);
-  const [details, setDetails] = useState(false);
+  const [menu, setMenu] = useState(app.preset.sheet === 'more');
+  const [details, setDetails] = useState(app.preset.sheet === 'details');
   const rail = useRef(null);
   const card = cards[at] || cards[0];
   useEffect(() => { const el = rail.current; if (el && el.children[at]) el.scrollTo({ left: el.children[at].offsetLeft - el.children[0].offsetLeft }); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (cards[0]?.isNew) { setAt(0); rail.current?.scrollTo({ left: 0 }); } }, [cards[0]?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const onScroll = (e) => { const el = e.currentTarget; const w = el.children[0].offsetWidth + 12; const i = Math.round(el.scrollLeft / w); if (i !== at && cards[i]) setAt(i); };
   const freeze = () => { dispatch({ type: 'toggle-freeze', id: card.id }); toast(card.frozen ? `${card.name} works again` : `${card.name} is frozen`, 'success'); };
   const show = async () => { if (await app.faceId()) setDetails(true); };
@@ -411,7 +414,7 @@ export function NCards() {
   const txRow = (t) => <Line key={t.id} lead={<Avatar name={t.merchant} />} title={t.merchant} sub={t.status === 'Completed' || !t.status ? t.date : `${t.status} · ${t.date}`} value={signed(t.amount)} valueTone={t.status === 'Declined' ? 'off' : undefined} />;
   if (!card) return <Page title="Cards"><div className="n-empty"><Avatar icon="credit-card" size="l" /><h3 className="text-body-strong-large">No cards yet</h3></div></Page>;
   return (
-    <Page title="Cards">
+    <Page title="Cards" actions={<IconBtn icon="plus" label="New card" className="n-round" onPress={() => app.open('n-card-new')} />}>
       <div className="n-rail" ref={rail} onScroll={onScroll} role="group" aria-label="Your cards" tabIndex={0}>
         {cards.map((c, i) => <div key={c.id} className={cx('n-rail-item', i === at && 'is-current')}><PaymentCard name={c.name} last4={c.last4} design={c.design} format={c.type} frozen={c.frozen} /></div>)}
       </div>
@@ -433,8 +436,9 @@ export function NCards() {
         {tx.length > 3 && <More label={`Earlier (${tx.length - 3})`}><ul className="n-list">{tx.slice(3).map(txRow)}</ul></More>}
       </section>
       <Sheet isOpen={menu} onClose={() => setMenu(false)} title={card.name}>
-        <Facts items={[['Monthly limit', `${fmt(card.limit)} USDC`], ['Spends from', card.account], ['Kind', `${card.type} card`]]} />
+        <Facts items={[['Spends from', card.account], ['Kind', `${card.type} card`]]} />
         <ul className="n-list">
+          <Line lead={<Avatar icon="gauge" />} title="Monthly limit" sub={`${fmt(card.limit)} USDC`} chevron onPress={() => { setMenu(false); app.open('n-card-limit', { id: card.id }); }} />
           <Line lead={<Avatar icon="wallet" />} title="Add to Apple Wallet" chevron onPress={() => { setMenu(false); toast('Added to Apple Wallet', 'success'); }} />
           <Line lead={<Avatar icon="alert-triangle" />} title="Lost or stolen" sub="We freeze it and send a new one" chevron onPress={() => { setMenu(false); if (!card.frozen) dispatch({ type: 'toggle-freeze', id: card.id }); toast('Card frozen. A new one is on its way', 'success'); }} />
         </ul>
@@ -469,7 +473,7 @@ export function NClients() {
   const clients = clientsOf(state).filter((c) => !q || c.name.toLowerCase().includes(q.toLowerCase()));
   const rest = state.invoices.filter((i) => i.status === 'paid' || i.status === 'draft');
   return (
-    <Page title="Get paid" actions={<IconBtn icon={q === null ? 'search' : 'close'} label={q === null ? 'Search clients' : 'Close search'} className="n-round" onPress={() => { setQ(q === null ? '' : null); setView('clients'); }} />}>
+    <Page title="Get paid" actions={<><IconBtn icon="plus" label="New invoice" className="n-round" onPress={() => app.open('n-invoice-new')} /><IconBtn icon={q === null ? 'search' : 'close'} label={q === null ? 'Search clients' : 'Close search'} className="n-round" onPress={() => { setQ(q === null ? '' : null); setView('clients'); }} /></>}>
       {q !== null ? <label className="n-search"><Icon name="search" size={20} /><input autoFocus aria-label="Search clients" placeholder="Client name" value={q} onChange={(e) => setQ(e.target.value)} /></label> : (
         <>
           <section className="n-balance n-balance--left" aria-label="Owed to you">
@@ -539,7 +543,12 @@ export function ProfileSheet({ isOpen, onClose }) {
         <Line lead={<Avatar icon="check-circle" />} title="Needs you" sub={`${state.tasks.filter((t) => t.status === 'To do').length} tasks`} chevron onPress={() => app.open('n-needs')} />
         <Line lead={<Avatar icon="receipt" />} title="Bills" sub={`${billsDue(state).length} to pay`} chevron onPress={() => { onClose(); app.go('#/bills'); }} />
         <Line lead={<Avatar icon="bank" />} title="Account details" chevron onPress={() => app.open('n-add', { step: 'bank' })} />
-        <Line lead={<Avatar icon="face-id" />} title="Face ID" sub="Asked before money leaves" note="On" />
+      </ul>
+      <ul className="n-list">
+        <Line lead={<Avatar icon="user" />} title="Your details" chevron onPress={() => app.open('n-details')} />
+        <Line lead={<Avatar icon="shield" />} title="Security" sub="Face ID is on" chevron onPress={() => app.open('n-security')} />
+        <Line lead={<Avatar icon="bell" />} title="Notifications" chevron onPress={() => app.open('n-notify')} />
+        <Line lead={<Avatar icon="info" />} title="Help" chevron onPress={() => app.open('n-help')} />
       </ul>
       <Button size="l" variant="outlined" tone="secondary" onPress={() => { onClose(); app.go('#/lock'); }}>Log out</Button>
     </Sheet>
@@ -555,7 +564,7 @@ export function NLock() {
     <div className="m-screen n-page n-lock">
       <div className="n-lock-mark"><Jewel size={32} /></div>
       <div className="n-hero"><Avatar name={name} size="xl" /><h1 className="n-title">Hi, {app.state.settings.first}</h1><span className="text-body-medium n-quiet">Your money is where you left it.</span></div>
-      <div className="n-lock-foot"><Button size="l" isPending={busy} onPress={signIn}>Sign in with Face ID</Button></div>
+      <div className="n-lock-foot"><Button size="l" isPending={busy} onPress={signIn}>Sign in with Face ID</Button><Button size="l" variant="outlined" tone="secondary" onPress={() => app.go('#/signin')}>Use a code from your email</Button><AriaButton onPress={() => app.go('#/start')} className={cls('n-textbtn text-body-strong-medium')}>Not you?</AriaButton></div>
     </div>
   );
 }
