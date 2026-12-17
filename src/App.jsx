@@ -210,15 +210,13 @@ export const SCREENS = {
   reminders: { route: 'invoices', step: 'reminders' },
   tasks: { route: 'tasks' },
   'task-request': { route: 'tasks', step: 'k1' },
-  // The same tasks opening in a centred dialog (Figma 1.2.c) instead of the docked panel (1.2.b); the choice lasts the visit.
-  'tasks-dialog': { route: 'tasks', preset: { panel: 'dialog' } },
-  'task-request-dialog': { route: 'tasks', step: 'k1', preset: { panel: 'dialog' } },
   'task-verify': { route: 'tasks', step: 'k2' },
   'task-activate': { route: 'tasks', step: 'k3' },
   'task-dispute': { route: 'tasks', step: 'k4' },
   'task-review': { route: 'tasks', step: 'k5' },
   'task-deposit': { route: 'tasks', step: 'k7' },
   'task-tax': { route: 'tasks', step: 'k8' },
+  'task-completed': { route: 'tasks', step: 'd0' },
   'tasks-done': { route: 'tasks', seed: [{ type: 'tasks-clear' }] },
   'tasks-filters': { route: 'tasks', preset: { filtersOpen: true } },
   'tasks-filtered': { route: 'tasks', preset: { filters: { kinds: ['Payment disputes'], statuses: [] } } },
@@ -300,7 +298,7 @@ export function App({ initial, initialTheme, lab = false }) {
   const [theme, setTheme] = useState(initialTheme || storage.get('lh.theme') || 'light');
   const [scrolled, setScrolled] = useState(false);
   const isCompact = useMediaQuery('(max-width: 1023px)');
-  // From 768 a task opens over or beside the board, so the board stays mounted (no page fade) while tasks open and close.
+  // From 768 a task opens over or beside the list, so the list stays mounted (no page fade) while tasks open and close.
   const isNarrow = useMediaQuery('(max-width: 767px)');
   // A page whose content is a table or a board spans the Pane (SR-019; user, Dec 14, 2026: "do it as Serenity says"):
   // its columns stay as tight as their content and the spare width stays empty at the end of the rows (SR-207). Pages
@@ -324,7 +322,7 @@ export function App({ initial, initialTheme, lab = false }) {
     const onHash = () => {
       const r = routeFromHash();
       const nextRest = restFromHash();
-      // Opening and closing a task keeps the board where it was: no jump to the top, focus goes to the task (Tasks).
+      // Opening and closing a task keeps the list where it was: no jump to the top, focus goes to the task (Tasks).
       // The same for a card in the docked panel from 1024 (Cards 1.0.j): the list stays, focus goes to the panel.
       const listOrPanel = (x) => x.length <= 1 && x[0] !== 'new';
       const invListOrPanel = (x) => x.length <= 1 && !['new', 'reminders', 'customers'].includes(x[0]);
@@ -482,7 +480,7 @@ export function App({ initial, initialTheme, lab = false }) {
                 : <Placeholder title={ROUTES[route] || 'Not found'} />}
             </div>
           </div>
-          {/* The second Pane of the shell: an aside a page puts beside itself (Tasks, docked panel, Figma 1.2.b). */}
+          {/* The second Pane of the shell: an aside a page puts beside itself (Tasks, Cards, Transactions, Payments…). */}
           <div id="lh-aside" className="lh-aside-slot" />
         </main>
       </div>
