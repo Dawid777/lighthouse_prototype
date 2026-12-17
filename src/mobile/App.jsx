@@ -10,6 +10,7 @@ import { Cards, AllCards, CardSettings, CardDetailsSheet, CardFreezeSheet, CardR
 import { Bills, BillSheet, Invoices, Invoice, NewInvoiceFlow, Customers, Customer, NewCustomerSheet, Tasks, TaskSheet, Expenses, ExpenseSheet } from './Business.jsx';
 import { CashHome, Pay, CashTabBar } from './Cash.jsx';
 import { RevoHome, RevoTabBar } from './Revo.jsx';
+import { NHome, NCards, NClients, NBills, NLock, NTabBar, NEXT_OVERLAYS } from './Next.jsx';
 import { WiseHome, Recipients, PaymentsHub, WiseProfile, WiseTabBar, WISE_TAB } from './Wise.jsx';
 import { More, Settings, Help, HelpMessageSheet, Start, SignUp, SignIn, Lock, Verify, NotFound } from './Account.jsx';
 
@@ -31,7 +32,7 @@ const TABS = [
 ];
 const TAB_OF = { home: 'home', accounts: 'home', notifications: 'home', cards: 'cards', activity: 'activity' };
 const AUTH = ['start', 'signup', 'signin', 'lock', 'verify'];
-const TITLES = { recipients: 'Recipients', payments: 'Payments', pay: 'Pay', home: 'Home', cards: 'Cards', activity: 'Activity', more: 'More', accounts: 'Account', notifications: 'Notifications', insights: 'Insights', bills: 'Bills', invoices: 'Invoices', customers: 'Customers', tasks: 'Tasks', expenses: 'Expenses', settings: 'Settings', help: 'Help', start: 'Welcome', signup: 'Create account', signin: 'Sign in', lock: 'Welcome back', verify: 'Verify your identity' };
+const TITLES = { clients: 'Get paid', recipients: 'Recipients', payments: 'Payments', pay: 'Pay', home: 'Home', cards: 'Cards', activity: 'Activity', more: 'More', accounts: 'Account', notifications: 'Notifications', insights: 'Insights', bills: 'Bills', invoices: 'Invoices', customers: 'Customers', tasks: 'Tasks', expenses: 'Expenses', settings: 'Settings', help: 'Help', start: 'Welcome', signup: 'Create account', signin: 'Sign in', lock: 'Welcome back', verify: 'Verify your identity' };
 const hashParts = () => (location.hash.replace(/^#\/?/, '').split('?')[0] || 'lock').split('/');
 const storage = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* the choice lasts this visit */ } } };
 const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -95,6 +96,7 @@ function Sidebar({ current, onNew, name, todo }) {
 
 export function App({ scenario, initialTheme, desktop = false, look }) {
   const revo = look === 'revo';
+  const next = look === 'next'; // the app designed again (Next.jsx): its own screens, sheets and tab bar
   const wise = look === 'wise'; // its own Home, tabs (Home, Cards, Recipients, Payments) and profile
   const cash = look === 'cash' || revo; // both looks have Pay and the dark amount steps
   const [state, dispatch] = useReducer(reducer, initialState, (s) => (scenario?.seed || []).reduce(reducer, s));
@@ -120,7 +122,7 @@ export function App({ scenario, initialTheme, desktop = false, look }) {
       if (st.at(-1) === key) return;
       if (goingUp.current) { goingUp.current = false; visited.current = [key]; motion.current = 'back'; setParts(next); setOv((o) => ({ ...o, open: false })); return; }
       const isBack = st.at(-2) === key;
-      const tabJump = key === 'pay' || key === 'recipients' || key === 'payments' || !!TABS.find((t) => t.id === key) || AUTH.includes(next[0]) !== AUTH.includes(st.at(-1).split('/')[0]);
+      const tabJump = key === 'pay' || key === 'clients' || key === 'recipients' || key === 'payments' || !!TABS.find((t) => t.id === key) || AUTH.includes(next[0]) !== AUTH.includes(st.at(-1).split('/')[0]);
       if (isBack) st.pop(); else if (tabJump && next.length === 1) visited.current = [key]; else st.push(key);
       motion.current = tabJump && !isBack ? 'fade' : isBack ? 'back' : 'forward';
       setParts(next); setOv((o) => ({ ...o, open: false }));
@@ -133,8 +135,8 @@ export function App({ scenario, initialTheme, desktop = false, look }) {
     if (visited.current.length > 1) return history.back();
     const p = hashParts();
     goingUp.current = true;
-    return go(p.length > 1 ? `#/${p.slice(0, -1).join('/')}` : AUTH.includes(p[0]) ? '#/start' : wise ? (['bills', 'invoices', 'customers', 'expenses'].includes(p[0]) ? '#/payments' : ['settings', 'help', 'tasks'].includes(p[0]) ? '#/more' : '#/home') : TAB_OF[p[0]] === 'home' ? '#/home' : '#/more');
-  }, [go, wise]);
+    return go(p.length > 1 ? `#/${p.slice(0, -1).join('/')}` : AUTH.includes(p[0]) ? '#/start' : next ? '#/home' : wise ? (['bills', 'invoices', 'customers', 'expenses'].includes(p[0]) ? '#/payments' : ['settings', 'help', 'tasks'].includes(p[0]) ? '#/more' : '#/home') : TAB_OF[p[0]] === 'home' ? '#/home' : '#/more');
+  }, [go, wise, next]);
   useEffect(() => { document.title = `${TITLES[route] || 'Lighthouse'} · ${desktop ? 'Lighthouse' : 'Lighthouse iOS'}`; }, [route, desktop]);
 
   const setTheme = useCallback((t) => {
@@ -158,6 +160,7 @@ export function App({ scenario, initialTheme, desktop = false, look }) {
   const app = useMemo(() => ({ state, dispatch, go, back, open, close, faceId, theme, setTheme, preset, desktop, desktopTop, id, cash, wise }), [cash, wise, state, go, back, open, close, faceId, theme, setTheme, preset, desktop, desktopTop]);
 
   const screen = (() => {
+    if (next) return route === 'lock' ? <NLock /> : route === 'cards' ? <NCards /> : route === 'clients' ? <NClients /> : route === 'bills' ? <NBills /> : <NHome />;
     switch (route) {
       case 'home': return wise ? <WiseHome /> : revo ? <RevoHome /> : cash ? <CashHome /> : <Home />;
       case 'pay': return cash ? <Pay /> : <NotFound />;
@@ -187,7 +190,7 @@ export function App({ scenario, initialTheme, desktop = false, look }) {
   const auth = AUTH.includes(route);
   const noTabs = auth || (route === 'cards' && b === 'settings') || (route === 'settings' && a === 'account');
   const camera = route === 'verify' && (a === 'camera' || a === 'selfie');
-  const Overlay = ov.kind ? OVERLAYS[ov.kind] : null;
+  const Overlay = ov.kind ? (next && NEXT_OVERLAYS[ov.kind]) || OVERLAYS[ov.kind] : null;
   const m = motion.current;
 
   return (
@@ -199,7 +202,7 @@ export function App({ scenario, initialTheme, desktop = false, look }) {
           <div className="m-stage">
             <div key={path} className={cx('m-screen-wrap', m === 'fade' ? 'motion-navigate-fade' : m ? 'motion-navigate-axis' : undefined)} data-motion-direction={m === 'back' ? 'back' : undefined}>{screen}</div>
           </div>
-          {!noTabs && (wise ? <WiseTabBar current={WISE_TAB[route]} /> : revo ? <RevoTabBar current={route === 'pay' ? 'pay' : TAB_OF[route] || 'more'} /> : cash ? <CashTabBar current={route === 'pay' ? 'pay' : TAB_OF[route] || 'more'} /> : <TabBar current={TAB_OF[route] || 'more'} onAdd={() => open('actions')} />)}
+          {!noTabs && (next ? <NTabBar current={route} onSend={() => open('n-pay', { mode: 'send' })} /> : wise ? <WiseTabBar current={WISE_TAB[route]} /> : revo ? <RevoTabBar current={route === 'pay' ? 'pay' : TAB_OF[route] || 'more'} /> : cash ? <CashTabBar current={route === 'pay' ? 'pay' : TAB_OF[route] || 'more'} /> : <TabBar current={TAB_OF[route] || 'more'} onAdd={() => open('actions')} />)}
           {!desktop && <div className="m-home-indicator" aria-hidden="true"><span /></div>}
           {Overlay && <Overlay key={`${ov.kind}-${ov.n}`} isOpen={ov.open} onClose={close} {...ov.props} />}
           {(bio === 'checking' || bio === 'done') && (

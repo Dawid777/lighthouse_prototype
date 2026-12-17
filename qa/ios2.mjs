@@ -4,7 +4,9 @@
 import { chromium } from 'playwright';
 import AxeBuilder from '@axe-core/playwright';
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
-import { GROUPS } from '../src/mobile/scenarios.js';
+import { GROUPS as BASE_GROUPS } from '../src/mobile/scenarios.js';
+import { NEXT_GROUPS } from '../src/mobile/next-scenarios.js';
+const GROUPS = process.env.NEXT ? NEXT_GROUPS : BASE_GROUPS;
 
 const BASE = process.env.BASE || 'http://localhost:4173/ios-2/';
 const OUT = process.env.OUT || 'qa/report/ios2';
@@ -35,7 +37,7 @@ for (const [w, h] of sizes) for (const theme of themes) {
       for (const el of top.querySelectorAll('button, a, input, [role=switch], [role=radio]')) {
         const r = el.getBoundingClientRect();
         if (!r.width || !r.height) continue;
-        const scroller = el.closest('.m-chips, .m-tiles, .m-people, .m-wallet');
+        const scroller = el.closest('.m-chips, .m-tiles, .m-people, .m-wallet, .n-rail');
         if (!scroller && (r.right > vw + 1 || r.left < -1)) out.push(`leaves the screen: ${el.textContent.trim().slice(0, 40) || el.getAttribute('aria-label')}`);
         const hit = el.matches('input') ? el.closest('.srn-field-group, .m-search, label')?.getBoundingClientRect() || r : r;
         const after = el.matches('.is-plate') ? 8 : 0;
