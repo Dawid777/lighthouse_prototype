@@ -13,7 +13,7 @@ const check = async (name, fn) => {
   try { await fn(page); if (errors.length) throw new Error(errors[0]); pass += 1; } catch (e) { fails.push(`${name}: ${e.message.split('\n')[0]}`); await page.screenshot({ path: `qa/report/fail-next-${name.replace(/\W+/g, '-')}.png` }).catch(() => {}); }
   await page.close();
 };
-const open = (page, q = '') => page.goto(`${BASE}?bare=1&theme=light${q}`, { waitUntil: 'load' });
+const open = (page, q = '') => page.goto(`${BASE}?bare=1&theme=light${process.env.STYLE ? `&style=${process.env.STYLE}` : ''}${q}`, { waitUntil: 'load' });
 const tap = (page, name, role = 'button') => page.getByRole(role, { name, exact: true }).last().click();
 const tapLike = (page, name, role = 'button') => page.getByRole(role, { name }).last().click();
 const see = (page, text) => page.getByText(text, { exact: false }).first().waitFor({ timeout: 5000 });

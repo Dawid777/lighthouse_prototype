@@ -27,7 +27,7 @@ for (const [w, h] of sizes) for (const theme of themes) {
     const errors = [];
     page.on('console', (m) => { if (m.type() === 'error' && !/rsms|ERR_FAILED|Failed to load resource/.test(m.text())) errors.push(m.text()); });
     page.on('pageerror', (e) => errors.push(String(e)));
-    await page.goto(`${BASE}?screen=${id}&bare=1&theme=${theme}`, { waitUntil: 'load' });
+    await page.goto(`${BASE}?screen=${id}&bare=1&theme=${theme}${process.env.STYLE ? `&style=${process.env.STYLE}` : ''}`, { waitUntil: 'load' });
     await page.waitForTimeout(450);
     await page.screenshot({ path: `${OUT}/${id}-${w}-${theme}.png` });
     const layout = await page.evaluate(() => {

@@ -9,6 +9,7 @@ import { fmt, signed } from '../format.js';
 import { useApp, Sheet, Keypad, Typed, amountOf, Money, IconBtn, focusRing } from './kit.jsx';
 import { PEOPLE, invTotal } from './Money.jsx';
 import { bank } from './NextBank.jsx';
+import { level, say, emojiOf, CountUp, Reaction, QuickAmounts } from './NextStyle.jsx';
 import { Avatar, Line, Act, Switcher, More, Facts, Page, cls, txMark, dayOf, clientsOf, billsDue, openInvoices } from './Next.jsx';
 
 // The new iOS app, second take (Dec 17, 2026): less on every screen, and paying as a conversation.
@@ -60,10 +61,11 @@ function Now() {
       <Icon name="chevron-right" size={16} className="n-line-chevron" />
     </AriaButton>
   );
-  if (app.preset.now === 'none') return null;
+  const calm = level >= 3 ? <p className="g-calm text-body-medium n-quiet">Nothing waits. Enjoy your day ✌️</p> : null;
+  if (app.preset.now === 'none') return calm;
   if (bank.pending) return card('On its way', 'Bank transfer on its way', <><span className="num">{fmt(bank.pending.aed)}</span> AED · {bank.pending.stage === 'wait' ? 'waiting for the bank' : 'changing to USDC'}</>, () => app.open('n-bank'), 'bank');
   if (tasks.length) return card(`Needs you · ${tasks.length} to do`, tasks[0].title, tasks[0].meta, () => app.open('n-needs'), tasks[0].icon || 'file');
-  return null;
+  return calm;
 }
 
 /** Home, after what the other apps put there (Cash App, Mercury, Monzo, Revolut, Wise on Mobbin): the balance with the
@@ -83,7 +85,7 @@ export function CHome() {
         <div className="n-top"><AriaButton aria-label="Your profile" onPress={() => app.open('n-profile')} className={cls('n-me')}><Avatar name={`${state.settings.first} ${state.settings.last}`} /></AriaButton></div>
         <section className="n-balance c-balance" aria-label="Balance">
           <span className="text-body-medium n-quiet">Total · USDC</span>
-          <h1 className="n-balance-value">{load === 'loading' ? '…' : <Money value={empty ? 0 : total(state)} />}</h1>
+          <h1 className="n-balance-value">{load === 'loading' ? '…' : level >= 1 ? <CountUp value={empty ? 0 : total(state)} /> : <Money value={empty ? 0 : total(state)} />}</h1>
           <span className="text-body-small n-quiet">{load === 'error' ? 'We couldn’t load your money. It is safe.' : empty ? 'Add money to start' : <><span className="num">{fmt(operating.available)}</span> ready to spend</>}</span>
         </section>
         <div className="n-acts">
@@ -98,7 +100,7 @@ export function CHome() {
             <section className="n-day" aria-label="Accounts">
               <h2 className="text-body-small n-quiet">Accounts</h2>
               <ul className="n-list">
-                {state.accounts.map((a) => <Line key={a.id} lead={<Avatar icon={a.id === 'reserve' ? 'vault' : 'bank'} />} title={a.name} sub={a.id === 'reserve' ? 'Set aside' : <><span className="num">{fmt(a.available)}</span> ready to spend</>} value={fmt(a.balance)} onPress={() => setAcc(a.id)} />)}
+                {state.accounts.map((a) => <Line key={a.id} lead={<Avatar icon={a.id === 'reserve' ? 'vault' : 'bank'} emoji={emojiOf(a.id)} />} title={a.name} sub={a.id === 'reserve' ? 'Set aside' : <><span className="num">{fmt(a.available)}</span> ready to spend</>} value={fmt(a.balance)} onPress={() => setAcc(a.id)} />)}
               </ul>
             </section>
             {app.preset.recent ? (
@@ -195,7 +197,7 @@ export function CActivity() {
       {extra.length > 0 && <div className="c-chips" role="group" aria-label="Filters on">{extra.map(([text, off]) => <AriaButton key={text} aria-label={`${text}. Remove`} onPress={off} className={cls('n-chip text-label-medium')}>{text}<Icon name="close" size={16} /></AriaButton>)}</div>}
       {list.length > 0 && narrowed && <p className="c-sum text-body-small n-quiet"><span>{list.length} payments</span>{sum(1) > 0 && <span className="num">in {signed(sum(1))}</span>}{sum(-1) < 0 && <span className="num">out {signed(sum(-1))}</span>}</p>}
       {!list.length ? (
-        <div className="n-empty"><Avatar icon={all.length ? 'search' : 'receipt'} size="l" /><h2 className="text-body-strong-large">{all.length ? 'Nothing matches' : 'Nothing moved yet'}</h2><p className="text-body-medium n-quiet">{all.length ? 'Try fewer filters or another word.' : 'Payments show here as they happen.'}</p>{all.length > 0 && <Button size="m" variant="outlined" tone="secondary" onPress={clear}>Clear filters</Button>}</div>
+        <div className="n-empty"><Avatar icon={all.length ? 'search' : 'receipt'} size="l" /><h2 className="text-body-strong-large">{all.length ? 'Nothing matches' : say('Nothing moved yet', 'Quiet in here')}</h2><p className="text-body-medium n-quiet">{all.length ? 'Try fewer filters or another word.' : 'Payments show here as they happen.'}</p>{all.length > 0 && <Button size="m" variant="outlined" tone="secondary" onPress={clear}>Clear filters</Button>}</div>
       ) : (
         <>
           {days.map(([d, items]) => (
@@ -316,6 +318,7 @@ function AmountSheet({ isOpen, onClose, mode, who, business, bill, onDone }) {
           <p className={cx('text-body-small', over ? 'n-danger' : 'n-quiet')} role={over ? 'alert' : undefined}>{over ? `You have ${fmt(available)} USDC in ${acc.name}` : send ? `${fmt(available)} USDC in ${acc.name}` : business ? 'They get an invoice' : 'They get a request in the chat'}</p>
           {send && <AriaButton onPress={() => setFrom(from === 'operating' ? 'reserve' : 'operating')} aria-label={`From ${acc.name}. Change`} className={cls('n-chip text-label-medium')}>From {acc.name}<Icon name="switch-horizontal" size={16} /></AriaButton>}
           <label className="n-field c-ref"><span className="text-body-small n-quiet">{business ? 'Reference' : 'Note, if you like'}</span><input className="text-body-large" aria-label={business ? 'Reference' : 'Note'} placeholder={business ? 'Invoice number or what it’s for' : 'Dinner, rent, thanks…'} value={note} onChange={(e) => setNote(e.target.value)} /></label>
+          {!business && !bill && <QuickAmounts onPick={setText} />}
           <Keypad value={text} onChange={setText} />
         </div>
       )}
@@ -348,19 +351,20 @@ export function CThread({ name: raw = '', action }) {
     <div className="m-screen n-page c-thread">
       <ThreadBar name={name} sub="Lighthouse account" />
       <div className="m-scroll c-chat" id="main" tabIndex={0} role="log" aria-label={`Payments with ${name}`}>
-        {!items.length && <div className="n-empty"><Avatar name={name} size="xl" /><p className="text-body-medium n-quiet">Nothing between you and {name.split(' ')[0]} yet. Send or ask for money below.</p></div>}
+        {!items.length && <div className="n-empty"><Avatar name={name} size="xl" /><p className="text-body-medium n-quiet">{say(`Nothing between you and ${name.split(' ')[0]} yet. Send or ask for money below.`, `Nothing between you two yet. Break the ice 👇`)}</p></div>}
         {items.map((x) => {
           const head = x.day !== day; day = x.day;
           return (
             <React.Fragment key={x.id}>
               {head && <p className="c-chat-day text-body-small n-quiet">{x.day}</p>}
-              <div className={cx('c-bubble', x.dir === 'out' ? 'is-out' : 'is-in', x.kind === 'request' && 'is-ask', x.time === 'Now' && 'motion-enter-pop')}>
+              <div className={cx('c-bubble', x.dir === 'out' ? 'is-out' : 'is-in', x.kind === 'request' && 'is-ask', x.time === 'Now' && 'motion-enter-pop is-new')}>
                 <span className="text-body-small c-bubble-label">{x.kind === 'request' ? 'You asked for' : x.dir === 'out' ? 'You sent' : 'You got'}</span>
                 <Money value={x.amount} className="c-bubble-value" />
                 {x.note && <span className="text-body-medium">{x.note}</span>}
                 <span className="text-body-small c-bubble-label">{x.kind === 'request' ? 'Waiting · ' : ''}{x.time}</span>
                 {x.kind === 'request' && <AriaButton onPress={() => cancel(x.id)} className={cls('n-chip text-label-medium')}>Cancel</AriaButton>}
               </div>
+              {x.kind !== 'request' && <Reaction id={x.id} out={x.dir === 'out'} />}
             </React.Fragment>
           );
         })}

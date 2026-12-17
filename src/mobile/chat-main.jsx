@@ -8,6 +8,9 @@ import '../styles/app.css';
 import '../styles/prototype-panel.css';
 import './mobile.css';
 import './next.css';
+import '@fontsource-variable/bricolage-grotesque';
+import './style.css';
+import { level, applyAccent } from './NextStyle.jsx';
 import { App } from './App.jsx';
 import { CHAT_GROUPS, CHAT_SCREENS } from './chat-scenarios.js';
 import { PrototypeHost, otherPrototypes, openScenario, FRAMED } from '../serenity/PrototypePanel.jsx';
@@ -18,11 +21,13 @@ import { PrototypeHost, otherPrototypes, openScenario, FRAMED } from '../serenit
 // PrototypePanel with the width and the scenarios. ?screen=<id> opens one screen or state, ?theme=dark or light the mode,
 // ?bare=1 the app alone.
 const params = new URLSearchParams(location.search);
-const theme = params.get('theme');
+const theme = params.get('theme') || (level >= 1 ? 'dark' : null); // the steps of character are Dark first
 if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme;
 // In the frame (and alone on a desktop, ?bare) the app draws the status bar and the home indicator of the iPhone itself.
 if (FRAMED || params.has('bare')) document.documentElement.classList.add('m-chrome');
 document.documentElement.classList.add('n-next');
+for (let i = 1; i <= level; i += 1) document.documentElement.classList.add(`g-${i}`);
+applyAccent();
 
 const groups = [...CHAT_GROUPS.map(([name, items]) => ({ name, items: items.map(({ id, label }) => ({ id, label })) })), otherPrototypes('ios-8')];
 createRoot(document.getElementById('root')).render(

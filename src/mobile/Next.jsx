@@ -9,6 +9,7 @@ import { fmt, signed } from '../format.js';
 import { useApp, Sheet, Flow, Keypad, Typed, amountOf, Money, IconBtn, Result, ProtoNote, focusRing } from './kit.jsx';
 import { PEOPLE, invTotal } from './Money.jsx';
 import { bank, BankPill } from './NextBank.jsx';
+import { emojiOf, AccentPicker, say } from './NextStyle.jsx';
 
 // Lighthouse iOS, designed again from nothing (Dec 17, 2026). Mobile only, in the black, white and grey of Serenity.
 // What the owner does most is on top: see the money and what moved, send it, ask for it. The rest waits one tap away,
@@ -29,7 +30,8 @@ export const openInvoices = (state, name) => state.invoices.filter((i) => (!name
 export const billsDue = (state) => state.bills.filter((b) => b.group === 'inbox' && b.status !== 'Draft');
 
 /** A round mark: initials on one of four greys picked from the name, or an icon. */
-export function Avatar({ name = '', icon, size = 'm', tone, square }) {
+export function Avatar({ name = '', icon, size = 'm', tone, square, emoji = emojiOf(name) }) {
+  if (emoji) return <span aria-hidden="true" className={cx('n-av is-emoji', `n-av--${size}`)}>{emoji}</span>;
   return <span aria-hidden="true" className={cx('n-av', `n-av--${size}`, square && 'is-square', icon ? cx('is-icon', tone && `is-${tone}`) : `n-av--${shade(name)}`)}>{icon ? <Icon name={icon} size={size === 'm' ? 20 : 24} /> : initials(name)}</span>;
 }
 
@@ -541,6 +543,7 @@ export function ProfileSheet({ isOpen, onClose }) {
     <Sheet isOpen={isOpen} onClose={onClose} title="You" tall>
       <div className="n-hero"><Avatar name={name} size="xl" /><h3 className="n-h2">{name}</h3><span className="text-body-medium n-quiet">Firefly LLC · {state.settings.email}</span></div>
       <Switcher label="Appearance" items={[['system', 'Auto'], ['light', 'Light'], ['dark', 'Dark']]} value={app.theme} onChange={app.setTheme} />
+      <AccentPicker />
       {!app.chat && <>
       <ul className="n-list">
         <Line lead={<Avatar icon="check-circle" />} title="Needs you" sub={`${state.tasks.filter((t) => t.status === 'To do').length} tasks`} chevron onPress={() => app.open('n-needs')} />
@@ -567,7 +570,7 @@ export function NLock() {
   return (
     <div className="m-screen n-page n-lock">
       <div className="n-lock-mark"><Jewel size={32} /></div>
-      <div className="n-hero"><Avatar name={name} size="xl" /><h1 className="n-title">Hi, {app.state.settings.first}</h1><span className="text-body-medium n-quiet">Your money is where you left it.</span></div>
+      <div className="n-hero"><Avatar name={name} size="xl" /><h1 className="n-title">Hi, {app.state.settings.first}{say('', ' 👋')}</h1><span className="text-body-medium n-quiet">{say('Your money is where you left it.', 'Your money missed you.')}</span></div>
       <div className="n-lock-foot"><Button size="l" isPending={busy} onPress={signIn}>Sign in with Face ID</Button><Button size="l" variant="outlined" tone="secondary" onPress={() => app.go('#/signin')}>Use a code from your email</Button><AriaButton onPress={() => app.go('#/start')} className={cls('n-textbtn text-body-strong-medium')}>Not you?</AriaButton></div>
     </div>
   );
