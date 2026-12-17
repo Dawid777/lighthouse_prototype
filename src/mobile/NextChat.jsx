@@ -1,14 +1,14 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Button as AriaButton, Link as AriaLink } from 'react-aria-components';
 import { Button, cx } from '../serenity/Button.jsx';
-import { Switch } from '../serenity/Data.jsx';
+import { Switch, CardThumb } from '../serenity/Data.jsx';
 import { toast } from '../serenity/Overlays.jsx';
 import { Icon } from '../icons.jsx';
 import { total } from '../data.js';
 import { fmt, signed } from '../format.js';
 import { useApp, Sheet, Keypad, Typed, amountOf, Money, IconBtn, focusRing } from './kit.jsx';
 import { PEOPLE, invTotal } from './Money.jsx';
-import { BankPill } from './NextBank.jsx';
+import { bank } from './NextBank.jsx';
 import { Avatar, Line, Act, Switcher, More, Facts, Page, cls, txMark, dayOf, clientsOf, billsDue, openInvoices } from './Next.jsx';
 
 // The new iOS app, second take (Dec 17, 2026): less on every screen, and paying as a conversation.
@@ -49,6 +49,35 @@ const href = (name, action) => `#/${person(name) ? 'chat' : 'biz'}/${encodeURICo
 
 // ───────────────────────────────────────────── Home: the balance and what may need you
 
+/** One card, never more: what matters most right now. A transfer on its way, then a task, then a late invoice; when
+    nothing waits, the month so far. */
+function Now() {
+  const app = useApp();
+  const { state } = app;
+  const tasks = state.tasks.filter((t) => t.status === 'To do');
+  const late = openInvoices(state).find((i) => i.status === 'overdue');
+  const card = (label, title, sub, onPress, icon) => (
+    <AriaButton onPress={onPress} className={cls('c-now')}>
+      <Avatar icon={icon} />
+      <span className="n-line-text"><span className="text-body-small n-quiet">{label}</span><span className="text-body-strong-medium">{title}</span><span className="text-body-small n-quiet">{sub}</span></span>
+      <Icon name="chevron-right" size={16} className="n-line-chevron" />
+    </AriaButton>
+  );
+  const calm = app.preset.now === 'month'; // the scenario that shows the card of a day when nothing waits
+  if (calm) { /* falls through to the month */ } else
+  if (bank.pending) return card('On its way', 'Bank transfer on its way', <><span className="num">{fmt(bank.pending.aed)}</span> AED · {bank.pending.stage === 'wait' ? 'waiting for the bank' : 'changing to USDC'}</>, () => app.open('n-bank'), 'bank');
+  else if (tasks.length) return card(`Needs you · ${tasks.length} to do`, tasks[0].title, tasks[0].meta, () => app.open('n-needs'), tasks[0].icon || 'file');
+  else if (late) return card('Late invoice', `${late.customer} owes ${fmt(invTotal(late))}`, `${late.id} · was due ${late.due}`, () => app.open('n-invoice', { id: late.id }), 'file');
+  const { moneyIn, moneyOut, label } = state.month;
+  const max = Math.max(moneyIn, moneyOut, 1);
+  return (
+    <AriaButton onPress={() => app.open('n-month')} className={cls('c-now c-now--month')}>
+      <span className="c-now-head"><span className="text-body-small n-quiet">{label}</span><Icon name="chevron-right" size={16} className="n-line-chevron" /></span>
+      {[['In', moneyIn], ['Out', moneyOut]].map(([name, value]) => <span key={name} className="c-now-bar"><span className="text-body-small n-quiet">{name}</span><span className="n-meter" aria-hidden="true"><span style={{ width: `${(value / max) * 100}%` }} /></span><span className="text-body-strong-medium num">{fmt(value)}</span></span>)}
+    </AriaButton>
+  );
+}
+
 export function CHome() {
   const app = useApp();
   const { state } = app;
@@ -59,7 +88,7 @@ export function CHome() {
   const [menu, setMenu] = useState(false);
   const account = state.accounts.find((a) => a.id === acct);
   const operating = state.accounts.find((a) => a.id === 'operating');
-  const needs = state.tasks.filter((t) => t.status === 'To do').length;
+  const card = state.cards.find((c) => c.id === 'c3') || state.cards.find((c) => c.listed !== false);
   const open = openInvoices(state);
   const due = billsDue(state);
   const lateIn = open.filter((i) => i.status === 'overdue').length;
@@ -69,7 +98,6 @@ export function CHome() {
       <div className="m-scroll" id="main" tabIndex={0} role="region" aria-label="Home">
         <div className="n-top">
           <AriaButton aria-label="Your profile" onPress={() => app.open('n-profile')} className={cls('n-me')}><Avatar name={`${state.settings.first} ${state.settings.last}`} /></AriaButton>
-          {needs > 0 && !empty && <AriaButton onPress={() => app.open('n-needs')} className={cls('n-needs text-label-medium')}><span className="n-dot" aria-hidden="true" />{needs} to do<Icon name="chevron-right" size={16} /></AriaButton>}
         </div>
         <section className="n-balance c-balance" aria-label="Balance">
           <AriaButton onPress={() => setPick(true)} className={cls('n-pick text-body-medium')}>{account ? account.name : 'All accounts'} · USDC<Icon name="chevron-down" size={16} /></AriaButton>
@@ -82,11 +110,14 @@ export function CHome() {
           <Act icon="plus" label="Add" onPress={() => app.open('n-add')} />
           <Act icon="more" label="More" onPress={() => setMenu(true)} />
         </div>
-        <BankPill />
         {load === 'error' ? <Button size="m" variant="outlined" tone="secondary" onPress={() => toast('Trying again')}>Try again</Button> : !empty && load !== 'loading' && (
-          <div className="c-tiles">
-            <AriaLink href="#/clients" className={cls('c-tile')}><span className="text-body-small n-quiet">Owed to you</span><Money value={open.reduce((s, i) => s + invTotal(i), 0)} className="c-tile-value" /><span className={cx('text-body-small', lateIn ? 'n-danger' : 'n-quiet')}>{lateIn ? `${lateIn} late` : `${open.length} invoice${open.length === 1 ? '' : 's'}`}</span></AriaLink>
-            <AriaLink href="#/bills" className={cls('c-tile')}><span className="text-body-small n-quiet">To pay</span><Money value={due.reduce((s, b) => s + b.amount, 0)} className="c-tile-value" /><span className={cx('text-body-small', lateOut ? 'n-danger' : 'n-quiet')}>{lateOut ? `${lateOut} late` : `${due.length} bill${due.length === 1 ? '' : 's'}`}</span></AriaLink>
+          <div className="c-below">
+            <Now />
+            <div className="c-tiles">
+              <AriaLink href="#/clients" className={cls('c-tile')}><span className="text-body-small n-quiet">Owed to you</span><Money value={open.reduce((s, i) => s + invTotal(i), 0)} className="c-tile-value" /><span className={cx('text-body-small', lateIn ? 'n-danger' : 'n-quiet')}>{lateIn ? `${lateIn} late` : `${open.length} invoice${open.length === 1 ? '' : 's'}`}</span></AriaLink>
+              <AriaLink href="#/bills" className={cls('c-tile')}><span className="text-body-small n-quiet">To pay</span><Money value={due.reduce((s, b) => s + b.amount, 0)} className="c-tile-value" /><span className={cx('text-body-small', lateOut ? 'n-danger' : 'n-quiet')}>{lateOut ? `${lateOut} late` : `${due.length} bill${due.length === 1 ? '' : 's'}`}</span></AriaLink>
+            </div>
+            {card && <AriaLink href="#/cards" className={cls('c-card')}><CardThumb design={card.design} frozen={card.frozen} /><span className="n-line-text"><span className="text-body-strong-medium">{card.name} ••{card.last4}</span><span className="text-body-small n-quiet">{card.frozen ? 'Frozen' : <><span className="num">{fmt(card.balance)}</span> left to spend</>}</span></span><Icon name="chevron-right" size={16} className="n-line-chevron" /></AriaLink>}
           </div>
         )}
       </div>

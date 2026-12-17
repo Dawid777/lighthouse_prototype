@@ -255,3 +255,15 @@ a.c-tile[data-pressed] { background: var(--color-fill-secondary-pressed); }
 .n-track li.is-done, .n-track li.is-now { color: var(--color-text-primary); }
 .n-track li.is-done .n-track-dot { background: var(--color-fill-inverse-default); color: var(--color-icon-oninverse-default); box-shadow: none; }
 .n-track li.is-now .n-track-dot { box-shadow: inset 0 0 0 var(--size-6) var(--color-fill-inverse-default); }
+
+/* Home of the second take: the balance in the air, the rest by the thumb */
+.n-home .c-balance { margin-block: auto; padding-block: var(--gap-16); }
+.c-below { display: flex; flex-direction: column; gap: var(--gap-12); flex-shrink: 0; }
+.c-now, .c-card { display: flex; align-items: center; gap: var(--gap-12); width: 100%; padding: var(--gap-12) var(--gap-16) var(--gap-12) var(--gap-12); border: var(--stroke-none); border-radius: var(--radius-container-xl); background: var(--color-surface-sunken); color: var(--color-text-primary); text-align: start; cursor: pointer; }
+:is(.c-now, .c-card)[data-pressed] { background: var(--color-fill-secondary-pressed); }
+.c-now .n-av.is-icon { background: var(--color-surface-default); }
+.c-now--month { flex-direction: column; align-items: stretch; gap: var(--gap-8); padding: var(--gap-16); }
+.c-now-head { display: flex; align-items: center; justify-content: space-between; }
+.c-now-bar { display: grid; grid-template-columns: var(--size-32) 1fr auto; align-items: center; gap: var(--gap-12); }
+.c-now-bar .n-meter { margin: var(--gap-0); background: var(--color-fill-secondary-pressed); }
+.c-card .lh-card-thumb { flex: none; width: var(--size-56); height: var(--size-36); margin: var(--gap-0) var(--gap-4); border-radius: var(--size-6); }

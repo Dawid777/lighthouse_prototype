@@ -7,6 +7,7 @@ export const CHAT_GROUPS = [
   ['Start', from('start', 'signup', 'signup-code', 'signup-faceid', 'verify', 'verify-document', 'verify-camera', 'verify-selfie', 'verify-done', 'lock', 'signin')],
   ['Home', [
     ...from('home', 'home-empty', 'home-loading', 'home-error'),
+    { id: 'home-late', label: 'Home: no tasks, a late invoice', route: 'home', seed: [{ type: 'tasks-clear' }] }, { id: 'home-month', label: 'Home: nothing waits, the month', route: 'home', preset: { now: 'month' } },
     { id: 'who-send', label: 'Send: who', route: 'home', overlay: ['c-who', { mode: 'send' }] }, { id: 'who-request', label: 'Request: who', route: 'home', overlay: ['c-who', { mode: 'request' }] },
     ...from('add', 'add-bank', 'add-bank-amount', 'add-bank-min', 'add-bank-details', 'add-bank-expired', 'add-bank-waiting', 'add-bank-converting', 'add-bank-added', 'move', 'needs', 'task', 'profile', 'month', 'details', 'security', 'notify', 'help'),
   ]],
