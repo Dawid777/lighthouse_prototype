@@ -8,12 +8,12 @@
     {
       "source": "/",
       "has": [{ "type": "host", "value": "lighthouse-three.*\\.vercel\\.app" }],
-      "destination": "/ios-10/",
+      "destination": "/ios-12/",
       "permanent": false
     },
     {
-      "source": "/ios-10",
-      "destination": "/ios-10/",
+      "source": "/ios-12",
+      "destination": "/ios-12/",
       "permanent": false
     },
     {

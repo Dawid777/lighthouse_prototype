@@ -5,7 +5,7 @@ const browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome'
 const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
 let pass = 0; const fails = [];
 const CHAT = !!process.env.CHAT; // the second take (/ios-8/): its own ways to pay and to read activity
-const THREE = !!process.env.THREE; // three tabs (/ios-10/), with CHAT=1: Activity opens from Home, Get paid and Bills from Payments
+const THREE = !!process.env.THREE; // three tabs (/ios-12/), with CHAT=1: Activity opens from Home, Get paid and Bills from Payments
 const SKIP = THREE ? ['tabs', 'send to a person', 'send more than you have', 'request from a client', 'filter and search activity', 'a client and an invoice', 'switch the balance', 'chat: tabs', 'chat: an account, the month and the rest from Home', 'chat: paperwork'] : CHAT ? ['tabs', 'send to a person', 'send more than you have', 'request from a client', 'filter and search activity', 'a client and an invoice', 'switch the balance'] : [];
 const check = async (name, fn) => {
   if (SKIP.includes(name)) return;

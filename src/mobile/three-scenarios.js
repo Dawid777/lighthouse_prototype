@@ -1,4 +1,4 @@
-// The screens and states of the new iOS app with three tabs (/ios-10/): Home, Payments, Cards. Plain JS, so the QA scripts read it too.
+// The screens and states of the new iOS app with three tabs (/ios-12/): Home, Payments, Cards. Plain JS, so the QA scripts read it too.
 // Grouped by the tab a screen belongs to, in the order a person meets them.
 import { NEXT_SCREENS } from './next-scenarios.js';
 import { CHAT_SCREENS } from './chat-scenarios.js';

@@ -126,7 +126,7 @@ export function App({ scenario, initialTheme, desktop = false, look }) {
       if (st.at(-1) === key) return;
       if (goingUp.current) { goingUp.current = false; visited.current = [key]; motion.current = 'back'; setParts(next); setOv((o) => ({ ...o, open: false })); return; }
       const isBack = st.at(-2) === key;
-      // With three tabs (/ios-10/) only Home, Payments and Cards are tabs: Activity, Get paid and Bills are screens one step in, with Back.
+      // With three tabs (/ios-12/) only Home, Payments and Cards are tabs: Activity, Get paid and Bills are screens one step in, with Back.
       const tabJump = (three ? THREE_TABS.some(([id]) => id === key) : key === 'pay' || key === 'paper' || key === 'clients' || key === 'recipients' || key === 'payments' || !!TABS.find((t) => t.id === key)) || AUTH.includes(next[0]) !== AUTH.includes(st.at(-1).split('/')[0]);
       if (isBack) st.pop(); else if (tabJump && next.length === 1) visited.current = [key]; else st.push(key);
       motion.current = tabJump && !isBack ? 'fade' : isBack ? 'back' : 'forward';

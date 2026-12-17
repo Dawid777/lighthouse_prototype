@@ -21,7 +21,7 @@ import { Avatar, Line, Act, Switcher, More, Facts, Page, cls, txMark, dayOf, cli
 //   · Businesses (square marks): a ledger. Bills and invoices as documents, Pay and Invoice at the bottom; paying asks
 //     for a reference and shows the details to check before Face ID.
 
-// The same app with three tabs (/ios-10/, Dec 17, 2026): Home, Payments, Cards.
+// The same app with three tabs (/ios-12/, Dec 17, 2026): Home, Payments, Cards.
 // - Paperwork is folded into Payments: what is owed to the owner and what the owner owes are two numbers above the list
 //   (they open Get paid and Bills); the businesses under them already come with the late ones first.
 // - Activity leaves the tab bar: Home shows the latest three payments with See all, and a search button; Activity opens
@@ -29,7 +29,8 @@ import { Avatar, Line, Act, Switcher, More, Facts, Page, cls, txMark, dayOf, cli
 // - Expenses and the month open from More in Activity.
 // - Going deeper keeps the tab bar, with the tab the screen belongs to chosen; only a chat and a ledger, which have their
 //   own Request / Send and Invoice / Pay bar at the bottom, take its place.
-export const three = /\/ios-10(\/|$)/.test(location.pathname);
+// VITE_THREE=1 builds the same app for a host that does not keep the address (a copy published as one page).
+export const three = import.meta.env.VITE_THREE === '1' || /\/ios-12(\/|$)/.test(location.pathname);
 let searchFirst = false; // Home's search button opens Activity with the search field ready
 
 const person = (name) => PEOPLE.some((p) => p.full === name) || NEW_PEOPLE.has(name);
