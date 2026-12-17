@@ -9,7 +9,7 @@ import { fmt, signed } from '../format.js';
 import { useApp, Sheet, Keypad, Typed, amountOf, Money, IconBtn, focusRing } from './kit.jsx';
 import { PEOPLE, invTotal } from './Money.jsx';
 import { bank } from './NextBank.jsx';
-import { level, say, emojiOf, CountUp, Reaction, QuickAmounts } from './NextStyle.jsx';
+import { level, say, emojiOf, CountUp, Reaction, QuickAmounts, Aurora } from './NextStyle.jsx';
 import { Avatar, Line, Act, Switcher, More, Facts, Page, cls, txMark, dayOf, clientsOf, billsDue, openInvoices } from './Next.jsx';
 
 // The new iOS app, second take (Dec 17, 2026): less on every screen, and paying as a conversation.
@@ -81,6 +81,7 @@ export function CHome() {
   const { moneyIn, moneyOut, label } = state.month;
   return (
     <div className="m-screen n-page n-home">
+      <Aurora />
       <div className="m-scroll" id="main" tabIndex={0} role="region" aria-label="Home">
         <div className="n-top"><AriaButton aria-label="Your profile" onPress={() => app.open('n-profile')} className={cls('n-me')}><Avatar name={`${state.settings.first} ${state.settings.last}`} /></AriaButton></div>
         <section className="n-balance c-balance" aria-label="Balance">

@@ -8,7 +8,7 @@ import { focusRing } from './kit.jsx';
 //   1  Still black and white: a display typeface for numbers and titles, the balance counts up, a sheen on the card,
 //      a new bubble pops, Dark first with a true black.
 //   2  Yours: emoji for people and accounts, an accent colour the owner picks, reactions and quick amounts in a chat.
-//   3  A mood: a soft gradient behind the balance and the result, glossy shapes in empty states, looser words.
+//   3  A mood: an aurora behind the balance on Home, a little glass (Home cards, the tab bar, sheets), a soft gradient behind the result, glossy shapes in empty states, looser words.
 // These leave Serenity on purpose (a typeface, colours and gradients that are not tokens), so they are explorations.
 
 // Only the third step became a prototype, at its own address (/ios-9/). /ios-8/ stays as it was (level 0).
@@ -34,17 +34,17 @@ export function CountUp({ value, className }) {
   return <span className={cx('m-money num', className)} aria-label={fmt(value)}>{whole}<span className="m-money-cents">.{cents}</span></span>;
 }
 
-const ACCENTS = [['mono', 'Black and white'], ['violet', 'Violet', '#6d4aff', '#ffffff', '#ff7ac6'], ['lime', 'Lime', '#b8f400', '#1a1a1a', '#3ddc97'], ['coral', 'Coral', '#ff6a55', '#1a1a1a', '#ffb347'], ['blue', 'Blue', '#2f6bff', '#ffffff', '#35d0ff']];
+const ACCENTS = [['mono', 'Black and white'], ['violet', 'Violet', '#6d4aff', '#ffffff', '#ff7ac6', '#4f8bff'], ['lime', 'Lime', '#b8f400', '#1a1a1a', '#3ddc97', '#3dc8dc'], ['coral', 'Coral', '#ff6a55', '#1a1a1a', '#ffb347', '#ff5fa2'], ['blue', 'Blue', '#2f6bff', '#ffffff', '#35d0ff', '#7a5cff']];
 const read = () => { try { return localStorage.getItem('lh-accent'); } catch { return null; } };
 export function applyAccent(id = read() || 'violet') {
   if (level < 2) return 'mono';
-  const [, , colour, on, second] = ACCENTS.find(([x]) => x === id) || ACCENTS[1];
+  const [, , colour, on, second, third] = ACCENTS.find(([x]) => x === id) || ACCENTS[1];
   const root = document.documentElement;
   const tokens = ['--color-fill-inverse-default', '--color-fill-inverse-hover', '--color-fill-inverse-pressed'];
-  if (!colour) { [...tokens, '--color-text-oninverse-default', '--color-icon-oninverse-default', '--g-accent', '--g-accent2'].forEach((t) => root.style.removeProperty(t)); return id; }
+  if (!colour) { [...tokens, '--color-text-oninverse-default', '--color-icon-oninverse-default', '--g-accent', '--g-accent2', '--g-accent3'].forEach((t) => root.style.removeProperty(t)); return id; }
   tokens.forEach((t) => root.style.setProperty(t, colour));
   root.style.setProperty('--color-text-oninverse-default', on); root.style.setProperty('--color-icon-oninverse-default', on);
-  root.style.setProperty('--g-accent', colour); root.style.setProperty('--g-accent2', second);
+  root.style.setProperty('--g-accent', colour); root.style.setProperty('--g-accent2', second); root.style.setProperty('--g-accent3', third);
   return id;
 }
 
@@ -58,6 +58,12 @@ export function AccentPicker() {
       {ACCENTS.map(([id, name, colour]) => <AriaButton key={id} aria-label={name} aria-pressed={at === id} onPress={() => pick(id)} className={(s) => cx('g-accent', at === id && 'is-on', focusRing(s))}><span style={colour ? { background: colour } : undefined} /></AriaButton>)}
     </div>
   );
+}
+
+/** Behind the balance on Home: three soft lights in the owner's colours that drift slowly (an aurora). Still with reduced motion. */
+export function Aurora() {
+  if (level < 3) return null;
+  return <div className="g-aurora" aria-hidden="true"><span /><span /><span /></div>;
 }
 
 const REACTS = new Map();
