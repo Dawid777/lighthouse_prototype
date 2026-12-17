@@ -90,16 +90,16 @@
 :root.k-cash .k-btn.is-ink[data-pressed] { background: #1c1c1e; }
 :root.k-cash .k-btn[data-disabled] { opacity: 0.45; cursor: default; }
 
-/* After the amount: To and For */
-:root.k-cash .k-tofor { display: flex; flex-direction: column; border-radius: var(--radius-container-l); background: var(--color-surface-sunken); }
-:root.k-cash .k-tofor-row { display: flex; align-items: center; gap: var(--gap-12); min-height: var(--size-56); padding: var(--gap-0) var(--gap-16); cursor: text; }
-:root.k-cash .k-tofor-row + .k-tofor-row { border-top: var(--stroke-default) solid var(--color-stroke-subtle); }
-:root.k-cash .k-tofor-row > span { flex: none; width: var(--size-32); }
-:root.k-cash .k-tofor-row input { flex: 1 1 0; min-width: var(--size-0); border: var(--stroke-none); background: none; outline: none; color: var(--color-text-primary); font: inherit; }
-:root.k-cash .k-tofor-row input::placeholder { color: var(--color-text-secondary); }
-:root.k-cash .k-tofor-row:focus-within { box-shadow: inset 0 0 0 var(--size-2) var(--color-stroke-focus-neutral); border-radius: var(--radius-container-l); }
-:root.k-cash .k-radio { flex: none; display: inline-flex; align-items: center; justify-content: center; width: var(--size-24); height: var(--size-24); border-radius: var(--radius-control-full); box-shadow: inset 0 0 0 var(--stroke-strong) var(--color-stroke-default); }
-:root.k-cash .k-radio.is-on { background: var(--color-fill-inverse-default); color: var(--color-icon-oninverse-default); box-shadow: none; }
+/* After the amount: To and For (both takes use this sheet) */
+:root:is(.k-cash, .k-ugly) .k-tofor { display: flex; flex-direction: column; border-radius: var(--radius-container-l); background: var(--color-surface-sunken); }
+:root:is(.k-cash, .k-ugly) .k-tofor-row { display: flex; align-items: center; gap: var(--gap-12); min-height: var(--size-56); padding: var(--gap-0) var(--gap-16); cursor: text; }
+:root:is(.k-cash, .k-ugly) .k-tofor-row + .k-tofor-row { border-top: var(--stroke-default) solid var(--color-stroke-subtle); }
+:root:is(.k-cash, .k-ugly) .k-tofor-row > span { flex: none; width: var(--size-32); }
+:root:is(.k-cash, .k-ugly) .k-tofor-row input { flex: 1 1 0; min-width: var(--size-0); border: var(--stroke-none); background: none; outline: none; color: var(--color-text-primary); font: inherit; }
+:root:is(.k-cash, .k-ugly) .k-tofor-row input::placeholder { color: var(--color-text-secondary); }
+:root:is(.k-cash, .k-ugly) .k-tofor-row:focus-within { box-shadow: inset 0 0 0 var(--size-2) var(--color-stroke-focus-neutral); border-radius: var(--radius-container-l); }
+:root:is(.k-cash, .k-ugly) .k-radio { flex: none; display: inline-flex; align-items: center; justify-content: center; width: var(--size-24); height: var(--size-24); border-radius: var(--radius-control-full); box-shadow: inset 0 0 0 var(--stroke-strong) var(--color-stroke-default); }
+:root:is(.k-cash, .k-ugly) .k-radio.is-on { background: var(--color-fill-inverse-default); color: var(--color-icon-oninverse-default); box-shadow: none; }
 
 /* The tab bar: a small pill in the middle, no words */
 :root.k-cash .k-tabbar { justify-content: center; }

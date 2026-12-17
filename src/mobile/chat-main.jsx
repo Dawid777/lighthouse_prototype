@@ -10,6 +10,9 @@ import './mobile.css';
 import './next.css';
 import '@fontsource-variable/bricolage-grotesque';
 import './style.css';
+import '@fontsource/anton';
+import '@fontsource/permanent-marker';
+import '@fontsource-variable/pixelify-sans';
 import './cashapp.css';
 import './ugly.css';
 import { level, skin, applyAccent } from './NextStyle.jsx';
@@ -24,7 +27,7 @@ import { PrototypeHost, otherPrototypes, openScenario, FRAMED } from '../serenit
 // PrototypeFrame (type app) draws an iPhone at 390, or an iPad from 768, and runs the app inside it; ? opens the
 // PrototypePanel with the width and the scenarios. ?screen=<id> opens one screen or state, ?theme=dark or light the mode,
 // ?bare=1 the app alone.
-const SKINS = { cash: { id: 'ios-10', title: 'Lighthouse iOS, after Cash App', theme: 'light' }, ugly: { id: 'ios-11', title: 'Lighthouse iOS, after Ugly Cash', theme: 'dark' } };
+const SKINS = { cash: { id: 'ios-10', title: 'Lighthouse iOS, after Cash App', theme: 'light' }, ugly: { id: 'ios-11', title: 'Lighthouse iOS, after Ugly Cash', theme: 'light' } };
 const SKIN = SKINS[skin];
 const params = new URLSearchParams(location.search);
 const theme = params.get('theme') || (skin ? SKIN.theme : level >= 1 ? 'dark' : null); // the steps of character are Dark first; a skin starts in the mode its product is known by

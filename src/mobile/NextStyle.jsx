@@ -18,7 +18,7 @@ import { focusRing } from './kit.jsx';
 export const skin = /\/ios-10(\/|$)/.test(location.pathname) ? 'cash' : /\/ios-11(\/|$)/.test(location.pathname) ? 'ugly' : null;
 export const level = skin || /\/ios-9(\/|$)/.test(location.pathname) ? 3 : 0;
 /** A section that was a tab in /ios-8/ and is a page with Back in a skin with fewer tabs. */
-export const folded = (id) => (skin === 'cash' ? ['cards', 'pay', 'paper'] : skin === 'ugly' ? ['paper', 'pay'] : []).includes(id);
+export const folded = (id) => (skin === 'cash' ? ['cards', 'pay', 'paper'] : skin === 'ugly' ? ['cards', 'pay', 'paper'] : []).includes(id);
 /** Looser words at step 3, never on an error or a confirmation. */
 export const say = (plain, loose) => (level >= 3 ? loose : plain);
 
@@ -92,4 +92,15 @@ export function Reaction({ id, out }) {
 export function QuickAmounts({ onPick }) {
   if (level < 2) return null;
   return <div className="n-amount-row" role="group" aria-label="Quick amounts">{['20', '50', '100'].map((v) => <AriaButton key={v} onPress={() => onPick(v)} className={(s) => cx('n-chip text-label-medium', focusRing(s))}>{v}</AriaButton>)}</div>;
+}
+
+/** Behind the first screens of the Ugly Cash take: stickers thrown on a sky, as on a skate deck. Decoration only. */
+export function Decor() {
+  if (skin !== 'ugly') return null;
+  return (
+    <div className="u-decor" aria-hidden="true">
+      <span className="u-sticker is-pink u-d1">1% cashback</span><span className="u-sticker is-yellow u-d2">look! no fees</span><span className="u-sticker is-blue u-d3">usdc</span>
+      <span className="u-sticker is-orange u-d4">send it</span><span className="u-sticker is-black u-d5">get paid</span><span className="u-sticker is-pink u-d6">spend it</span>
+    </div>
+  );
 }

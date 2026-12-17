@@ -9,7 +9,7 @@ import { fmt, signed } from '../format.js';
 import { useApp, Sheet, Flow, Keypad, Typed, amountOf, Money, IconBtn, Result, ProtoNote, focusRing } from './kit.jsx';
 import { PEOPLE, invTotal } from './Money.jsx';
 import { bank, BankPill } from './NextBank.jsx';
-import { emojiOf, AccentPicker, say, folded } from './NextStyle.jsx';
+import { emojiOf, AccentPicker, say, folded, Decor } from './NextStyle.jsx';
 
 // Lighthouse iOS, designed again from nothing (Dec 17, 2026). Mobile only, in the black, white and grey of Serenity.
 // What the owner does most is on top: see the money and what moved, send it, ask for it. The rest waits one tap away,
@@ -569,6 +569,7 @@ export function NLock() {
   const signIn = async () => { setBusy(true); const ok = await app.faceId({ fail: app.preset.fail }); setBusy(false); if (ok) app.go('#/home'); };
   return (
     <div className="m-screen n-page n-lock">
+      <Decor />
       <div className="n-lock-mark"><Jewel size={32} /></div>
       <div className="n-hero"><Avatar name={name} size="xl" /><h1 className="n-title">Hi, {app.state.settings.first}{say('', ' 👋')}</h1><span className="text-body-medium n-quiet">{say('Your money is where you left it.', 'Your money missed you.')}</span></div>
       <div className="n-lock-foot"><Button size="l" isPending={busy} onPress={signIn}>Sign in with Face ID</Button><Button size="l" variant="outlined" tone="secondary" onPress={() => app.go('#/signin')}>Use a code from your email</Button><AriaButton onPress={() => app.go('#/start')} className={cls('n-textbtn text-body-strong-medium')}>Not you?</AriaButton></div>

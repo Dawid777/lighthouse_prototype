@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useSyncExternalStore } from 'react';
 import { Button as AriaButton, Link as AriaLink } from 'react-aria-components';
 import { Button, cx } from '../serenity/Button.jsx';
-import { CardThumb } from '../serenity/Data.jsx';
+import { CardThumb, PaymentCard } from '../serenity/Data.jsx';
 import { toast } from '../serenity/Overlays.jsx';
 import { Icon, Jewel } from '../icons.jsx';
 import { total } from '../data.js';
@@ -234,10 +234,202 @@ function CashTabs({ current }) {
   );
 }
 
-export const SKIN_HOME = { cash: CashHome };
-export const SKIN_TAB_OF = { cash: { home: 'home', cards: 'home', paper: 'home', clients: 'home', bills: 'home', expenses: 'home', pay: 'home', keypad: 'keypad', activity: 'activity' } };
+// ───────────────────────────────────────────── Ugly Cash
+//
+// /ios-11/, after Ugly Cash (the App Store screens of 2026): a clean, light wallet with stickers thrown on it.
+// - Four tabs with words and a sticker in the middle of the bar: Wallet, Apps, Send, Cashback, Activity.
+//   (Ugly Cash has Loyalty and Invite; Lighthouse has cashback and no invites, so the last two are Cashback and Activity.)
+// - Wallet starts with the card itself, then the balance in a white box with a tag for what it earns, then two buttons.
+// - Apps is the place for everything else, each with an Open pill: the accounts, a bank transfer, the paperwork, help.
+// - Send is a dark screen of its own: the amount in a pixel face on a black panel, keys like concrete.
+
+const Grid = () => <Svg><rect x="4" y="4" width="6.5" height="6.5" rx="1.5" /><rect x="13.5" y="4" width="6.5" height="6.5" rx="3.25" /><rect x="4" y="13.5" width="6.5" height="6.5" rx="3.25" /><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5" /></Svg>;
+const Chat = () => <Svg size={20}><path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.6L3 20.5l1.5-5.2A8.5 8.5 0 1 1 21 11.5Z" /></Svg>;
+export const Sticker = ({ tone = 'yellow', className, children }) => <span className={cx('u-sticker', `is-${tone}`, className)}>{children}</span>;
+const Tag = ({ children }) => <span className="u-tag num">{children}</span>;
+const cashback = (state) => {
+  const paid = state.transactions.filter((t) => t.type === 'Reward');
+  const spent = state.cards.filter((c) => c.listed !== false && c.status !== 'Cancelled').slice(0, 5).reduce((s, c) => s + (c.spent || 0), 0); // the cards the Cards screen shows
+  return { paid, earned: paid.filter((t) => t.status === 'Completed').reduce((s, t) => s + t.amount, 0), coming: paid.filter((t) => t.status !== 'Completed').reduce((s, t) => s + t.amount, 0), month: Math.round(spent) / 100, spent };
+};
+
+export function UglyHome() {
+  const app = useApp();
+  const { state } = app;
+  const load = app.preset.load;
+  const empty = load === 'empty' || load === 'error';
+  const hidden = useHidden();
+  const operating = state.accounts.find((a) => a.id === 'operating');
+  const card = state.cards.find((c) => c.id === 'c3') || state.cards.find((c) => c.listed !== false && c.status !== 'Cancelled');
+  const back = cashback(state);
+  return (
+    <div className="m-screen n-page n-home u-wallet">
+      <div className="m-scroll" id="main" tabIndex={0} role="region" aria-label="Wallet">
+        <header className="u-top">
+          <AriaButton aria-label="Your profile" onPress={() => app.open('n-profile')} className={cls('u-logo')}><Jewel size={24} /></AriaButton>
+          <h1 className="lh-visually-hidden">Wallet</h1>
+          <span className="n-head-actions"><HideBtn /><AriaButton aria-label="Help" onPress={() => app.open('n-help')} className={cls('m-iconbtn u-ico')}><Chat /></AriaButton></span>
+        </header>
+        {card && <AriaLink href="#/cards" aria-label={`${card.name}, card ending ${card.last4}. Open your cards`} className={cls('u-plastic')}><PaymentCard name={card.name} last4={card.last4} design={card.design} format={card.type} frozen={card.frozen} /></AriaLink>}
+        <section className="u-box u-balance" aria-label="Balance">
+          <div className="u-box-row"><span className="text-body-strong-medium">Balance</span><span className="u-rate text-body-small">Cashback of <Tag>1%</Tag> on cards<Sticker tone="yellow" className="u-boost">no fees</Sticker></span></div>
+          <p className="u-balance-value">{load === 'loading' ? '…' : hidden ? '••••' : <CountUp value={empty ? 0 : total(state)} />}</p>
+          <span className="u-note text-body-small">{load === 'error' ? 'We couldn’t load your money. It is safe.' : empty ? 'Balance in USDC · add money to start' : <>Balance in USDC · <span className="num">{hidden ? '••••' : fmt(operating.available)}</span> ready to spend</>}</span>
+        </section>
+        <div className="u-two">
+          <AriaButton onPress={() => app.open('n-add')} className={cls('u-btn text-body-strong-medium')}><Icon name="download" size={20} />Add funds</AriaButton>
+          <AriaButton isDisabled={empty} onPress={() => app.open('n-move')} className={cls('u-btn text-body-strong-medium')}><Icon name="switch-horizontal" size={20} />Move</AriaButton>
+        </div>
+        {load === 'error' ? <Button size="m" variant="outlined" tone="secondary" onPress={() => toast('Trying again')}>Try again</Button> : !empty && load !== 'loading' && (
+          <>
+            <AriaLink href="#/rewards" className={cls('u-box u-loyal')}>
+              <span className="u-box-row"><span className="text-body-strong-medium">Cashback this month</span><span className="u-rate text-body-small"><Tag>1%</Tag> back</span></span>
+              <span className="u-loyal-value num">{hidden ? '••••' : fmt(back.month)}</span>
+            </AriaLink>
+            <Now />
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+const AppRow = ({ lead, title, sub, onPress, href: to }) => {
+  const inner = <>{lead}<span className="n-line-text"><span className="n-line-title text-body-strong-medium">{title}</span><span className="n-line-sub text-body-small">{sub}</span></span><span className="u-open text-label-medium">Open</span></>;
+  return <li>{to ? <AriaLink href={to} className={cls('n-line')}>{inner}</AriaLink> : <AriaButton onPress={onPress} className={cls('n-line')}>{inner}</AriaButton>}</li>;
+};
+
+export function UglyApps() {
+  const app = useApp();
+  const { state } = app;
+  const [acc, setAcc] = useState(null);
+  const [held, setHeld] = useState(app.preset.held || false);
+  const open = openInvoices(state);
+  const due = billsDue(state);
+  const todo = state.tasks.filter((t) => t.status === 'To do').length;
+  const lateIn = open.filter((i) => i.status === 'overdue').length;
+  const lateOut = due.filter((b) => b.tone === 'red').length;
+  return (
+    <div className="m-screen n-page u-apps">
+      <div className="m-scroll" id="main" tabIndex={0} role="region" aria-label="Apps">
+        <header className="n-head"><div className="n-head-row"><h1 className="n-title">Apps</h1></div></header>
+        <section className="u-box" aria-label="Accounts">
+          <h2 className="u-box-title text-body-strong-medium">Accounts</h2>
+          <ul className="n-list">
+            {state.accounts.map((a) => <AppRow key={a.id} lead={<Avatar icon={a.id === 'reserve' ? 'vault' : 'bank'} emoji={emojiOf(a.id)} />} title={a.name} sub={<><span className="num">{fmt(a.balance)}</span> USDC</>} onPress={() => setAcc(a.id)} />)}
+            <AppRow lead={<Avatar icon="bank" />} title="Bank transfer" sub="Add money from your bank" onPress={() => app.open('n-bank')} />
+          </ul>
+        </section>
+        <section className="u-box" aria-label="Paperwork">
+          <h2 className="u-box-title text-body-strong-medium">Paperwork</h2>
+          <ul className="n-list">
+            <AppRow lead={<Avatar icon="arrow-down-left" />} title="Get paid" sub={lateIn ? `${lateIn} of ${open.length} invoices late` : `${open.length} invoices unpaid`} href="#/clients" />
+            <AppRow lead={<Avatar icon="arrow-up-right" />} title="Bills" sub={lateOut ? `${lateOut} of ${due.length} bills late` : `${due.length} to pay`} href="#/bills" />
+            <AppRow lead={<Avatar icon="tag" />} title="Expenses" sub={`${state.expenses.length} sent in`} href="#/expenses" />
+          </ul>
+        </section>
+        <AriaButton onPress={() => setHeld(true)} className={cls('u-box u-held')}>
+          <span className="n-line-text"><span className="text-body-strong-medium">USDC is not a bank deposit</span><span className="text-body-small n-quiet">How it works and where your money is</span></span>
+          <Sticker tone="pink" className="u-held-s1">read me</Sticker><Sticker tone="yellow" className="u-held-s2">2 min</Sticker>
+        </AriaButton>
+        <div className="u-duo">
+          <AriaButton onPress={() => app.open('n-help')} className={cls('u-box u-mini')}><span className="u-mini-label text-body-small">Help</span><span className="text-body-strong-medium">Talk to us</span><Chat /></AriaButton>
+          <AriaLink href="#/pay" className={cls('u-box u-mini')}><span className="u-mini-label text-body-small">People</span><span className="text-body-strong-medium">Everyone you pay</span><Icon name="users" size={20} /></AriaLink>
+        </div>
+        {todo > 0 && <AriaButton onPress={() => app.open('n-needs')} className={cls('u-box u-mini is-wide')}><span className="u-mini-label text-body-small">Needs you</span><span className="text-body-strong-medium">{todo} to do</span><Icon name="check-circle" size={20} /></AriaButton>}
+      </div>
+      <AccountSheet id={acc} onClose={() => setAcc(null)} />
+      <Sheet isOpen={held} onClose={() => setHeld(false)} title="How your money is held" footer={<Button size="l" onPress={() => setHeld(false)}>Got it</Button>}>
+        <ul className="u-facts text-body-large">
+          <li>Your balance is USDC, a digital dollar. It is not a bank deposit.</li>
+          <li>It is not covered by deposit insurance.</li>
+          <li>A partner holds it for you. It stays yours.</li>
+        </ul>
+      </Sheet>
+    </div>
+  );
+}
+
+export function UglyRewards() {
+  const app = useApp();
+  const back = cashback(app.state);
+  return (
+    <div className="m-screen n-page u-rewards">
+      <div className="m-scroll" id="main" tabIndex={0} role="region" aria-label="Cashback">
+        <header className="n-head"><div className="n-head-row"><h1 className="n-title">Cashback</h1></div></header>
+        <section className="u-box u-earned" aria-label="Earned so far">
+          <div className="u-box-row"><span className="text-body-strong-medium">Earned so far</span><span className="u-rate text-body-small"><Tag>1%</Tag> on every card payment<Sticker tone="blue" className="u-boost">earn</Sticker></span></div>
+          <p className="u-balance-value"><span className="m-money num">{fmt(back.earned).split('.')[0]}<span className="m-money-cents">.{fmt(back.earned).split('.')[1]}</span></span></p>
+          <span className="u-note text-body-small">Paid in USDC to Operating, once a month</span>
+        </section>
+        <section className="u-box" aria-label="This month">
+          <Facts items={[['Spent by card this month', fmt(back.spent)], ['Cashback so far', fmt(back.month)], back.coming > 0 && ['On its way', fmt(back.coming)]]} />
+        </section>
+        <section className="n-day" aria-label="Paid">
+          <h2 className="text-body-strong-medium">Paid</h2>
+          {back.paid.length ? <ul className="n-list">{back.paid.map((t) => <Line key={t.id} lead={<Avatar icon="tag" tone="in" />} title={t.name} sub={t.status === 'Completed' ? t.date.replace(/^\S+\s/, '') : t.status} value={signed(t.amount)} valueTone="in" onPress={() => app.open('n-tx', { id: t.id })} />)}</ul>
+            : <p className="text-body-medium n-quiet">Nothing yet. Pay by card and 1% comes back.</p>}
+        </section>
+        <Button size="m" variant="outlined" tone="secondary" onPress={() => app.go('#/cards')}>See your cards</Button>
+      </div>
+    </div>
+  );
+}
+
+/** Send: a dark screen of its own. The amount first, then who. */
+export function UglyPay() {
+  const app = useApp();
+  const { state } = app;
+  const [text, setText] = useState(app.preset.amount || '');
+  const operating = state.accounts.find((a) => a.id === 'operating');
+  const value = amountOf(text);
+  const over = value > operating.available;
+  useEffect(() => { prefill.text = ''; prefill.note = ''; }, []);
+  const btn = (kind) => (s) => cx('u-send-btn motion-feedback-press', kind, focusRing(s));
+  return (
+    <div className="m-screen u-send" data-theme="dark">
+      <header className="u-send-top"><IconBtn icon="close" label="Close" className="u-send-x" onPress={app.back} /><span className="u-send-scrawl" aria-hidden="true">Send</span><span className="u-send-x" aria-hidden="true" /></header>
+      <div className="u-send-panel" id="main" tabIndex={0} role="region" aria-label="Send or request">
+        <h1 className="lh-visually-hidden">Send or request</h1>
+        <Typed text={text} />
+        <p className="text-body-small u-send-hint" role={over ? 'alert' : undefined}>{over ? `You have ${fmt(operating.available)} USDC ready to spend` : <><span className="num">{fmt(operating.available)}</span> USDC ready to spend</>}</p>
+        <div className="u-send-row">
+          <AriaLink href="#/pay" className={(s) => cx('u-send-link text-label-medium', focusRing(s))}><Icon name="users" size={20} />People</AriaLink>
+          <span className="u-send-acts">
+            <AriaButton isDisabled={!value} onPress={() => app.open('k-to', { mode: 'request', amount: text })} className={btn('is-ask')}>Request</AriaButton>
+            <AriaButton isDisabled={!value || over} onPress={() => app.open('k-to', { mode: 'send', amount: text })} className={btn('is-go')}>Send</AriaButton>
+          </span>
+        </div>
+      </div>
+      <Keypad value={text} onChange={setText} />
+    </div>
+  );
+}
+
+/** Ugly Cash: four tabs with words, and Send as a sticker stuck in the middle of the bar. */
+function UglyTabs({ current }) {
+  const tab = (id, label, icon, extra) => <AriaLink key={id} href={`#/${id}`} aria-current={current === id ? 'page' : undefined} className={(s) => cx('u-tab text-caption-strong-xsmall', focusRing(s))}>{icon}<span>{label}</span>{extra}</AriaLink>;
+  return (
+    <div className="m-tabbar u-tabbar">
+      <nav className="u-tabs" aria-label="Main">
+        {tab('home', 'Wallet', <Icon name="wallet" size={24} bold={current === 'home'} />)}
+        {tab('apps', 'Apps', <Grid />)}
+        <AriaLink href="#/keypad" aria-label="Send" className={(s) => cx('u-sendtab motion-feedback-press', focusRing(s))}><span className="u-sendtab-face"><Jewel size={28} /></span></AriaLink>
+        {tab('rewards', 'Cashback', <Icon name="tag" size={24} bold={current === 'rewards'} />, <span className="u-sticker is-blue u-earn" aria-hidden="true">earn</span>)}
+        {tab('activity', 'Activity', <Icon name="receipt" size={24} bold={current === 'activity'} />)}
+      </nav>
+    </div>
+  );
+}
+
+export const SKIN_ROUTES = { cash: { home: CashHome, keypad: KPay }, ugly: { home: UglyHome, apps: UglyApps, rewards: UglyRewards, keypad: UglyPay } };
+const TAB_OF = {
+  cash: { home: 'home', cards: 'home', paper: 'home', clients: 'home', bills: 'home', expenses: 'home', pay: 'home', keypad: 'keypad', activity: 'activity' },
+  ugly: { home: 'home', cards: 'home', apps: 'apps', paper: 'apps', clients: 'apps', bills: 'apps', expenses: 'apps', pay: 'apps', rewards: 'rewards', activity: 'activity' },
+};
 export function SkinTabBar({ route }) {
-  if (skin === 'cash') return <CashTabs current={SKIN_TAB_OF.cash[route]} />;
+  if (skin === 'cash') return <CashTabs current={TAB_OF.cash[route]} />;
+  if (skin === 'ugly') return <UglyTabs current={TAB_OF.ugly[route]} />;
   return null;
 }
 export const SKIN_OVERLAYS = { 'k-to': ToSheet };

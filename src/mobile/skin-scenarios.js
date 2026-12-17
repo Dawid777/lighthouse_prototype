@@ -28,6 +28,19 @@ export const SKIN_GROUPS = {
     ['Card', CARDS],
     ['Paperwork', PAPER],
   ],
-  ugly: [START, ['Home', [home('home', 'Home'), ...MONEY]], ACTIVITY, PEOPLE, ['Card', CARDS], ['Paperwork', PAPER]],
+  ugly: [
+    START,
+    ['Wallet', [home('home', 'Wallet'), home('home-calm', 'Wallet: an ordinary day, nothing waits', { now: 'none' }), home('home-empty', 'Wallet: no money yet', { load: 'empty' }), home('home-loading', 'Wallet: loading', { load: 'loading' }), home('home-error', 'Wallet: couldn’t load', { load: 'error' }), ...MONEY, ...CARDS]],
+    ['Apps', [{ id: 'apps', label: 'Apps', route: 'apps' }, { id: 'apps-held', label: 'Apps: how your money is held', route: 'apps', preset: { held: true } }, ...PAPER, ...PEOPLE[1]]],
+    ['Send', [
+      { id: 'keypad', label: 'Send: the amount first', route: 'keypad' }, { id: 'keypad-amount', label: 'Send: an amount typed', route: 'keypad', preset: { amount: '25' } },
+      { id: 'keypad-over', label: 'Send: more than you have', route: 'keypad', preset: { amount: '20000' } },
+      { id: 'keypad-to', label: 'Send: who and what for', route: 'keypad', preset: { amount: '25' }, overlay: ['k-to', { mode: 'send', amount: '25' }] },
+      { id: 'keypad-to-chosen', label: 'Send: someone chosen', route: 'keypad', preset: { amount: '25' }, overlay: ['k-to', { mode: 'send', amount: '25', to: 'Kristin Watson' }] },
+      { id: 'keypad-request', label: 'Request: who and what for', route: 'keypad', preset: { amount: '60' }, overlay: ['k-to', { mode: 'request', amount: '60' }] },
+    ]],
+    ['Cashback', [{ id: 'rewards', label: 'Cashback', route: 'rewards' }]],
+    ACTIVITY,
+  ],
 };
 export const SKIN_SCREENS = Object.fromEntries(Object.entries(SKIN_GROUPS).map(([k, groups]) => [k, Object.fromEntries(groups.flatMap(([, items]) => items.map((x) => [x.id, x])))]));

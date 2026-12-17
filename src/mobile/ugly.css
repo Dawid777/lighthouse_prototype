@@ -1,1 +1,142 @@
-/* Ugly Cash: see Skin.jsx */
+/* /ios-11/: the new iOS app after Ugly Cash (Skin.jsx). Leaves Serenity on purpose, as style.css does: colours of
+   stickers that are not tokens, three display faces (Anton for stickers and the first screens, Permanent Marker for the
+   scrawl, Pixelify Sans for the amount on Send). Gaps, sizes and motion stay Serenity tokens.
+   Taken from the App Store screens of Ugly Cash (2026): a clean, light wallet of white boxes on grey, a black card with a
+   holographic wordmark, Post-it tags, a sticker for Send in the middle of the tab bar, a dark Send screen. */
+
+:root.k-ugly { --u-page: #f2f2f2; --u-box: #ffffff; --u-bar: #e4e4e4; --u-tag: #c026d3; --u-tagtext: #a21caf; --u-hot: #f26bea; --u-yellow: #eef25a; --u-blue: #6cc3f8; --u-orange: #ff8a47; --u-ink: #0a0a0a;
+  --u-holo: linear-gradient(100deg, #f9c9ff 0%, #b9e2ff 22%, #fff4b3 44%, #ffc4e4 62%, #baffef 80%, #d6c7ff 100%); --m-edge: var(--gap-16); }
+:root.k-ugly[data-theme="dark"], :root.k-ugly [data-theme="dark"] { --u-page: #0b0b0b; --u-box: #1c1c1c; --u-bar: #1c1c1c; --u-tagtext: #f0abfc; --color-surface-default: #0b0b0b; --color-surface-raised: #1c1c1c; --color-surface-floating: #161616; }
+@media (prefers-color-scheme: dark) { :root.k-ugly:not([data-theme="light"]):not(.theme-light) { --u-page: #0b0b0b; --u-box: #1c1c1c; --u-bar: #1c1c1c; --u-tagtext: #f0abfc; --color-surface-default: #0b0b0b; --color-surface-raised: #1c1c1c; --color-surface-floating: #161616; } }
+
+/* White boxes on a grey page */
+:root.k-ugly .m-app, :root.k-ugly .m-screen { background: var(--u-page); }
+:root.k-ugly .m-screen { --color-surface-sunken: var(--u-box); }
+:root.k-ugly .m-screen .n-switcher { background: var(--u-bar); }
+:root.k-ugly .m-screen .n-switcher-thumb { background: var(--u-box); }
+:root.k-ugly .m-iconbtn.n-round { border-radius: var(--size-12); }
+:root.k-ugly .n-title { font-size: var(--type-size-48); line-height: var(--size-40); font-weight: var(--type-weight-semibold); letter-spacing: -0.02em; }
+:root.k-ugly .n-h2 { font-size: var(--type-size-28); line-height: var(--size-28); }
+:root.k-ugly :is(.n-balance-value, .n-display) { font-size: var(--type-size-128); line-height: var(--size-56); font-weight: 700; letter-spacing: -0.03em; }
+:root.k-ugly .n-hero-value { font-size: var(--type-size-96); line-height: var(--size-48); font-weight: 700; }
+:root.k-ugly .c-bubble-value { font-size: var(--type-size-72); line-height: var(--size-40); font-weight: 700; }
+:root.k-ugly .n-amount .m-typed .text-display-small { font-family: 'Pixelify Sans Variable', inherit; font-size: var(--type-size-160); line-height: var(--size-64); font-weight: 600; letter-spacing: 0; }
+:root.k-ugly .n-amount .m-typed.is-long .text-display-small { font-size: var(--type-size-72); }
+:root.k-ugly .n-day > :is(h2, h3) { font-size: var(--type-size-16); font-weight: var(--type-weight-semibold); color: var(--color-text-primary); }
+:root.k-ugly .n-day > :is(h2, h3).n-danger { color: var(--color-text-danger); }
+:root.k-ugly .n-av.is-in { background: var(--u-yellow); color: var(--u-ink); }
+:root.k-ugly .n-line-value.is-in { color: var(--color-text-primary); }
+:root.k-ugly .n-meter span, :root.k-ugly .n-dots span.is-on { background: var(--u-tag); }
+:root.k-ugly .c-bubble.is-out { background: var(--u-hot); color: var(--u-ink); }
+:root.k-ugly .c-bubble.is-out .c-bubble-label { color: #3f0a3c; }
+:root.k-ugly :is(.c-now, .c-tile, .c-month) { border-radius: var(--size-16); background: var(--u-box); }
+:root.k-ugly .c-now .n-av.is-icon { background: var(--u-page); }
+:root.k-ugly .g-calm { display: none; }
+:root.k-ugly .m-sheet { border-radius: var(--size-24) var(--size-24) var(--radius-container-none) var(--radius-container-none); }
+
+/* Stickers and tags */
+:root.k-ugly .u-sticker { display: inline-block; padding: var(--gap-2) var(--gap-8); font-family: 'Anton', 'Inter', sans-serif; font-size: var(--type-size-12); line-height: var(--size-20); font-weight: 400; letter-spacing: 0.03em; text-transform: uppercase; white-space: nowrap; color: var(--u-ink); background: var(--u-yellow); box-shadow: 0 var(--size-2) var(--size-0) #00000026; transform: rotate(-6deg); }
+:root.k-ugly .u-sticker.is-pink { background: var(--u-hot); }
+:root.k-ugly .u-sticker.is-blue { background: var(--u-blue); }
+:root.k-ugly .u-sticker.is-orange { background: var(--u-orange); }
+:root.k-ugly .u-sticker.is-black { background: var(--u-ink); color: #ffffff; }
+:root.k-ugly .u-tag { display: inline-flex; align-items: center; padding: var(--gap-0) var(--gap-6); border-radius: var(--size-4); background: var(--u-tag); color: #ffffff; font-weight: 700; }
+
+/* The card everywhere: black, with the holographic wordmark */
+:root.k-ugly .lh-payment-card { container-type: inline-size; overflow: hidden; border-radius: var(--size-20); background: #050505 !important; color: #ffffff; box-shadow: inset 0 0 0 var(--stroke-default) #ffffff38; }
+:root.k-ugly .lh-payment-card::after { content: "LIGHTHOUSE"; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-family: 'Anton', 'Inter', sans-serif; font-size: 20cqw; line-height: 1; letter-spacing: -0.01em; color: transparent; background: var(--u-holo); -webkit-background-clip: text; background-clip: text; pointer-events: none; }
+:root.k-ugly .lh-payment-card-number { visibility: hidden; }
+:root.k-ugly .lh-payment-card.is-light .lh-payment-card-type { background: #ffffff33; color: #ffffff; }
+:root.k-ugly .lh-payment-card :is(.lh-payment-card-expiry, .lh-payment-card-owner) { color: #ffffff; }
+:root.k-ugly .lh-payment-card svg { color: #ffffff; }
+
+/* Wallet */
+:root.k-ugly :is(.u-wallet, .u-apps, .u-rewards) .m-scroll { gap: var(--gap-12); }
+:root.k-ugly .u-top { display: flex; align-items: center; justify-content: space-between; min-height: var(--size-44); }
+:root.k-ugly .u-logo { display: inline-flex; align-items: center; justify-content: center; width: var(--size-44); height: var(--size-44); padding: var(--gap-0); border: var(--stroke-none); border-radius: var(--size-12); background: var(--u-box); color: var(--color-text-primary); transform: rotate(-6deg); cursor: pointer; }
+:root.k-ugly :is(.u-ico, .k-eye) { border-radius: var(--size-12); background: var(--u-box); color: var(--color-text-primary); }
+:root.k-ugly .u-plastic { display: block; border-radius: var(--size-20); }
+:root.k-ugly .u-plastic .lh-payment-card { max-width: none; }
+:root.k-ugly .u-box { position: relative; display: flex; flex-direction: column; gap: var(--gap-4); width: 100%; padding: var(--gap-12) var(--gap-16); border: var(--stroke-none); border-radius: var(--size-16); background: var(--u-box); color: var(--color-text-primary); text-align: start; --color-surface-sunken: var(--u-page); }
+:root.k-ugly :is(a, button).u-box { cursor: pointer; }
+:root.k-ugly :is(a, button).u-box[data-pressed] { background: var(--color-fill-secondary-pressed); }
+:root.k-ugly .u-box-row { display: flex; align-items: center; justify-content: space-between; gap: var(--gap-8); min-height: var(--size-24); }
+:root.k-ugly .u-box-title { margin: var(--gap-0); }
+:root.k-ugly .u-rate { display: inline-flex; align-items: center; gap: var(--gap-4); color: var(--color-text-secondary); }
+:root.k-ugly .u-boost { position: absolute; top: var(--size-40); right: calc(var(--gap-6) * -1); transform: rotate(9deg); }
+:root.k-ugly .u-balance-value { margin: var(--gap-4) var(--gap-0); font-size: var(--type-size-64); line-height: var(--size-44); font-weight: 700; letter-spacing: -0.03em; }
+:root.k-ugly .u-balance-value .m-money-cents { color: var(--color-text-tertiary); }
+:root.k-ugly .u-note { padding-top: var(--gap-8); border-top: var(--stroke-default) solid var(--color-stroke-subtle); color: var(--color-text-secondary); }
+:root.k-ugly .u-two { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap-8); }
+:root.k-ugly .u-btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--gap-8); min-height: var(--size-56); border: var(--stroke-none); border-radius: var(--size-16); background: var(--u-box); color: var(--color-text-primary); cursor: pointer; }
+:root.k-ugly .u-btn[data-pressed] { background: var(--color-fill-secondary-pressed); }
+:root.k-ugly .u-btn[data-disabled] { opacity: var(--opacity-disabled); cursor: default; }
+:root.k-ugly .u-loyal-value { font-size: var(--type-size-32); line-height: var(--size-32); font-weight: 700; letter-spacing: -0.02em; }
+
+/* Apps */
+:root.k-ugly .u-box .n-line { min-height: var(--size-56); }
+:root.k-ugly .u-open { flex: none; display: inline-flex; align-items: center; min-height: var(--size-32); padding: var(--gap-0) var(--gap-12); border-radius: var(--radius-control-full); background: var(--color-fill-inverse-default); color: var(--color-text-oninverse-default); }
+:root.k-ugly .u-held { flex-direction: row; align-items: center; gap: var(--gap-12); min-height: var(--size-80); padding-inline-end: var(--gap-24); }
+:root.k-ugly .u-held-s1 { transform: rotate(-9deg); }
+:root.k-ugly .u-held-s2 { position: absolute; right: var(--gap-12); bottom: var(--gap-8); transform: rotate(7deg); }
+:root.k-ugly .u-duo { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap-8); }
+:root.k-ugly .u-mini { min-height: var(--size-80); gap: var(--gap-2); }
+:root.k-ugly .u-mini-label { color: var(--u-tagtext); }
+:root.k-ugly .u-mini > svg { position: absolute; right: var(--gap-12); bottom: var(--gap-12); color: var(--color-text-secondary); }
+:root.k-ugly .u-facts { display: flex; flex-direction: column; gap: var(--gap-12); margin: var(--gap-0); padding-inline-start: var(--gap-20); }
+
+/* The tab bar: words under the icons, Send as a sticker stuck in the middle */
+:root.k-ugly .u-tabs { position: relative; flex: 1 1 0; display: grid; grid-template-columns: 1fr 1fr var(--size-64) 1fr 1fr; align-items: center; padding: var(--gap-6) var(--gap-8); border-radius: var(--size-24); background: var(--u-bar); }
+:root.k-ugly .u-tab { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--gap-2); min-height: var(--size-56); border-radius: var(--size-16); color: var(--color-text-secondary); }
+:root.k-ugly .u-tab[aria-current="page"] { color: var(--color-text-primary); }
+:root.k-ugly .u-earn { position: absolute; top: calc(var(--gap-12) * -1); right: var(--gap-0); transform: rotate(10deg); }
+:root.k-ugly .u-sendtab { display: flex; align-items: center; justify-content: center; height: var(--size-56); border-radius: var(--radius-control-full); }
+:root.k-ugly .u-sendtab-face { display: inline-flex; align-items: center; justify-content: center; width: var(--size-64); height: var(--size-64); margin-top: calc(var(--gap-20) * -1); border-radius: var(--radius-control-full); background: radial-gradient(circle at 34% 28%, #f9a0f4 0%, #e24bdb 45%, #a21caf 100%); color: var(--u-ink); transform: rotate(-10deg); box-shadow: 0 0 0 var(--size-4) var(--u-box), 0 var(--size-6) var(--size-16) #00000040; }
+
+/* Send: a dark screen of its own */
+:root.k-ugly .u-send { display: flex; flex-direction: column; gap: var(--gap-16); padding: calc(var(--m-safe-top) + var(--gap-8)) var(--gap-16) calc(var(--m-safe-bottom) + var(--gap-20)); color: #ffffff;
+  background: radial-gradient(120% 55% at 100% 100%, #c026d366, transparent 60%), radial-gradient(90% 45% at 0% 0%, #6a6a6a, transparent 70%), repeating-linear-gradient(115deg, #ffffff08 0 var(--size-2), transparent var(--size-2) var(--size-8)), #3a3a3a;
+  --color-text-primary: #ffffff; --color-text-secondary: #d0d0d0; --color-text-danger: #ffffff; --color-icon-primary: #ffffff; --color-stroke-focus-neutral: #ffffff; --color-fill-tertiary-hover: #ffffff1f; --color-fill-tertiary-pressed: #ffffff33; }
+:root.k-ugly .m-app:has(.u-send) .m-status { color: #ffffff; }
+:root.k-ugly .m-app:has(.u-send) .m-home-indicator span { background: #ffffff; }
+:root.k-ugly .u-send-top { flex: none; display: flex; align-items: center; justify-content: space-between; min-height: var(--size-56); }
+:root.k-ugly .u-send-x { width: var(--size-44); height: var(--size-44); }
+:root.k-ugly .m-iconbtn.u-send-x { border-radius: var(--size-12); background: #00000066; color: #ffffff; }
+:root.k-ugly .u-send-scrawl { font-family: 'Permanent Marker', 'Inter', cursive; font-size: var(--type-size-160); line-height: var(--size-56); text-transform: uppercase; letter-spacing: 0.02em; color: #ffffff; transform: rotate(-5deg); }
+:root.k-ugly .u-send-panel { flex: 1 1 0; min-height: var(--size-0); display: flex; flex-direction: column; align-items: center; gap: var(--gap-8); padding: var(--gap-20) var(--gap-16) var(--gap-12); border-radius: var(--size-24); background: #070707; box-shadow: 0 var(--size-12) var(--size-32) #00000080; }
+:root.k-ugly .u-send-panel:focus { outline: none; }
+:root.k-ugly .u-send .m-typed { margin-top: auto; }
+:root.k-ugly .u-send .m-typed .text-display-small { font-family: 'Pixelify Sans Variable', inherit; font-size: calc(var(--type-size-160) * 1.25); line-height: var(--size-80); font-weight: 600; letter-spacing: 0; }
+:root.k-ugly .u-send .m-typed.is-long .text-display-small { font-size: var(--type-size-128); }
+:root.k-ugly .u-send .m-typed .m-secondary { font-family: 'Pixelify Sans Variable', inherit; color: #d0d0d0; }
+:root.k-ugly .u-send-hint { margin: var(--gap-0) var(--gap-0) auto; color: #d0d0d0; text-align: center; }
+:root.k-ugly .u-send-hint[role="alert"] { color: #ffffff; font-weight: var(--type-weight-semibold); }
+:root.k-ugly .u-send-row { align-self: stretch; display: flex; align-items: center; justify-content: space-between; gap: var(--gap-8); }
+:root.k-ugly .u-send-link { display: inline-flex; align-items: center; gap: var(--gap-8); min-height: var(--size-44); padding-inline: var(--gap-4); border-radius: var(--size-12); color: #ffffff; }
+:root.k-ugly .u-send-acts { display: inline-flex; gap: var(--gap-8); }
+:root.k-ugly .u-send-btn { min-height: var(--size-44); padding: var(--gap-0) var(--gap-16); border: var(--stroke-none); border-radius: var(--size-12); font-family: 'Pixelify Sans Variable', inherit; font-size: var(--type-size-18); font-weight: 600; text-transform: uppercase; cursor: pointer; }
+:root.k-ugly .u-send-btn.is-ask { background: #ffffff24; color: #ffffff; }
+:root.k-ugly .u-send-btn.is-go { background: var(--u-hot); color: var(--u-ink); }
+:root.k-ugly .u-send-btn[data-disabled] { opacity: 0.45; cursor: default; }
+:root.k-ugly .u-send .m-keypad { flex: none; gap: var(--gap-8); }
+:root.k-ugly .u-send .m-key { min-height: var(--size-56); border-radius: var(--size-10); background: linear-gradient(#b0b0b0, #8a8a8a); color: #111111; font-size: var(--type-size-32); font-weight: 700; box-shadow: inset 0 var(--stroke-default) 0 #ffffff80, inset 0 calc(var(--size-4) * -1) 0 #00000047, 0 var(--size-2) var(--size-4) #00000066; }
+:root.k-ugly .u-send .m-key[data-pressed] { background: linear-gradient(#9a9a9a, #7c7c7c); transform: translateY(var(--size-2)); box-shadow: inset 0 var(--stroke-default) 0 #ffffff66, inset 0 calc(var(--size-2) * -1) 0 #00000047; }
+:root.k-ugly .u-send .m-key svg { color: #111111; }
+
+/* The first screens: stickers on a sky */
+:root.k-ugly .n-lock { background: radial-gradient(60% 22% at 20% 30%, #ffffffb3, transparent 70%), radial-gradient(70% 20% at 85% 62%, #ffffff99, transparent 70%), linear-gradient(180deg, #9fd0ff 0%, #d3e9ff 50%, #f1e4ff 100%); color: #0a0a0a;
+  --color-text-primary: #0a0a0a; --color-text-secondary: #1f2a37; --color-fill-inverse-default: #0a0a0a; --color-fill-inverse-hover: #1c1c1c; --color-fill-inverse-pressed: #1c1c1c; --color-text-oninverse-default: #ffffff; --color-icon-oninverse-default: #ffffff; --color-fill-secondary-default: #ffffff; --color-fill-secondary-pressed: #ececec; --color-surface-sunken: #ffffffb3; --color-stroke-focus-neutral: #0a0a0a; }
+:root.k-ugly .m-app:has(.n-lock) .m-status { color: #0a0a0a; }
+:root.k-ugly .m-app:has(.n-lock) .m-home-indicator span { background: #0a0a0a; }
+:root.k-ugly .n-lock > :not(.u-decor) { position: relative; }
+:root.k-ugly .n-lock :is(.n-display, .n-title) { font-family: 'Anton', 'Inter', sans-serif; font-weight: 400; text-transform: uppercase; letter-spacing: 0; font-size: var(--type-size-128); line-height: var(--size-56); }
+:root.k-ugly .n-lock .n-av { background: #0a0a0a; color: #ffffff; }
+:root.k-ugly .n-lock .srn-button--outlined-secondary { background: #ffffff; }
+:root.k-ugly .u-decor { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+:root.k-ugly .u-decor .u-sticker { position: absolute; padding: var(--gap-6) var(--gap-12); font-size: var(--type-size-18); line-height: var(--size-24); box-shadow: 0 var(--size-4) var(--size-0) #00000026; }
+:root.k-ugly .u-d1 { top: 15%; left: 7%; transform: rotate(-12deg); }
+:root.k-ugly .u-d2 { top: 23%; right: 6%; transform: rotate(9deg); }
+:root.k-ugly .u-d3 { top: 11%; right: 24%; transform: rotate(-4deg); border-radius: var(--radius-control-full); }
+:root.k-ugly .u-d4 { bottom: 33%; left: 9%; transform: rotate(8deg); }
+:root.k-ugly .u-d5 { bottom: 29%; right: 10%; transform: rotate(-7deg); }
+:root.k-ugly .u-d6 { bottom: 38%; right: 34%; transform: rotate(4deg); }

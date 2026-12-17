@@ -5,6 +5,7 @@ import { PaymentCard, CardThumb, Switch } from '../serenity/Data.jsx';
 import { toast } from '../serenity/Overlays.jsx';
 import { Icon, Jewel } from '../icons.jsx';
 import { fmt } from '../format.js';
+import { Decor } from './NextStyle.jsx';
 import { useApp, Sheet, Flow, Keypad, Typed, amountOf, Money, IconBtn, Result, focusRing } from './kit.jsx';
 import { Avatar, Line, Switcher, More, Facts, Page, cls } from './Next.jsx';
 
@@ -50,6 +51,7 @@ export function NStart() {
   const app = useApp();
   return (
     <div className="m-screen n-page n-lock">
+      <Decor />
       <div className="n-lock-mark"><Jewel size={32} /></div>
       <div className="n-start"><h1 className="n-display">Your money. One thumb.</h1><p className="text-body-large n-quiet">A USDC account for people who work for themselves. Send it, get paid, spend it.</p></div>
       <div className="n-lock-foot"><Button size="l" onPress={() => app.go('#/signup/email')}>Create an account</Button><Button size="l" variant="outlined" tone="secondary" onPress={() => app.go('#/signin')}>I have an account</Button></div>
