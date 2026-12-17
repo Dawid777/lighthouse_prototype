@@ -204,3 +204,36 @@ button.n-line, a.n-line { cursor: pointer; }
 .n-bar { display: flex; flex-direction: column; }
 .n-bar-top { display: flex; justify-content: space-between; gap: var(--gap-12); }
 .n-more-body p { margin: var(--gap-0); }
+
+/* The second take (NextChat.jsx): a calm Home, Activity with filters, Payments as threads */
+.n-av.is-square { border-radius: var(--radius-container-m); }
+.n-av--xl.is-square { border-radius: var(--radius-container-xl); }
+.c-balance { padding-block: var(--gap-48) var(--gap-24); }
+.c-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap-12); }
+.c-tile { display: flex; flex-direction: column; gap: var(--gap-4); min-width: var(--size-0); padding: var(--gap-16); border-radius: var(--radius-container-xl); background: var(--color-surface-sunken); color: var(--color-text-primary); }
+a.c-tile[data-pressed] { background: var(--color-fill-secondary-pressed); }
+.c-tile-value { font-size: var(--type-size-28); line-height: var(--size-28); font-weight: var(--type-weight-semibold); letter-spacing: -0.02em; }
+.c-chips { display: flex; gap: var(--gap-8); margin-inline: calc(var(--m-edge) * -1); padding-inline: var(--m-edge); overflow-x: auto; scrollbar-width: none; flex-shrink: 0; }
+.c-chips::-webkit-scrollbar { display: none; }
+.c-chips .n-chip { flex: none; }
+.c-sum { display: flex; gap: var(--gap-12); margin: var(--gap-0); }
+.c-filter { display: flex; flex-direction: column; gap: var(--gap-8); }
+.c-filter h3 { margin: var(--gap-0); }
+.c-thread { display: flex; flex-direction: column; }
+.c-bar { display: flex; align-items: center; gap: var(--gap-12); padding: calc(var(--m-safe-top) + var(--gap-8)) var(--m-edge) var(--gap-8); }
+.c-bar-who { flex: 1 1 0; min-width: var(--size-0); display: flex; flex-direction: column; align-items: center; text-align: center; }
+.c-bar-who h1 { margin: var(--gap-0); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.c-thread .m-scroll { padding-top: var(--gap-8); padding-bottom: var(--gap-16); }
+.c-compose { display: flex; gap: var(--gap-12); padding: var(--gap-12) var(--m-edge) calc(var(--m-safe-bottom) + var(--gap-12)); }
+.c-compose .srn-button { flex: 1 1 0; min-height: var(--size-56); font-size: var(--type-size-16); }
+.c-chat { gap: var(--gap-8); }
+.c-chat-day { margin: var(--gap-8) var(--gap-0) var(--gap-0); text-align: center; }
+.c-bubble { display: flex; flex-direction: column; align-items: flex-start; gap: var(--gap-2); max-width: 78%; padding: var(--gap-12) var(--gap-16); border-radius: var(--radius-container-xl); }
+.c-bubble.is-out { align-self: flex-end; border-end-end-radius: var(--size-6); background: var(--color-fill-inverse-default); color: var(--color-text-oninverse-default); }
+.c-bubble.is-in { align-self: flex-start; border-end-start-radius: var(--size-6); background: var(--color-surface-sunken); color: var(--color-text-primary); }
+.c-bubble.is-ask { background: var(--color-surface-default); color: var(--color-text-primary); box-shadow: inset 0 0 0 var(--stroke-default) var(--color-stroke-default); }
+.c-bubble-value { font-size: var(--type-size-56); line-height: var(--size-40); font-weight: var(--type-weight-semibold); letter-spacing: -0.03em; }
+.c-bubble .m-money-cents { color: inherit; }
+.c-bubble.is-in .c-bubble-label, .c-bubble.is-ask .c-bubble-label { color: var(--color-text-secondary); }
+.c-bubble .n-chip { margin-top: var(--gap-8); }
+.c-ref { align-self: stretch; }

@@ -22,14 +22,14 @@ import { PEOPLE, invTotal } from './Money.jsx';
 export const cls = (name) => (s) => cx(name, 'motion-feedback-press', focusRing(s));
 const initials = (n) => n.replace(/[^\p{L}\p{N}\s]/gu, '').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
 const shade = (n) => [...n].reduce((s, c) => s + c.charCodeAt(0), 0) % 4;
-const dayOf = (t) => (/^\d/.test(t.date) ? t.date.replace(/^\S+\s/, '') : 'Today');
+export const dayOf = (t) => (/^\d/.test(t.date) ? t.date.replace(/^\S+\s/, '') : 'Today');
 const timeOf = (t) => (/^\d/.test(t.date) ? t.date.split(' ')[0] : t.date);
-const openInvoices = (state, name) => state.invoices.filter((i) => (!name || i.customer === name) && (i.status === 'unpaid' || i.status === 'overdue'));
-const billsDue = (state) => state.bills.filter((b) => b.group === 'inbox' && b.status !== 'Draft');
+export const openInvoices = (state, name) => state.invoices.filter((i) => (!name || i.customer === name) && (i.status === 'unpaid' || i.status === 'overdue'));
+export const billsDue = (state) => state.bills.filter((b) => b.group === 'inbox' && b.status !== 'Draft');
 
 /** A round mark: initials on one of four greys picked from the name, or an icon. */
-export function Avatar({ name = '', icon, size = 'm', tone }) {
-  return <span aria-hidden="true" className={cx('n-av', `n-av--${size}`, icon ? cx('is-icon', tone && `is-${tone}`) : `n-av--${shade(name)}`)}>{icon ? <Icon name={icon} size={size === 'm' ? 20 : 24} /> : initials(name)}</span>;
+export function Avatar({ name = '', icon, size = 'm', tone, square }) {
+  return <span aria-hidden="true" className={cx('n-av', `n-av--${size}`, square && 'is-square', icon ? cx('is-icon', tone && `is-${tone}`) : `n-av--${shade(name)}`)}>{icon ? <Icon name={icon} size={size === 'm' ? 20 : 24} /> : initials(name)}</span>;
 }
 
 /** One line of a list: a mark, a name, one quiet line, and what it is worth. */
@@ -94,7 +94,7 @@ export function Page({ title, sub, back, actions, children, label }) {
 
 // ───────────────────────────────────────────── Home: the money and what moved
 
-function txMark(t) {
+export function txMark(t) {
   if (t.type === 'Internal transfer') return <Avatar icon="transfer" />;
   if (t.amount > 0) return <Avatar icon="arrow-down-left" tone="in" />;
   return <Avatar name={t.short || t.name} />;
@@ -454,7 +454,7 @@ export function NCards() {
 
 // ───────────────────────────────────────────── Get paid: clients and invoices
 
-const clientsOf = (state) => {
+export const clientsOf = (state) => {
   const names = [...new Set([...state.customers.map((c) => c.name), ...state.invoices.map((i) => i.customer)])];
   return names.map((name) => {
     const open = openInvoices(state, name);
@@ -473,7 +473,7 @@ export function NClients() {
   const clients = clientsOf(state).filter((c) => !q || c.name.toLowerCase().includes(q.toLowerCase()));
   const rest = state.invoices.filter((i) => i.status === 'paid' || i.status === 'draft');
   return (
-    <Page title="Get paid" actions={<><IconBtn icon="plus" label="New invoice" className="n-round" onPress={() => app.open('n-invoice-new')} /><IconBtn icon={q === null ? 'search' : 'close'} label={q === null ? 'Search clients' : 'Close search'} className="n-round" onPress={() => { setQ(q === null ? '' : null); setView('clients'); }} /></>}>
+    <Page title="Get paid" back={app.chat} actions={<><IconBtn icon="plus" label="New invoice" className="n-round" onPress={() => app.open('n-invoice-new')} /><IconBtn icon={q === null ? 'search' : 'close'} label={q === null ? 'Search clients' : 'Close search'} className="n-round" onPress={() => { setQ(q === null ? '' : null); setView('clients'); }} /></>}>
       {q !== null ? <label className="n-search"><Icon name="search" size={20} /><input autoFocus aria-label="Search clients" placeholder="Client name" value={q} onChange={(e) => setQ(e.target.value)} /></label> : (
         <>
           <section className="n-balance n-balance--left" aria-label="Owed to you">
@@ -486,7 +486,7 @@ export function NClients() {
         </>
       )}
       {view === 'clients' ? (clients.length ? (
-        <ul className="n-list">{clients.map((c) => <Line key={c.name} lead={<Avatar name={c.name} />} title={c.name} sub={c.open.length ? `${c.open.length} unpaid` : 'All paid'} value={c.owed ? fmt(c.owed) : undefined} note={c.late ? 'Late' : undefined} noteTone="danger" onPress={() => app.open('n-client', { name: c.name })} />)}</ul>
+        <ul className="n-list">{clients.map((c) => <Line key={c.name} lead={<Avatar name={c.name} />} title={c.name} sub={c.open.length ? `${c.open.length} unpaid` : 'All paid'} value={c.owed ? fmt(c.owed) : undefined} note={c.late ? 'Late' : undefined} noteTone="danger" onPress={() => (app.chat ? app.go(`#/biz/${encodeURIComponent(c.name)}`) : app.open('n-client', { name: c.name }))} />)}</ul>
       ) : <div className="n-empty"><Avatar icon="search" size="l" /><h3 className="text-body-strong-large">No client by that name</h3><Button size="m" variant="outlined" tone="secondary" onPress={() => app.open('n-pay', { mode: 'request', to: q.trim() })}>Request from “{(q || '').trim()}”</Button></div>) : (
         <>
           <ul className="n-list">{[...late, ...open.filter((i) => i.status !== 'overdue')].map((i) => invRow(app, i))}</ul>
@@ -569,10 +569,11 @@ export function NLock() {
   );
 }
 
-const TABS = [['home', 'Home', 'home'], ['cards', 'Cards', 'credit-card'], ['clients', 'Get paid', 'users']];
+const TABS_NEXT = [['home', 'Home', 'home'], ['cards', 'Cards', 'credit-card'], ['clients', 'Get paid', 'users']];
 
 /** The tab bar: a floating glass pill. The thumb springs to the chosen tab and its icon pops, as on iOS. */
-export function NTabBar({ current, onSend }) {
+export function NTabBar({ current, onSend, tabs = TABS_NEXT }) {
+  const TABS = tabs;
   const at = TABS.findIndex(([id]) => id === current);
   return (
     <div className="m-tabbar n-tabbar">
@@ -584,7 +585,7 @@ export function NTabBar({ current, onSend }) {
           </AriaLink>
         ))}
       </nav>
-      <AriaButton aria-label="Send money" onPress={onSend} className={cls('n-send effect-elevation-floating')}><Icon name="arrow-up-right" size={24} /></AriaButton>
+      {onSend && <AriaButton aria-label="Send money" onPress={onSend} className={cls('n-send effect-elevation-floating')}><Icon name="arrow-up-right" size={24} /></AriaButton>}
     </div>
   );
 }

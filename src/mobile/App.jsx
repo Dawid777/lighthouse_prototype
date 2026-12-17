@@ -10,6 +10,7 @@ import { Cards, AllCards, CardSettings, CardDetailsSheet, CardFreezeSheet, CardR
 import { Bills, BillSheet, Invoices, Invoice, NewInvoiceFlow, Customers, Customer, NewCustomerSheet, Tasks, TaskSheet, Expenses, ExpenseSheet } from './Business.jsx';
 import { CashHome, Pay, CashTabBar } from './Cash.jsx';
 import { RevoHome, RevoTabBar } from './Revo.jsx';
+import { CHome, CActivity, CPay, CThread, CBiz, CHAT_TABS, CHAT_OVERLAYS } from './NextChat.jsx';
 import { NStart, NSignUp, NSignIn, NVerify, NExpenses, MORE_OVERLAYS } from './NextMore.jsx';
 import { NHome, NCards, NClients, NBills, NLock, NTabBar, NEXT_OVERLAYS } from './Next.jsx';
 import { WiseHome, Recipients, PaymentsHub, WiseProfile, WiseTabBar, WISE_TAB } from './Wise.jsx';
@@ -97,7 +98,8 @@ function Sidebar({ current, onNew, name, todo }) {
 
 export function App({ scenario, initialTheme, desktop = false, look }) {
   const revo = look === 'revo';
-  const next = look === 'next'; // the app designed again (Next.jsx): its own screens, sheets and tab bar
+  const chat = look === 'chat'; // the second take of the new app (NextChat.jsx): Activity and Payments tabs, paying in threads
+  const next = look === 'next' || chat; // the app designed again (Next.jsx): its own screens, sheets and tab bar
   const wise = look === 'wise'; // its own Home, tabs (Home, Cards, Recipients, Payments) and profile
   const cash = look === 'cash' || revo; // both looks have Pay and the dark amount steps
   const [state, dispatch] = useReducer(reducer, initialState, (s) => (scenario?.seed || []).reduce(reducer, s));
@@ -136,8 +138,8 @@ export function App({ scenario, initialTheme, desktop = false, look }) {
     if (visited.current.length > 1) return history.back();
     const p = hashParts();
     goingUp.current = true;
-    return go(p.length > 1 ? `#/${p.slice(0, -1).join('/')}` : AUTH.includes(p[0]) ? '#/start' : next ? '#/home' : wise ? (['bills', 'invoices', 'customers', 'expenses'].includes(p[0]) ? '#/payments' : ['settings', 'help', 'tasks'].includes(p[0]) ? '#/more' : '#/home') : TAB_OF[p[0]] === 'home' ? '#/home' : '#/more');
-  }, [go, wise, next]);
+    return go(chat && (p[0] === 'chat' || p[0] === 'biz') ? '#/pay' : p.length > 1 ? `#/${p.slice(0, -1).join('/')}` : AUTH.includes(p[0]) ? '#/start' : next ? '#/home' : wise ? (['bills', 'invoices', 'customers', 'expenses'].includes(p[0]) ? '#/payments' : ['settings', 'help', 'tasks'].includes(p[0]) ? '#/more' : '#/home') : TAB_OF[p[0]] === 'home' ? '#/home' : '#/more');
+  }, [go, wise, next, chat]);
   useEffect(() => { document.title = `${TITLES[route] || 'Lighthouse'} · ${desktop ? 'Lighthouse' : 'Lighthouse iOS'}`; }, [route, desktop]);
 
   const setTheme = useCallback((t) => {
@@ -158,9 +160,10 @@ export function App({ scenario, initialTheme, desktop = false, look }) {
   const preset = scenario && path === scenario.route ? scenario.preset || {} : {};
   const id = desktop ? { cap: 'Passkey', a: 'a passkey', your: 'your passkey' } : { cap: 'Face ID', a: 'Face ID', your: 'Face ID' };
   const desktopTop = desktop && parts.length === 1 && !AUTH.includes(route);
-  const app = useMemo(() => ({ state, dispatch, go, back, open, close, faceId, theme, setTheme, preset, desktop, desktopTop, id, cash, wise }), [cash, wise, state, go, back, open, close, faceId, theme, setTheme, preset, desktop, desktopTop]);
+  const app = useMemo(() => ({ state, dispatch, go, back, open, close, faceId, theme, setTheme, preset, desktop, desktopTop, id, cash, wise, chat }), [cash, wise, chat, state, go, back, open, close, faceId, theme, setTheme, preset, desktop, desktopTop]);
 
   const screen = (() => {
+    if (chat && ['home', 'activity', 'pay', 'chat', 'biz'].includes(route)) return route === 'home' ? <CHome /> : route === 'activity' ? <CActivity /> : route === 'pay' ? <CPay /> : route === 'chat' ? <CThread name={a} action={b} /> : <CBiz name={a} action={b} />;
     if (next) return route === 'start' ? <NStart /> : route === 'signup' ? <NSignUp step={a} /> : route === 'signin' ? <NSignIn /> : route === 'verify' ? <NVerify step={a} /> : route === 'expenses' ? <NExpenses /> : route === 'lock' ? <NLock /> : route === 'cards' ? <NCards /> : route === 'clients' ? <NClients /> : route === 'bills' ? <NBills /> : <NHome />;
     switch (route) {
       case 'home': return wise ? <WiseHome /> : revo ? <RevoHome /> : cash ? <CashHome /> : <Home />;
@@ -189,9 +192,9 @@ export function App({ scenario, initialTheme, desktop = false, look }) {
     }
   })();
   const auth = AUTH.includes(route);
-  const noTabs = auth || (route === 'cards' && b === 'settings') || (route === 'settings' && a === 'account');
+  const noTabs = auth || (chat && (route === 'chat' || route === 'biz')) || (route === 'cards' && b === 'settings') || (route === 'settings' && a === 'account');
   const camera = route === 'verify' && (a === 'camera' || a === 'selfie');
-  const Overlay = ov.kind ? (next && (NEXT_OVERLAYS[ov.kind] || MORE_OVERLAYS[ov.kind])) || OVERLAYS[ov.kind] : null;
+  const Overlay = ov.kind ? (chat && CHAT_OVERLAYS[ov.kind]) || (next && (NEXT_OVERLAYS[ov.kind] || MORE_OVERLAYS[ov.kind])) || OVERLAYS[ov.kind] : null;
   const m = motion.current;
 
   return (
@@ -203,7 +206,7 @@ export function App({ scenario, initialTheme, desktop = false, look }) {
           <div className="m-stage">
             <div key={path} className={cx('m-screen-wrap', m === 'fade' ? 'motion-navigate-fade' : m ? 'motion-navigate-axis' : undefined)} data-motion-direction={m === 'back' ? 'back' : undefined}>{screen}</div>
           </div>
-          {!noTabs && (next ? <NTabBar current={route} onSend={() => open('n-pay', { mode: 'send' })} /> : wise ? <WiseTabBar current={WISE_TAB[route]} /> : revo ? <RevoTabBar current={route === 'pay' ? 'pay' : TAB_OF[route] || 'more'} /> : cash ? <CashTabBar current={route === 'pay' ? 'pay' : TAB_OF[route] || 'more'} /> : <TabBar current={TAB_OF[route] || 'more'} onAdd={() => open('actions')} />)}
+          {!noTabs && (chat ? <NTabBar tabs={CHAT_TABS} current={['clients', 'bills', 'expenses'].includes(route) ? 'home' : route} /> : next ? <NTabBar current={route} onSend={() => open('n-pay', { mode: 'send' })} /> : wise ? <WiseTabBar current={WISE_TAB[route]} /> : revo ? <RevoTabBar current={route === 'pay' ? 'pay' : TAB_OF[route] || 'more'} /> : cash ? <CashTabBar current={route === 'pay' ? 'pay' : TAB_OF[route] || 'more'} /> : <TabBar current={TAB_OF[route] || 'more'} onAdd={() => open('actions')} />)}
           {!desktop && <div className="m-home-indicator" aria-hidden="true"><span /></div>}
           {Overlay && <Overlay key={`${ov.kind}-${ov.n}`} isOpen={ov.open} onClose={close} {...ov.props} />}
           {(bio === 'checking' || bio === 'done') && (
