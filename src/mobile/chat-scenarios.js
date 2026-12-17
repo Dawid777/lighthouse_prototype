@@ -7,8 +7,7 @@ export const CHAT_GROUPS = [
   ['Start', from('start', 'signup', 'signup-code', 'signup-faceid', 'verify', 'verify-document', 'verify-camera', 'verify-selfie', 'verify-done', 'lock', 'signin')],
   ['Home', [
     ...from('home', 'home-empty', 'home-loading', 'home-error'),
-    { id: 'home-task', label: 'Home: a task', route: 'home', preset: { now: 'task' } }, { id: 'home-bill', label: 'Home: a late bill', route: 'home', preset: { now: 'bill' } }, { id: 'home-late', label: 'Home: a late invoice', route: 'home', preset: { now: 'late' } }, { id: 'home-month', label: 'Home: nothing waits, the month', route: 'home', preset: { now: 'month' } },
-    { id: 'home-tiles', label: 'Home: with Owed to you and To pay (earlier)', route: 'home', preset: { tiles: true } },
+    { id: 'home-calm', label: 'Home: an ordinary day, nothing waits', route: 'home', preset: { now: 'none' } }, { id: 'home-recent', label: 'Home: the latest two instead of the month', route: 'home', preset: { now: 'none', recent: true } },
     { id: 'who-send', label: 'Send: who', route: 'home', overlay: ['c-who', { mode: 'send' }] }, { id: 'who-request', label: 'Request: who', route: 'home', overlay: ['c-who', { mode: 'request' }] },
     ...from('add', 'add-bank', 'add-bank-amount', 'add-bank-min', 'add-bank-details', 'add-bank-expired', 'add-bank-waiting', 'add-bank-converting', 'add-bank-added', 'move', 'needs', 'task', 'profile', 'month', 'details', 'security', 'notify', 'help'),
   ]],

@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Button as AriaButton, Link as AriaLink } from 'react-aria-components';
 import { Button, cx } from '../serenity/Button.jsx';
-import { Switch, CardThumb } from '../serenity/Data.jsx';
+import { Switch } from '../serenity/Data.jsx';
 import { toast } from '../serenity/Overlays.jsx';
 import { Icon } from '../icons.jsx';
 import { total } from '../data.js';
@@ -49,68 +49,47 @@ const href = (name, action) => `#/${person(name) ? 'chat' : 'biz'}/${encodeURICo
 
 // ───────────────────────────────────────────── Home: the balance and what may need you
 
-const SEEN = new Set(); // money that arrived and was looked at in this visit
-
-/** One card, never more: what matters most right now. A transfer on its way, money that just arrived, then a task, a late
-    bill, a late invoice; when nothing waits, the month so far. A scenario can ask for one kind (preset.now). */
+/** Only when something waits: a transfer on its way, or a task. On an ordinary day it is not there. */
 function Now() {
   const app = useApp();
-  const { state } = app;
-  const [, bump] = useState(0);
-  const want = app.preset.now;
-  const is = (kind, ok) => (want ? want === kind : ok);
-  const today = state.transactions[0] && dayOf(state.transactions[0]);
-  const arrived = state.transactions.find((t) => t.amount > 0 && dayOf(t) === today && t.type !== 'Reward' && !SEEN.has(t.id));
-  const tasks = state.tasks.filter((t) => t.status === 'To do');
-  const bill = billsDue(state).find((b) => b.tone === 'red');
-  const late = openInvoices(state).find((i) => i.status === 'overdue');
-  const card = (label, title, sub, onPress, icon, tone) => (
+  const tasks = app.state.tasks.filter((t) => t.status === 'To do');
+  const card = (label, title, sub, onPress, icon) => (
     <AriaButton onPress={onPress} className={cls('c-now')}>
-      <Avatar icon={icon} tone={tone} />
+      <Avatar icon={icon} />
       <span className="n-line-text"><span className="text-body-small n-quiet">{label}</span><span className="text-body-strong-medium">{title}</span><span className="text-body-small n-quiet">{sub}</span></span>
       <Icon name="chevron-right" size={16} className="n-line-chevron" />
     </AriaButton>
   );
-  if (is('transfer', bank.pending) && bank.pending) return card('On its way', 'Bank transfer on its way', <><span className="num">{fmt(bank.pending.aed)}</span> AED · {bank.pending.stage === 'wait' ? 'waiting for the bank' : 'changing to USDC'}</>, () => app.open('n-bank'), 'bank');
-  if (is('arrived', arrived) && arrived) return card('Just arrived', <><span className="num">{signed(arrived.amount)}</span> {/^Payment from /.test(arrived.name) ? `from ${arrived.name.replace('Payment from ', '')}` : arrived.name}</>, `${arrived.date === 'Just now' ? 'Just now' : `Today, ${arrived.date.split(' ')[0]}`} · in Operating`, () => { SEEN.add(arrived.id); bump((n) => n + 1); app.open('n-tx', { id: arrived.id }); }, 'arrow-down-left', 'in');
-  if (is('task', tasks.length) && tasks.length) return card(`Needs you · ${tasks.length} to do`, tasks[0].title, tasks[0].meta, () => app.open('n-needs'), tasks[0].icon || 'file');
-  if (is('bill', bill) && bill) return card('Late bill', <>{bill.vendor} · <span className="num">{fmt(bill.amount)}</span></>, bill.status, () => app.open('n-bill', { id: bill.id }), 'receipt');
-  if (is('late', late) && late) return card('Late invoice', `${late.customer} owes ${fmt(invTotal(late))}`, `${late.id} · was due ${late.due}`, () => app.open('n-invoice', { id: late.id }), 'file');
-  const { moneyIn, moneyOut, label } = state.month;
-  const max = Math.max(moneyIn, moneyOut, 1);
-  return (
-    <AriaButton onPress={() => app.open('n-month')} className={cls('c-now c-now--month')}>
-      <span className="c-now-head"><span className="text-body-small n-quiet">{label}</span><Icon name="chevron-right" size={16} className="n-line-chevron" /></span>
-      {[['In', moneyIn], ['Out', moneyOut]].map(([name, value]) => <span key={name} className="c-now-bar"><span className="text-body-small n-quiet">{name}</span><span className="n-meter" aria-hidden="true"><span style={{ width: `${(value / max) * 100}%` }} /></span><span className="text-body-strong-medium num">{fmt(value)}</span></span>)}
-    </AriaButton>
-  );
+  if (app.preset.now === 'none') return null;
+  if (bank.pending) return card('On its way', 'Bank transfer on its way', <><span className="num">{fmt(bank.pending.aed)}</span> AED · {bank.pending.stage === 'wait' ? 'waiting for the bank' : 'changing to USDC'}</>, () => app.open('n-bank'), 'bank');
+  if (tasks.length) return card(`Needs you · ${tasks.length} to do`, tasks[0].title, tasks[0].meta, () => app.open('n-needs'), tasks[0].icon || 'file');
+  return null;
 }
 
+/** Home, after what the other apps put there (Cash App, Mercury, Monzo, Revolut, Wise on Mobbin): the balance with the
+    actions right under it, a card only when something waits, where the money sits, and the month in one line. */
 export function CHome() {
   const app = useApp();
   const { state } = app;
   const load = app.preset.load;
   const empty = load === 'empty' || load === 'error';
-  const [acct, setAcct] = useState('all');
-  const [pick, setPick] = useState(false);
   const [menu, setMenu] = useState(false);
-  const account = state.accounts.find((a) => a.id === acct);
+  const [acc, setAcc] = useState(null);
   const operating = state.accounts.find((a) => a.id === 'operating');
-  const card = state.cards.find((c) => c.id === 'c3') || state.cards.find((c) => c.listed !== false);
   const open = openInvoices(state);
   const due = billsDue(state);
   const lateIn = open.filter((i) => i.status === 'overdue').length;
   const lateOut = due.filter((b) => b.tone === 'red').length;
+  const account = state.accounts.find((a) => a.id === acc);
+  const { moneyIn, moneyOut, label } = state.month;
   return (
     <div className="m-screen n-page n-home">
       <div className="m-scroll" id="main" tabIndex={0} role="region" aria-label="Home">
-        <div className="n-top">
-          <AriaButton aria-label="Your profile" onPress={() => app.open('n-profile')} className={cls('n-me')}><Avatar name={`${state.settings.first} ${state.settings.last}`} /></AriaButton>
-        </div>
+        <div className="n-top"><AriaButton aria-label="Your profile" onPress={() => app.open('n-profile')} className={cls('n-me')}><Avatar name={`${state.settings.first} ${state.settings.last}`} /></AriaButton></div>
         <section className="n-balance c-balance" aria-label="Balance">
-          <AriaButton onPress={() => setPick(true)} className={cls('n-pick text-body-medium')}>{account ? account.name : 'All accounts'} · USDC<Icon name="chevron-down" size={16} /></AriaButton>
-          <h1 className="n-balance-value">{load === 'loading' ? '…' : <Money value={empty ? 0 : account ? account.balance : total(state)} />}</h1>
-          <span className="text-body-small n-quiet">{load === 'error' ? 'We couldn’t load your money. It is safe.' : empty ? 'Add money to start' : acct === 'reserve' ? 'Set aside' : <><span className="num">{fmt(operating.available)}</span> ready to spend</>}</span>
+          <span className="text-body-medium n-quiet">Total · USDC</span>
+          <h1 className="n-balance-value">{load === 'loading' ? '…' : <Money value={empty ? 0 : total(state)} />}</h1>
+          <span className="text-body-small n-quiet">{load === 'error' ? 'We couldn’t load your money. It is safe.' : empty ? 'Add money to start' : <><span className="num">{fmt(operating.available)}</span> ready to spend</>}</span>
         </section>
         <div className="n-acts">
           <Act icon="arrow-up-right" label="Send" primary isDisabled={empty} onPress={() => app.open('c-who', { mode: 'send' })} />
@@ -119,36 +98,40 @@ export function CHome() {
           <Act icon="more" label="More" onPress={() => setMenu(true)} />
         </div>
         {load === 'error' ? <Button size="m" variant="outlined" tone="secondary" onPress={() => toast('Trying again')}>Try again</Button> : !empty && load !== 'loading' && (
-          <div className="c-below">
+          <>
             <Now />
-            {app.preset.tiles && <div className="c-tiles">
-              <AriaLink href="#/clients" className={cls('c-tile')}><span className="text-body-small n-quiet">Owed to you</span><Money value={open.reduce((s, i) => s + invTotal(i), 0)} className="c-tile-value" /><span className={cx('text-body-small', lateIn ? 'n-danger' : 'n-quiet')}>{lateIn ? `${lateIn} late` : `${open.length} invoice${open.length === 1 ? '' : 's'}`}</span></AriaLink>
-              <AriaLink href="#/bills" className={cls('c-tile')}><span className="text-body-small n-quiet">To pay</span><Money value={due.reduce((s, b) => s + b.amount, 0)} className="c-tile-value" /><span className={cx('text-body-small', lateOut ? 'n-danger' : 'n-quiet')}>{lateOut ? `${lateOut} late` : `${due.length} bill${due.length === 1 ? '' : 's'}`}</span></AriaLink>
-            </div>}
-            {card && (
-              <AriaLink href="#/cards" className={cls('c-card c-card--limit')}>
-                <span className="c-card-top"><CardThumb design={card.design} frozen={card.frozen} /><span className="text-body-strong-medium">{card.name} ••{card.last4}</span><Icon name="chevron-right" size={16} className="n-line-chevron" /></span>
-                <span className="c-card-nums"><span className="text-body-medium"><strong className="num">{fmt(card.balance)}</strong> {card.frozen ? 'left · frozen' : 'left to spend'}</span><span className="text-body-small n-quiet">of <span className="num">{fmt(card.limit)}</span> this month</span></span>
-                <span className="n-meter" aria-hidden="true"><span style={{ width: `${Math.min(100, (card.spent / card.limit) * 100)}%` }} /></span>
-              </AriaLink>
+            <section className="n-day" aria-label="Accounts">
+              <h2 className="text-body-small n-quiet">Accounts</h2>
+              <ul className="n-list">
+                {state.accounts.map((a) => <Line key={a.id} lead={<Avatar icon={a.id === 'reserve' ? 'vault' : 'bank'} />} title={a.name} sub={a.id === 'reserve' ? 'Set aside' : <><span className="num">{fmt(a.available)}</span> ready to spend</>} value={fmt(a.balance)} onPress={() => setAcc(a.id)} />)}
+              </ul>
+            </section>
+            {app.preset.recent ? (
+              <section className="n-day" aria-label="Latest">
+                <h2 className="text-body-small n-quiet">Latest</h2>
+                <ul className="n-list">{state.transactions.slice(0, 2).map((t) => <Line key={t.id} lead={txMark(t)} title={t.short || t.name} sub={t.type || t.category} value={signed(t.amount)} valueTone={t.amount > 0 ? 'in' : undefined} onPress={() => app.open('n-tx', { id: t.id })} />)}</ul>
+                <AriaLink href="#/activity" className={cls('n-textbtn text-body-strong-medium')}>See all</AriaLink>
+              </section>
+            ) : (
+              <AriaButton onPress={() => app.open('n-month')} className={cls('c-month')}>
+                <span className="c-month-head"><span className="text-body-small n-quiet">{label}</span><Icon name="chevron-right" size={16} className="n-line-chevron" /></span>
+                <span className="c-month-nums"><span><span className="text-body-small n-quiet">Money in</span><span className="text-body-strong-large num">{signed(moneyIn)}</span></span><span><span className="text-body-small n-quiet">Money out</span><span className="text-body-strong-large num">{signed(-moneyOut)}</span></span></span>
+              </AriaButton>
             )}
-          </div>
+          </>
         )}
       </div>
-      <Sheet isOpen={pick} onClose={() => setPick(false)} title="Show the balance of">
-        <ul className="n-list">
-          {[['all', 'All accounts', total(state)], ...state.accounts.map((a) => [a.id, a.name, a.balance])].map(([id, name, value]) => (
-            <Line key={id} lead={<Avatar icon={id === 'all' ? 'wallet' : id === 'reserve' ? 'vault' : 'bank'} />} title={name} sub={id === 'all' ? `${state.accounts.length} accounts` : `••${state.accounts.find((a) => a.id === id).last4}`} value={fmt(empty ? 0 : value)} note={id === acct ? 'Showing' : undefined} onPress={() => { setAcct(id); setPick(false); }} />
-          ))}
-        </ul>
-        <Button size="l" variant="outlined" tone="secondary" onPress={() => { setPick(false); app.open('n-move'); }}>Move between accounts</Button>
+      <Sheet isOpen={!!account} onClose={() => setAcc(null)} title={account?.name || 'Account'} footer={<><Button size="l" onPress={() => { setAcc(null); app.open('n-move'); }}>Move between accounts</Button><Button size="l" variant="outlined" tone="secondary" onPress={() => { setAcc(null); app.go('#/activity'); }}>See activity</Button></>}>
+        {account && <>
+          <div className="n-hero"><Avatar icon={account.id === 'reserve' ? 'vault' : 'bank'} size="l" /><Money value={account.balance} className="n-hero-value" /><span className="text-body-medium n-quiet">USDC · ••{account.last4}</span></div>
+          {account.id === 'operating' ? <Facts items={[['Ready to spend', fmt(account.available)], ['Reserved for cards and bills', fmt(Math.round((account.balance - account.available) * 100) / 100)]]} /> : <p className="text-body-medium n-quiet n-center">Money you set aside. Move it to Operating to spend it.</p>}
+        </>}
       </Sheet>
       <Sheet isOpen={menu} onClose={() => setMenu(false)} title="More">
         <ul className="n-list">
           <Line lead={<Avatar icon="transfer" />} title="Move between accounts" sub="Operating and Reserve" chevron onPress={() => { setMenu(false); app.open('n-move'); }} />
           <Line lead={<Avatar icon="arrow-down-left" />} title="Get paid" sub={`${open.length} invoices unpaid`} note={lateIn ? `${lateIn} late` : undefined} noteTone="danger" chevron onPress={() => { setMenu(false); app.go('#/clients'); }} />
           <Line lead={<Avatar icon="receipt" />} title="Bills" sub={`${due.length} to pay`} note={lateOut ? `${lateOut} late` : undefined} noteTone="danger" chevron onPress={() => { setMenu(false); app.go('#/bills'); }} />
-          <Line lead={<Avatar icon="chart-line-up" />} title="This month" sub="Money in, money out, where it went" chevron onPress={() => { setMenu(false); app.open('n-month'); }} />
           <Line lead={<Avatar icon="bank" />} title="Add from your bank" sub="A transfer in AED" chevron onPress={() => { setMenu(false); app.open('n-bank'); }} />
           <Line lead={<Avatar icon="tag" />} title="Expenses" sub={`${state.expenses.length} sent in`} chevron onPress={() => { setMenu(false); app.go('#/expenses'); }} />
         </ul>

@@ -257,7 +257,9 @@ a.c-tile[data-pressed] { background: var(--color-fill-secondary-pressed); }
 .n-track li.is-now .n-track-dot { box-shadow: inset 0 0 0 var(--size-6) var(--color-fill-inverse-default); }
 
 /* Home of the second take: the balance in the air, the rest by the thumb */
-.n-home .c-balance { margin-block: auto; padding-block: var(--gap-16); }
+.n-home .c-balance { padding-block: var(--gap-8) var(--gap-4); }
+.n-home:has(.c-balance) .m-scroll { gap: var(--gap-16); }
+.n-home:has(.c-balance) .n-line { min-height: var(--size-56); }
 .c-below { display: flex; flex-direction: column; gap: var(--gap-12); flex-shrink: 0; }
 .c-now, .c-card { display: flex; align-items: center; gap: var(--gap-12); width: 100%; padding: var(--gap-12) var(--gap-16) var(--gap-12) var(--gap-12); border: var(--stroke-none); border-radius: var(--radius-container-xl); background: var(--color-surface-sunken); color: var(--color-text-primary); text-align: start; cursor: pointer; }
 :is(.c-now, .c-card)[data-pressed] { background: var(--color-fill-secondary-pressed); }
@@ -274,5 +276,10 @@ a.c-tile[data-pressed] { background: var(--color-fill-secondary-pressed); }
 .c-card-nums { display: flex; align-items: baseline; justify-content: space-between; gap: var(--gap-12); padding-inline-start: var(--gap-4); }
 .c-card-nums strong { font-weight: var(--type-weight-semibold); }
 .c-card--limit .n-meter { margin: var(--gap-0) var(--gap-0) var(--gap-0) var(--gap-4); background: var(--color-fill-secondary-pressed); }
-.n-home:has(.c-below) .m-scroll { gap: var(--gap-16); }
-.n-home:has(.c-below) .c-balance { padding-block: var(--gap-4); }
+
+/* Home after the other apps: the actions right under the balance, accounts, the month in one line */
+.c-month { display: flex; flex-direction: column; gap: var(--gap-8); width: 100%; padding: var(--gap-16); border: var(--stroke-none); border-radius: var(--radius-container-xl); background: var(--color-surface-sunken); color: var(--color-text-primary); text-align: start; cursor: pointer; flex-shrink: 0; }
+.c-month[data-pressed] { background: var(--color-fill-secondary-pressed); }
+.c-month-head { display: flex; align-items: center; justify-content: space-between; }
+.c-month-nums { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap-12); }
+.c-month-nums > span { display: flex; flex-direction: column; gap: var(--gap-2); }
