@@ -117,7 +117,13 @@ export function CHome() {
               <AriaLink href="#/clients" className={cls('c-tile')}><span className="text-body-small n-quiet">Owed to you</span><Money value={open.reduce((s, i) => s + invTotal(i), 0)} className="c-tile-value" /><span className={cx('text-body-small', lateIn ? 'n-danger' : 'n-quiet')}>{lateIn ? `${lateIn} late` : `${open.length} invoice${open.length === 1 ? '' : 's'}`}</span></AriaLink>
               <AriaLink href="#/bills" className={cls('c-tile')}><span className="text-body-small n-quiet">To pay</span><Money value={due.reduce((s, b) => s + b.amount, 0)} className="c-tile-value" /><span className={cx('text-body-small', lateOut ? 'n-danger' : 'n-quiet')}>{lateOut ? `${lateOut} late` : `${due.length} bill${due.length === 1 ? '' : 's'}`}</span></AriaLink>
             </div>
-            {card && <AriaLink href="#/cards" className={cls('c-card')}><CardThumb design={card.design} frozen={card.frozen} /><span className="n-line-text"><span className="text-body-strong-medium">{card.name} ••{card.last4}</span><span className="text-body-small n-quiet">{card.frozen ? 'Frozen' : <><span className="num">{fmt(card.balance)}</span> left to spend</>}</span></span><Icon name="chevron-right" size={16} className="n-line-chevron" /></AriaLink>}
+            {card && (
+              <AriaLink href="#/cards" className={cls('c-card c-card--limit')}>
+                <span className="c-card-top"><CardThumb design={card.design} frozen={card.frozen} /><span className="text-body-strong-medium">{card.name} ••{card.last4}</span><Icon name="chevron-right" size={16} className="n-line-chevron" /></span>
+                <span className="c-card-nums"><span className="text-body-medium"><strong className="num">{fmt(card.balance)}</strong> {card.frozen ? 'left · frozen' : 'left to spend'}</span><span className="text-body-small n-quiet">of <span className="num">{fmt(card.limit)}</span> this month</span></span>
+                <span className="n-meter" aria-hidden="true"><span style={{ width: `${Math.min(100, (card.spent / card.limit) * 100)}%` }} /></span>
+              </AriaLink>
+            )}
           </div>
         )}
       </div>

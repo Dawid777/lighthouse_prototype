@@ -267,3 +267,12 @@ a.c-tile[data-pressed] { background: var(--color-fill-secondary-pressed); }
 .c-now-bar { display: grid; grid-template-columns: var(--size-32) 1fr auto; align-items: center; gap: var(--gap-12); }
 .c-now-bar .n-meter { margin: var(--gap-0); background: var(--color-fill-secondary-pressed); }
 .c-card .lh-card-thumb { flex: none; width: var(--size-56); height: var(--size-36); margin: var(--gap-0) var(--gap-4); border-radius: var(--size-6); }
+.c-card--limit { flex-direction: column; align-items: stretch; gap: var(--gap-8); padding: var(--gap-12) var(--gap-16) var(--gap-16) var(--gap-12); }
+.c-card-top { display: flex; align-items: center; gap: var(--gap-8); }
+.c-card-top .text-body-strong-medium { flex: 1 1 0; min-width: var(--size-0); }
+.c-card--limit .lh-card-thumb { width: var(--size-32); height: var(--size-20); border-radius: var(--size-4); }
+.c-card-nums { display: flex; align-items: baseline; justify-content: space-between; gap: var(--gap-12); padding-inline-start: var(--gap-4); }
+.c-card-nums strong { font-weight: var(--type-weight-semibold); }
+.c-card--limit .n-meter { margin: var(--gap-0) var(--gap-0) var(--gap-0) var(--gap-4); background: var(--color-fill-secondary-pressed); }
+.n-home:has(.c-below) .m-scroll { gap: var(--gap-16); }
+.n-home:has(.c-below) .c-balance { padding-block: var(--gap-4); }
