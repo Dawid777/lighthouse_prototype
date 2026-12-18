@@ -155,6 +155,8 @@ button.m-row, a.m-row { cursor: pointer; }
 .m-sheet { width: 100%; max-height: calc(100% - var(--m-safe-top) - var(--gap-8)); display: flex; border-radius: var(--radius-container-sheet-top) var(--radius-container-sheet-top) var(--radius-container-none) var(--radius-container-none); background: var(--color-surface-floating); overflow: hidden; }
 .m-sheet.is-tall { height: calc(100% - var(--m-safe-top) - var(--gap-8)); }
 .m-sheet-dialog { flex: 1 1 0; display: flex; flex-direction: column; min-width: var(--size-0); min-height: var(--size-0); outline: none; }
+.m-sheet-pull { flex: none; display: flex; flex-direction: column; touch-action: none; }
+.m-sheet.is-settling { transition: translate var(--motion-duration-enter-m) var(--motion-spring-smooth-easing, ease-out); }
 .m-sheet-grabber { align-self: center; flex: none; width: var(--size-36); height: var(--size-4); margin-top: var(--gap-8); border-radius: var(--radius-control-full); background: var(--color-icon-tertiary); }
 .m-sheet-head { flex: none; display: flex; align-items: center; justify-content: space-between; gap: var(--gap-12); padding: var(--gap-12) var(--gap-16) var(--gap-8) var(--gap-20); }
 .m-sheet-body { flex: 1 1 auto; min-height: var(--size-0); overflow-y: auto; scrollbar-width: none; display: flex; flex-direction: column; gap: var(--gap-20); padding: var(--gap-8) var(--gap-20) var(--gap-24); }

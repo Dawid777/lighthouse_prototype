@@ -9,6 +9,7 @@ import { fmt, signed } from '../format.js';
 import { useApp, Sheet, Flow, Keypad, Typed, amountOf, Money, IconBtn, Result, ProtoNote, focusRing } from './kit.jsx';
 import { PEOPLE, invTotal } from './Money.jsx';
 import { bank, BankPill } from './NextBank.jsx';
+import { emojiOf, AccentPicker, say, fresh, photoOf, newPeople } from './NextStyle.jsx';
 
 // Lighthouse iOS, designed again from nothing (Dec 17, 2026). Mobile only, in the black, white and grey of Serenity.
 // What the owner does most is on top: see the money and what moved, send it, ask for it. The rest waits one tap away,
@@ -29,7 +30,12 @@ export const openInvoices = (state, name) => state.invoices.filter((i) => (!name
 export const billsDue = (state) => state.bills.filter((b) => b.group === 'inbox' && b.status !== 'Draft');
 
 /** A round mark: initials on one of four greys picked from the name, or an icon. */
-export function Avatar({ name = '', icon, size = 'm', tone, square }) {
+export function Avatar({ name = '', icon, size = 'm', tone, square, emoji = emojiOf(name) }) {
+  if (emoji) return <span aria-hidden="true" className={cx('n-av is-emoji', `n-av--${size}`)}>{emoji}</span>;
+  // /ios-14/: a photo for a person we know, the buildings icon for a business, a person icon for anyone else; never initials.
+  const photo = !icon && photoOf(name);
+  if (photo) return <span aria-hidden="true" className={cx('n-av is-photo', `n-av--${size}`)} style={{ backgroundImage: `url(${photo})` }} />;
+  if (fresh && !icon) icon = square ? 'buildings' : newPeople.has(name) ? 'user' : 'store';
   return <span aria-hidden="true" className={cx('n-av', `n-av--${size}`, square && 'is-square', icon ? cx('is-icon', tone && `is-${tone}`) : `n-av--${shade(name)}`)}>{icon ? <Icon name={icon} size={size === 'm' ? 20 : 24} /> : initials(name)}</span>;
 }
 
@@ -98,6 +104,7 @@ export function Page({ title, sub, back, actions, children, label }) {
 export function txMark(t) {
   if (t.type === 'Internal transfer') return <Avatar icon="transfer" />;
   if (t.amount > 0) return <Avatar icon="arrow-down-left" tone="in" />;
+  if (fresh && !photoOf(t.name)) return <Avatar icon={/card/i.test(t.type || '') ? 'credit-card' : 'buildings'} />;
   return <Avatar name={t.short || t.name} />;
 }
 
@@ -541,11 +548,14 @@ export function ProfileSheet({ isOpen, onClose }) {
     <Sheet isOpen={isOpen} onClose={onClose} title="You" tall>
       <div className="n-hero"><Avatar name={name} size="xl" /><h3 className="n-h2">{name}</h3><span className="text-body-medium n-quiet">Firefly LLC · {state.settings.email}</span></div>
       <Switcher label="Appearance" items={[['system', 'Auto'], ['light', 'Light'], ['dark', 'Dark']]} value={app.theme} onChange={app.setTheme} />
+      <AccentPicker />
+      {!app.chat && <>
       <ul className="n-list">
         <Line lead={<Avatar icon="check-circle" />} title="Needs you" sub={`${state.tasks.filter((t) => t.status === 'To do').length} tasks`} chevron onPress={() => app.open('n-needs')} />
         <Line lead={<Avatar icon="receipt" />} title="Bills" sub={`${billsDue(state).length} to pay`} chevron onPress={() => { onClose(); app.go('#/bills'); }} />
         <Line lead={<Avatar icon="bank" />} title="Add from your bank" chevron onPress={() => app.open('n-bank')} />
       </ul>
+      </>}
       <ul className="n-list">
         <Line lead={<Avatar icon="user" />} title="Your details" chevron onPress={() => app.open('n-details')} />
         <Line lead={<Avatar icon="shield" />} title="Security" sub="Face ID is on" chevron onPress={() => app.open('n-security')} />
@@ -565,7 +575,7 @@ export function NLock() {
   return (
     <div className="m-screen n-page n-lock">
       <div className="n-lock-mark"><Jewel size={32} /></div>
-      <div className="n-hero"><Avatar name={name} size="xl" /><h1 className="n-title">Hi, {app.state.settings.first}</h1><span className="text-body-medium n-quiet">Your money is where you left it.</span></div>
+      <div className="n-hero"><Avatar name={name} size="xl" /><h1 className="n-title">Hi, {app.state.settings.first}{say('', ' 👋')}</h1><span className="text-body-medium n-quiet">{say('Your money is where you left it.', 'Your money missed you.')}</span></div>
       <div className="n-lock-foot"><Button size="l" isPending={busy} onPress={signIn}>Sign in with Face ID</Button><Button size="l" variant="outlined" tone="secondary" onPress={() => app.go('#/signin')}>Use a code from your email</Button><AriaButton onPress={() => app.go('#/start')} className={cls('n-textbtn text-body-strong-medium')}>Not you?</AriaButton></div>
     </div>
   );
@@ -574,7 +584,9 @@ export function NLock() {
 const TABS_NEXT = [['home', 'Home', 'home'], ['cards', 'Cards', 'credit-card'], ['clients', 'Get paid', 'users']];
 
 /** The tab bar: a floating glass pill. The thumb springs to the chosen tab and its icon pops, as on iOS. */
-export function NTabBar({ current, onSend, tabs = TABS_NEXT }) {
+export function NTabBar({ current, onSend, tabs = TABS_NEXT, toTop }) {
+  // toTop (/ios-13/): the chosen tab, tapped again, scrolls its screen back to the top, as on iOS.
+  const top = (id) => { if (!toTop || id !== current) return; const still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches; document.getElementById('main')?.scrollTo({ top: 0, behavior: still ? 'auto' : 'smooth' }); };
   const TABS = tabs;
   const at = TABS.findIndex(([id]) => id === current);
   return (
@@ -582,7 +594,7 @@ export function NTabBar({ current, onSend, tabs = TABS_NEXT }) {
       <nav className="n-tabs effect-elevation-floating" aria-label="Main" style={{ '--n-count': TABS.length, '--n-at': Math.max(0, at) }}>
         <span className={cx('n-tabs-thumb', at < 0 && 'is-off')} aria-hidden="true" />
         {TABS.map(([id, label, icon]) => (
-          <AriaLink key={id} href={`#/${id}`} aria-current={current === id ? 'page' : undefined} className={(s) => cx('n-tab text-caption-strong-xsmall', focusRing(s))}>
+          <AriaLink key={id} href={`#/${id}`} onPress={() => top(id)} aria-current={current === id ? 'page' : undefined} className={(s) => cx('n-tab text-caption-strong-xsmall', focusRing(s))}>
             <Icon name={icon} size={24} bold={current === id} /><span>{label}</span>
           </AriaLink>
         ))}
