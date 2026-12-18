@@ -163,15 +163,26 @@ export function Screen({ title, sub, back, actions, children, footer, largeTitle
 }
 
 /** A bottom sheet (SR-089): a short task or the details of one thing. Dismissed by the X, the scrim or Escape. */
+/** Options an entry turns on. swipe: a sheet can be pulled down by its top to close it (/ios-13/). */
+export const kit = { swipe: false };
+
 export function Sheet({ isOpen, onClose, title, children, footer, tall }) {
+  // Pulling the top of the sheet down moves it with the finger; past a third of a hand's width, or with a flick, it closes.
+  // It moves by `translate`, which adds to the transform of the enter and exit animations instead of fighting them.
+  const pull = useRef(null);
+  const down = (e) => { if (!kit.swipe || e.target.closest('button')) return; pull.current = { y: e.clientY, t: performance.now(), dy: 0, el: e.currentTarget.closest('.m-sheet') }; e.currentTarget.setPointerCapture?.(e.pointerId); pull.current.el.classList.remove('is-settling'); };
+  const move = (e) => { const d = pull.current; if (!d) return; d.dy = Math.max(0, e.clientY - d.y); d.el.style.translate = `0 ${d.dy}px`; };
+  const up = () => { const d = pull.current; pull.current = null; if (!d) return; const flick = d.dy / Math.max(1, performance.now() - d.t) > 0.6; if (d.dy > 96 || (flick && d.dy > 24)) onClose(); else { d.el.classList.add('is-settling'); d.el.style.translate = ''; } };
   return (
     <ModalOverlay isOpen={isOpen} onOpenChange={(o) => !o && onClose()} isDismissable className="m-scrim motion-enter-scrim motion-exit-fade">
       <Modal className={cx('m-sheet motion-enter-sheet motion-exit-sheet', tall && 'is-tall')}>
         <Dialog className="m-sheet-dialog">
-          <span className="m-sheet-grabber" aria-hidden="true" />
-          <div className="m-sheet-head">
-            <Heading slot="title" className="text-body-strong-large">{title}</Heading>
-            <IconBtn icon="close" label="Close" onPress={onClose} className="is-plate" />
+          <div className="m-sheet-pull" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
+            <span className="m-sheet-grabber" aria-hidden="true" />
+            <div className="m-sheet-head">
+              <Heading slot="title" className="text-body-strong-large">{title}</Heading>
+              <IconBtn icon="close" label="Close" onPress={onClose} className="is-plate" />
+            </div>
           </div>
           <div className="m-sheet-body" tabIndex={0}>{children}</div>
           {footer && <div className="m-sheet-foot">{footer}</div>}

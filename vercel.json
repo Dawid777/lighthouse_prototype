@@ -7,6 +7,32 @@
   "redirects": [
     {
       "source": "/",
+      "has": [{ "type": "host", "value": "lighthouse-three.*\\.vercel\\.app" }],
+      "destination": "/ios-12/",
+      "permanent": false
+    },
+    {
+      "source": "/ios-12",
+      "destination": "/ios-12/",
+      "permanent": false
+    },
+    {
+      "source": "/ios-13",
+      "destination": "/ios-13/",
+      "permanent": false
+    },
+    {
+      "source": "/ios-14",
+      "destination": "/ios-14/",
+      "permanent": false
+    },
+    {
+      "source": "/ios-15",
+      "destination": "/ios-15/",
+      "permanent": false
+    },
+    {
+      "source": "/",
       "has": [{ "type": "host", "value": "lighthouse-chat.*\\.vercel\\.app" }],
       "destination": "/ios-8/",
       "permanent": false
@@ -14,6 +40,11 @@
     {
       "source": "/ios-8",
       "destination": "/ios-8/",
+      "permanent": false
+    },
+    {
+      "source": "/ios-9",
+      "destination": "/ios-9/",
       "permanent": false
     },
     {
