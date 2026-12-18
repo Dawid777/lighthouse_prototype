@@ -10,7 +10,7 @@ import { Cards, AllCards, CardSettings, CardDetailsSheet, CardFreezeSheet, CardR
 import { Bills, BillSheet, Invoices, Invoice, NewInvoiceFlow, Customers, Customer, NewCustomerSheet, Tasks, TaskSheet, Expenses, ExpenseSheet } from './Business.jsx';
 import { CashHome, Pay, CashTabBar } from './Cash.jsx';
 import { RevoHome, RevoTabBar } from './Revo.jsx';
-import { CHome, CActivity, CPay, CPaper, CThread, CBiz, CHAT_TABS, CHAT_OVERLAYS, THREE_TABS, THREE_TAB_OF, three } from './NextChat.jsx';
+import { CHome, CActivity, CPay, CPaper, CThread, CBiz, CHAT_TABS, CHAT_OVERLAYS, THREE_TABS, THREE_TAB_OF, three, lean } from './NextChat.jsx';
 import { BANK_OVERLAYS } from './NextBank.jsx';
 import { NStart, NSignUp, NSignIn, NVerify, NExpenses, MORE_OVERLAYS } from './NextMore.jsx';
 import { NHome, NCards, NClients, NBills, NLock, NTabBar, NEXT_OVERLAYS } from './Next.jsx';
@@ -208,7 +208,7 @@ export function App({ scenario, initialTheme, desktop = false, look }) {
           <div className="m-stage">
             <div key={path} className={cx('m-screen-wrap', m === 'fade' ? 'motion-navigate-fade' : m ? 'motion-navigate-axis' : undefined)} data-motion-direction={m === 'back' ? 'back' : undefined}>{screen}</div>
           </div>
-          {!noTabs && (chat && three ? <NTabBar tabs={THREE_TABS} current={THREE_TAB_OF[route]} /> : chat ? <NTabBar tabs={CHAT_TABS} current={['clients', 'bills', 'expenses'].includes(route) ? 'paper' : route} /> : next ? <NTabBar current={route} onSend={() => open('n-pay', { mode: 'send' })} /> : wise ? <WiseTabBar current={WISE_TAB[route]} /> : revo ? <RevoTabBar current={route === 'pay' ? 'pay' : TAB_OF[route] || 'more'} /> : cash ? <CashTabBar current={route === 'pay' ? 'pay' : TAB_OF[route] || 'more'} /> : <TabBar current={TAB_OF[route] || 'more'} onAdd={() => open('actions')} />)}
+          {!noTabs && (chat && three ? <NTabBar tabs={THREE_TABS} current={THREE_TAB_OF[route]} toTop={lean} /> : chat ? <NTabBar tabs={CHAT_TABS} current={['clients', 'bills', 'expenses'].includes(route) ? 'paper' : route} /> : next ? <NTabBar current={route} onSend={() => open('n-pay', { mode: 'send' })} /> : wise ? <WiseTabBar current={WISE_TAB[route]} /> : revo ? <RevoTabBar current={route === 'pay' ? 'pay' : TAB_OF[route] || 'more'} /> : cash ? <CashTabBar current={route === 'pay' ? 'pay' : TAB_OF[route] || 'more'} /> : <TabBar current={TAB_OF[route] || 'more'} onAdd={() => open('actions')} />)}
           {!desktop && <div className="m-home-indicator" aria-hidden="true"><span /></div>}
           {Overlay && <Overlay key={`${ov.kind}-${ov.n}`} isOpen={ov.open} onClose={close} {...ov.props} />}
           {(bio === 'checking' || bio === 'done') && (

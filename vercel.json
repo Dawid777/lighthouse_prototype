@@ -17,6 +17,11 @@
       "permanent": false
     },
     {
+      "source": "/ios-13",
+      "destination": "/ios-13/",
+      "permanent": false
+    },
+    {
       "source": "/",
       "has": [{ "type": "host", "value": "lighthouse-chat.*\\.vercel\\.app" }],
       "destination": "/ios-8/",

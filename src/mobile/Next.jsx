@@ -579,7 +579,9 @@ export function NLock() {
 const TABS_NEXT = [['home', 'Home', 'home'], ['cards', 'Cards', 'credit-card'], ['clients', 'Get paid', 'users']];
 
 /** The tab bar: a floating glass pill. The thumb springs to the chosen tab and its icon pops, as on iOS. */
-export function NTabBar({ current, onSend, tabs = TABS_NEXT }) {
+export function NTabBar({ current, onSend, tabs = TABS_NEXT, toTop }) {
+  // toTop (/ios-13/): the chosen tab, tapped again, scrolls its screen back to the top, as on iOS.
+  const top = (id) => { if (!toTop || id !== current) return; const still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches; document.getElementById('main')?.scrollTo({ top: 0, behavior: still ? 'auto' : 'smooth' }); };
   const TABS = tabs;
   const at = TABS.findIndex(([id]) => id === current);
   return (
@@ -587,7 +589,7 @@ export function NTabBar({ current, onSend, tabs = TABS_NEXT }) {
       <nav className="n-tabs effect-elevation-floating" aria-label="Main" style={{ '--n-count': TABS.length, '--n-at': Math.max(0, at) }}>
         <span className={cx('n-tabs-thumb', at < 0 && 'is-off')} aria-hidden="true" />
         {TABS.map(([id, label, icon]) => (
-          <AriaLink key={id} href={`#/${id}`} aria-current={current === id ? 'page' : undefined} className={(s) => cx('n-tab text-caption-strong-xsmall', focusRing(s))}>
+          <AriaLink key={id} href={`#/${id}`} onPress={() => top(id)} aria-current={current === id ? 'page' : undefined} className={(s) => cx('n-tab text-caption-strong-xsmall', focusRing(s))}>
             <Icon name={icon} size={24} bold={current === id} /><span>{label}</span>
           </AriaLink>
         ))}

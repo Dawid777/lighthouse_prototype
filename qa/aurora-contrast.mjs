@@ -3,7 +3,8 @@
 // for each accent, Light and Dark, at several moments of the animation. node qa/aurora-contrast.mjs [base]
 import { chromium } from 'playwright';
 const BASE = process.argv[2] || 'http://localhost:4173/ios-9/';
-const SCREENS = [['home', '.n-home'], ['home-calm', '.n-home'], ['send', '.m-sheet'], ['profile', '.m-sheet']];
+const SCREENS = [['home', '.n-home'], ['home-calm', '.n-home'], ['who-send', '.m-sheet'], ['chat-send', '.m-sheet'], ['add', '.m-sheet'], ['profile', '.m-sheet']];
+let missing = 0; // a screen whose root is not on the page was not measured: say so instead of passing
 const lum = ([r, g, b]) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
 const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
 let worst = [];
@@ -13,16 +14,20 @@ for (const accent of ['violet', 'lime', 'coral', 'blue', 'mono']) for (const the
   for (const [screen, root] of SCREENS) {
     const page = await ctx.newPage();
     await page.goto(`${BASE}?screen=${screen}&bare=1&theme=${theme}`, { waitUntil: 'load' }); await page.waitForTimeout(1500);
+    if (!(await page.locator(root).count())) { missing += 1; console.log(`NOT MEASURED ${accent} ${theme} ${screen}: no ${root} on the page`); await page.close(); continue; }
     for (const t of [0, 5000, 10500, 16000, 21000, 26000, 37000]) {
       await page.evaluate((ms) => document.getAnimations().forEach((a) => { if ((a.animationName || '').startsWith('g-drift')) { a.pause(); a.currentTime = ms; } }), t);
       const texts = await page.evaluate((sel) => {
         const out = []; const scope = document.querySelector(sel); if (!scope) return out;
+        const bar = document.querySelector('.n-tabs')?.getBoundingClientRect().top;
         const walk = document.createTreeWalker(scope, NodeFilter.SHOW_TEXT);
         for (let n = walk.nextNode(); n; n = walk.nextNode()) {
           if (!n.textContent.trim()) continue; const el = n.parentElement; const cs = getComputedStyle(el);
           const range = document.createRange(); range.selectNodeContents(n); const r = range.getBoundingClientRect();
           if (r.width < 2 || r.height < 2 || r.bottom < 0 || r.top > innerHeight || cs.visibility === 'hidden') continue;
           if (el.closest('.n-tabs, [aria-hidden="true"]') && sel !== '.n-tabs') continue;
+          if (el.closest('[disabled], [aria-disabled="true"], [data-disabled]')) continue; // a control that is off is outside the contrast rule
+          if (sel !== '.m-sheet' && bar && r.bottom > bar) continue; // under the tab bar until the screen is scrolled
           const m = cs.color.match(/[\d.]+/g).map(Number); const size = parseFloat(cs.fontSize); const bold = parseInt(cs.fontWeight, 10) >= 700;
           out.push({ text: n.textContent.trim().slice(0, 28), rgb: m.slice(0, 3), a: m[3] ?? 1, big: size >= 24 || (size >= 18.66 && bold), x: Math.max(0, r.left), y: Math.max(0, r.top), w: Math.min(r.width, innerWidth - r.left), h: Math.min(r.height, innerHeight - r.top) });
         }
@@ -53,4 +58,4 @@ await b.close();
 const seen = new Map();
 for (const w of worst) { const k = `${w.accent} ${w.theme} ${w.screen} ${w.text}`; if (!seen.has(k) || seen.get(k).contrast > w.contrast) seen.set(k, w); }
 for (const w of seen.values()) console.log(`${w.accent} ${w.theme} ${w.screen}: "${w.text}" ${w.contrast} (needs ${w.need})`);
-console.log(`${seen.size} texts under the needed contrast`);
+console.log(`${seen.size} texts under the needed contrast, ${missing} screens not measured`);

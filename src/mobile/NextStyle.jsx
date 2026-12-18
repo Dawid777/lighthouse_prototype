@@ -12,7 +12,10 @@ import { focusRing } from './kit.jsx';
 // These leave Serenity on purpose (a typeface, colours and gradients that are not tokens), so they are explorations.
 
 // Only the third step became a prototype, at its own address (/ios-9/). /ios-8/ stays as it was (level 0).
-export const level = /\/ios-9(\/|$)/.test(location.pathname) ? 3 : 0;
+// /ios-13/ (Dec 18, 2026): the three-tab app taken one step further (see NextChat.jsx), with the mood of /ios-9/ on it.
+// VITE_LEAN=1 builds it for a host that does not keep the address (a copy published as one page).
+export const lean = import.meta.env.VITE_LEAN === '1' || /\/ios-13(\/|$)/.test(location.pathname);
+export const level = lean || /\/ios-9(\/|$)/.test(location.pathname) ? 3 : 0;
 /** Looser words at step 3, never on an error or a confirmation. */
 export const say = (plain, loose) => (level >= 3 ? loose : plain);
 
