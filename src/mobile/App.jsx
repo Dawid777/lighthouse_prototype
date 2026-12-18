@@ -11,6 +11,7 @@ import { Bills, BillSheet, Invoices, Invoice, NewInvoiceFlow, Customers, Custome
 import { CashHome, Pay, CashTabBar } from './Cash.jsx';
 import { RevoHome, RevoTabBar } from './Revo.jsx';
 import { CHome, CActivity, CPay, CPaper, CThread, CBiz, CHAT_TABS, CHAT_OVERLAYS, THREE_TABS, THREE_TAB_OF, three, lean } from './NextChat.jsx';
+import { CSearch } from './NextFresh.jsx';
 import { BANK_OVERLAYS } from './NextBank.jsx';
 import { NStart, NSignUp, NSignIn, NVerify, NExpenses, MORE_OVERLAYS } from './NextMore.jsx';
 import { NHome, NCards, NClients, NBills, NLock, NTabBar, NEXT_OVERLAYS } from './Next.jsx';
@@ -35,7 +36,7 @@ const TABS = [
 ];
 const TAB_OF = { home: 'home', accounts: 'home', notifications: 'home', cards: 'cards', activity: 'activity' };
 const AUTH = ['start', 'signup', 'signin', 'lock', 'verify'];
-const TITLES = { paper: 'Paperwork', clients: 'Get paid', recipients: 'Recipients', payments: 'Payments', pay: 'Pay', home: 'Home', cards: 'Cards', activity: 'Activity', more: 'More', accounts: 'Account', notifications: 'Notifications', insights: 'Insights', bills: 'Bills', invoices: 'Invoices', customers: 'Customers', tasks: 'Tasks', expenses: 'Expenses', settings: 'Settings', help: 'Help', start: 'Welcome', signup: 'Create account', signin: 'Sign in', lock: 'Welcome back', verify: 'Verify your identity' };
+const TITLES = { search: 'Search', paper: 'Paperwork', clients: 'Get paid', recipients: 'Recipients', payments: 'Payments', pay: 'Pay', home: 'Home', cards: 'Cards', activity: 'Activity', more: 'More', accounts: 'Account', notifications: 'Notifications', insights: 'Insights', bills: 'Bills', invoices: 'Invoices', customers: 'Customers', tasks: 'Tasks', expenses: 'Expenses', settings: 'Settings', help: 'Help', start: 'Welcome', signup: 'Create account', signin: 'Sign in', lock: 'Welcome back', verify: 'Verify your identity' };
 const hashParts = () => (location.hash.replace(/^#\/?/, '').split('?')[0] || 'lock').split('/');
 const storage = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* the choice lasts this visit */ } } };
 const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -165,6 +166,7 @@ export function App({ scenario, initialTheme, desktop = false, look }) {
   const app = useMemo(() => ({ state, dispatch, go, back, open, close, faceId, theme, setTheme, preset, desktop, desktopTop, id, cash, wise, chat }), [cash, wise, chat, state, go, back, open, close, faceId, theme, setTheme, preset, desktop, desktopTop]);
 
   const screen = (() => {
+    if (chat && route === 'search') return <CSearch />;
     if (chat && ['home', 'activity', 'pay', 'paper', 'chat', 'biz'].includes(route)) return route === 'home' ? <CHome /> : route === 'activity' ? <CActivity /> : route === 'pay' ? <CPay /> : route === 'paper' ? (three ? <CPay /> : <CPaper />) : route === 'chat' ? <CThread name={a} action={b} /> : <CBiz name={a} action={b} />;
     if (next) return route === 'start' ? <NStart /> : route === 'signup' ? <NSignUp step={a} /> : route === 'signin' ? <NSignIn /> : route === 'verify' ? <NVerify step={a} /> : route === 'expenses' ? <NExpenses /> : route === 'lock' ? <NLock /> : route === 'cards' ? <NCards /> : route === 'clients' ? <NClients /> : route === 'bills' ? <NBills /> : <NHome />;
     switch (route) {
@@ -194,7 +196,7 @@ export function App({ scenario, initialTheme, desktop = false, look }) {
     }
   })();
   const auth = AUTH.includes(route);
-  const noTabs = auth || (chat && (route === 'chat' || route === 'biz')) || (route === 'cards' && b === 'settings') || (route === 'settings' && a === 'account');
+  const noTabs = auth || (chat && (route === 'chat' || route === 'biz' || route === 'search')) || (route === 'cards' && b === 'settings') || (route === 'settings' && a === 'account');
   const camera = route === 'verify' && (a === 'camera' || a === 'selfie');
   const Overlay = ov.kind ? (chat && CHAT_OVERLAYS[ov.kind]) || (next && (NEXT_OVERLAYS[ov.kind] || MORE_OVERLAYS[ov.kind] || BANK_OVERLAYS[ov.kind])) || OVERLAYS[ov.kind] : null;
   const m = motion.current;

@@ -9,7 +9,7 @@ import { fmt, signed } from '../format.js';
 import { useApp, Sheet, Flow, Keypad, Typed, amountOf, Money, IconBtn, Result, ProtoNote, focusRing } from './kit.jsx';
 import { PEOPLE, invTotal } from './Money.jsx';
 import { bank, BankPill } from './NextBank.jsx';
-import { emojiOf, AccentPicker, say } from './NextStyle.jsx';
+import { emojiOf, AccentPicker, say, fresh, photoOf, newPeople } from './NextStyle.jsx';
 
 // Lighthouse iOS, designed again from nothing (Dec 17, 2026). Mobile only, in the black, white and grey of Serenity.
 // What the owner does most is on top: see the money and what moved, send it, ask for it. The rest waits one tap away,
@@ -32,6 +32,10 @@ export const billsDue = (state) => state.bills.filter((b) => b.group === 'inbox'
 /** A round mark: initials on one of four greys picked from the name, or an icon. */
 export function Avatar({ name = '', icon, size = 'm', tone, square, emoji = emojiOf(name) }) {
   if (emoji) return <span aria-hidden="true" className={cx('n-av is-emoji', `n-av--${size}`)}>{emoji}</span>;
+  // /ios-14/: a photo for a person we know, the buildings icon for a business, a person icon for anyone else; never initials.
+  const photo = !icon && photoOf(name);
+  if (photo) return <span aria-hidden="true" className={cx('n-av is-photo', `n-av--${size}`)} style={{ backgroundImage: `url(${photo})` }} />;
+  if (fresh && !icon) icon = square ? 'buildings' : newPeople.has(name) ? 'user' : 'store';
   return <span aria-hidden="true" className={cx('n-av', `n-av--${size}`, square && 'is-square', icon ? cx('is-icon', tone && `is-${tone}`) : `n-av--${shade(name)}`)}>{icon ? <Icon name={icon} size={size === 'm' ? 20 : 24} /> : initials(name)}</span>;
 }
 
@@ -100,6 +104,7 @@ export function Page({ title, sub, back, actions, children, label }) {
 export function txMark(t) {
   if (t.type === 'Internal transfer') return <Avatar icon="transfer" />;
   if (t.amount > 0) return <Avatar icon="arrow-down-left" tone="in" />;
+  if (fresh && !photoOf(t.name)) return <Avatar icon={/card/i.test(t.type || '') ? 'credit-card' : 'buildings'} />;
   return <Avatar name={t.short || t.name} />;
 }
 

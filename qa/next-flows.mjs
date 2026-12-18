@@ -9,8 +9,10 @@ const THREE = !!process.env.THREE; // three tabs (/ios-12/), with CHAT=1: Activi
 const LEAN = !!process.env.LEAN; // /ios-13/, with CHAT=1 THREE=1: the three tabs one step further (no switch in Payments, no More in Activity, no Expenses)
 const LEAN_SKIP = LEAN ? ['add an expense', 'chat: a business needs a reference', 'three: tabs', 'three: get paid and bills from Payments', 'three: a client opens its ledger and comes back', 'three: the month and expenses from Activity', 'three: the tiles leave while searching'] : [];
 const SKIP = THREE ? [...LEAN_SKIP, 'tabs', 'send to a person', 'send more than you have', 'request from a client', 'filter and search activity', 'a client and an invoice', 'switch the balance', 'chat: tabs', 'chat: an account, the month and the rest from Home', 'chat: paperwork'] : CHAT ? ['tabs', 'send to a person', 'send more than you have', 'request from a client', 'filter and search activity', 'a client and an invoice', 'switch the balance'] : [];
+const FRESH = !!process.env.FRESH; // /ios-14/: the words of the Figma page, and Home's search is the search for everything
+const SPEND = FRESH ? 'available to spend' : 'ready to spend';
 const check = async (name, fn) => {
-  if (SKIP.includes(name)) return;
+  if (SKIP.includes(name) || (FRESH && name === 'three: search from Home')) return;
   const page = await ctx.newPage();
   const errors = []; page.on('pageerror', (e) => errors.push(String(e)));
   try { await fn(page); if (errors.length) throw new Error(errors[0]); pass += 1; } catch (e) { fails.push(`${name}: ${e.message.split('\n')[0]}`); await page.screenshot({ path: `qa/report/fail-next-${name.replace(/\W+/g, '-')}.png` }).catch(() => {}); }
@@ -23,7 +25,7 @@ const see = (page, text) => page.getByText(text, { exact: false }).first().waitF
 const keys = async (page, digits) => { for (const d of digits) await page.getByRole('group', { name: 'Amount keypad' }).getByRole('button', { name: d === '.' ? 'Decimal point' : d, exact: true }).click(); };
 
 await check('sign in', async (p) => { await open(p); await tap(p, 'Sign in with Face ID'); await see(p, '1,787,361'); });
-await check('tabs', async (p) => { await open(p, '&screen=home'); await tap(p, 'Cards', 'link'); await see(p, 'left to spend'); await tap(p, 'Get paid', 'link'); await see(p, 'Owed to you'); await tap(p, 'Home', 'link'); await see(p, THREE ? 'ready to spend' : 'Activity'); });
+await check('tabs', async (p) => { await open(p, '&screen=home'); await tap(p, 'Cards', 'link'); await see(p, 'left to spend'); await tap(p, 'Get paid', 'link'); await see(p, 'Owed to you'); await tap(p, 'Home', 'link'); await see(p, THREE ? SPEND : 'Activity'); });
 await check('send to a person', async (p) => { await open(p, '&screen=home'); await tap(p, 'Send'); await see(p, 'Who gets it?'); await tapLike(p, 'Kristin Watson'); await keys(p, '250'); await tap(p, 'Continue'); await see(p, 'Check and send'); await tap(p, 'Send 250.00 USDC'); await see(p, '250.00 USDC sent'); await tap(p, 'Done'); await see(p, 'Kristin Watson'); });
 await check('send more than you have', async (p) => { await open(p, '&screen=send-over'); await see(p, 'You have 11,446.45 USDC'); if (!(await p.getByRole('button', { name: 'Continue', exact: true }).isDisabled())) throw new Error('Continue is not off'); });
 await check('request from a client', async (p) => { await open(p, '&screen=clients'); await tap(p, 'Request money'); await see(p, 'Who pays you?'); await tapLike(p, 'Meridian Health'); await keys(p, '900'); await tap(p, 'Continue'); await tap(p, 'Request 900.00 USDC'); await see(p, '900.00 USDC requested'); await tap(p, 'Done'); });
@@ -38,8 +40,8 @@ await check('dark mode from the profile', async (p) => { await open(p, '&screen=
 await check('log out', async (p) => { await open(p, '&screen=profile'); await tap(p, 'Log out'); await see(p, 'Sign in with Face ID'); });
 
 const fill = (page, label, text) => page.getByLabel(label, { exact: true }).last().fill(text);
-await check('sign up and get verified', async (p) => { await open(p, '&screen=start'); await tap(p, 'Create an account'); await fill(p, 'Email', 'ana@example.com'); await tap(p, 'Continue'); await fill(p, 'Code from the email', '2137'); await see(p, 'Sign in with a glance'); await tap(p, 'Not now'); await see(p, 'check it’s you'); await tap(p, 'Start'); await tapLike(p, 'Passport'); await tap(p, 'Take the photo'); await tap(p, 'Take the photo'); await see(p, 'You’re verified'); await tap(p, 'Go to your account'); await see(p, THREE ? 'ready to spend' : 'Activity'); });
-await check('sign in with a code', async (p) => { await open(p, '&screen=lock'); await tap(p, 'Use a code from your email'); await fill(p, 'Code from the email', '1111'); await see(p, 'isn’t right'); await fill(p, 'Code from the email', '2137'); await see(p, THREE ? 'ready to spend' : 'Activity'); });
+await check('sign up and get verified', async (p) => { await open(p, '&screen=start'); await tap(p, 'Create an account'); await fill(p, 'Email', 'ana@example.com'); await tap(p, 'Continue'); await fill(p, 'Code from the email', '2137'); await see(p, 'Sign in with a glance'); await tap(p, 'Not now'); await see(p, 'check it’s you'); await tap(p, 'Start'); await tapLike(p, 'Passport'); await tap(p, 'Take the photo'); await tap(p, 'Take the photo'); await see(p, 'You’re verified'); await tap(p, 'Go to your account'); await see(p, THREE ? SPEND : 'Activity'); });
+await check('sign in with a code', async (p) => { await open(p, '&screen=lock'); await tap(p, 'Use a code from your email'); await fill(p, 'Code from the email', '1111'); await see(p, 'isn’t right'); await fill(p, 'Code from the email', '2137'); await see(p, THREE ? SPEND : 'Activity'); });
 await check('a new card', async (p) => { await open(p, '&screen=cards'); await tap(p, 'New card'); await fill(p, 'Name it', 'Ads'); await tap(p, 'Continue'); await keys(p, '800'); await tap(p, 'Create the card'); await see(p, 'Ads is ready'); await tap(p, 'Done'); await see(p, 'Ads · left to spend'); });
 await check('change a card limit', async (p) => { await open(p, '&screen=card-limit'); await keys(p, '0'); await tap(p, 'Save'); await see(p, 'Limit saved'); });
 await check('an invoice with two lines', async (p) => { await open(p, '&screen=invoice-new-lines'); await fill(p, 'Line 1', 'Logo'); await fill(p, 'Amount of line 1', '500'); await tap(p, 'Add a line'); await fill(p, 'Line 2', 'Website'); await fill(p, 'Amount of line 2', '750'); await tap(p, 'Send · 1,250.00 USDC'); await see(p, '1,250.00 USDC invoiced'); });
@@ -51,7 +53,7 @@ await check('add money by bank transfer', async (p) => { await open(p, '&screen=
 await check('bank transfer: too little and expired', async (p) => { await open(p, '&screen=add-bank-min'); await see(p, 'The least is 100.00 AED'); if (!(await p.getByRole('button', { name: 'Continue', exact: true }).isDisabled())) throw new Error('Continue is not off'); await open(p, '&screen=add-bank-expired'); await see(p, 'stopped working'); await tap(p, 'Get new details'); await see(p, 'I’ve sent it'); });
 
 if (CHAT) {
-  await check('chat: tabs', async (p) => { await open(p, '&screen=home'); await see(p, 'Accounts'); await tap(p, 'Activity', 'link'); await see(p, 'Aug 27, 2026'); await tap(p, 'Payments', 'link'); await see(p, 'Kristin Watson'); await tap(p, 'Cards', 'link'); await see(p, 'left to spend'); await tap(p, 'Paperwork', 'link'); await see(p, 'Get paid'); await tap(p, 'Home', 'link'); await see(p, 'ready to spend'); });
+  await check('chat: tabs', async (p) => { await open(p, '&screen=home'); await see(p, 'Accounts'); await tap(p, 'Activity', 'link'); await see(p, 'Aug 27, 2026'); await tap(p, 'Payments', 'link'); await see(p, 'Kristin Watson'); await tap(p, 'Cards', 'link'); await see(p, 'left to spend'); await tap(p, 'Paperwork', 'link'); await see(p, 'Get paid'); await tap(p, 'Home', 'link'); await see(p, SPEND); });
   await check('chat: send to a person', async (p) => { await open(p, '&screen=pay'); await tapLike(p, 'Kristin Watson', 'link'); await tap(p, 'Send'); await keys(p, '250'); await fill(p, 'Note', 'Lunch'); await tap(p, 'Send 250.00 USDC'); await see(p, 'Lunch'); await see(p, 'Now'); });
   await check('chat: request and cancel', async (p) => { await open(p, '&screen=chat'); await tap(p, 'Request'); await keys(p, '80'); await tap(p, 'Request 80.00 USDC'); await see(p, 'You asked for'); await tap(p, 'Cancel'); await see(p, 'Request cancelled'); });
   await check('chat: a business needs a reference', async (p) => { await open(p, '&screen=pay-business'); await tapLike(p, 'Acme Corp', 'link'); await tap(p, 'Pay'); await keys(p, '300'); if (!(await p.getByRole('button', { name: 'Continue', exact: true }).isDisabled())) throw new Error('Continue is on without a reference'); await fill(p, 'Reference', 'INV-77'); await tap(p, 'Continue'); await see(p, 'Check the details'); await tap(p, 'Pay 300.00 USDC'); await see(p, 'paid to Acme Corp'); });
@@ -67,7 +69,7 @@ if (CHAT) {
 
 if (THREE) {
   const current = (p) => p.getByRole('navigation', { name: 'Main' }).locator('[aria-current=page]').innerText();
-  await check('three: tabs', async (p) => { await open(p, '&screen=home'); await see(p, 'Latest'); const n = await p.getByRole('navigation', { name: 'Main' }).getByRole('link').count(); if (n !== 3) throw new Error(`${n} tabs`); await tap(p, 'Payments', 'link'); await see(p, 'Owed to you'); await tap(p, 'Cards', 'link'); await see(p, 'left to spend'); await tap(p, 'Home', 'link'); await see(p, 'ready to spend'); });
+  await check('three: tabs', async (p) => { await open(p, '&screen=home'); await see(p, 'Latest'); const n = await p.getByRole('navigation', { name: 'Main' }).getByRole('link').count(); if (n !== 3) throw new Error(`${n} tabs`); await tap(p, 'Payments', 'link'); await see(p, 'Owed to you'); await tap(p, 'Cards', 'link'); await see(p, 'left to spend'); await tap(p, 'Home', 'link'); await see(p, SPEND); });
   await check('three: activity opens from Home and goes back', async (p) => { await open(p, '&screen=home'); await tap(p, 'See all', 'link'); await see(p, 'Aug 27, 2026'); if ((await current(p)) !== 'Home') throw new Error('Home is not the chosen tab'); await tap(p, 'Back'); await see(p, 'Accounts'); });
   await check('three: search from Home', async (p) => { await open(p, '&screen=home'); await tap(p, 'Search activity'); await see(p, 'Aug 27, 2026'); await p.waitForTimeout(200); if (!(await p.getByLabel('Search activity', { exact: true }).evaluate((el) => el === document.activeElement))) throw new Error('the search field is not ready'); await p.keyboard.type('zzz'); await see(p, 'Nothing matches'); });
   await check('three: an account shows its activity', async (p) => { await open(p, '&screen=home'); await tapLike(p, 'Reserve'); await tap(p, 'See activity'); await see(p, 'Aug 27, 2026'); await tap(p, 'Back'); await see(p, 'Accounts'); });
@@ -81,7 +83,7 @@ if (THREE) {
 if (LEAN) {
   const current = (p) => p.getByRole('navigation', { name: 'Main' }).locator('[aria-current=page]').innerText();
   const gone = async (p, text, what) => { if (await p.getByText(text, { exact: true }).count()) throw new Error(what); };
-  await check('lean: tabs', async (p) => { await open(p, '&screen=home'); await see(p, 'Latest'); const n = await p.getByRole('navigation', { name: 'Main' }).getByRole('link').count(); if (n !== 3) throw new Error(`${n} tabs`); await tap(p, 'Payments', 'link'); await see(p, 'People'); await see(p, 'Businesses'); await see(p, 'Get paid'); await tap(p, 'Cards', 'link'); await see(p, 'left to spend'); await tap(p, 'Home', 'link'); await see(p, 'ready to spend'); });
+  await check('lean: tabs', async (p) => { await open(p, '&screen=home'); await see(p, 'Latest'); const n = await p.getByRole('navigation', { name: 'Main' }).getByRole('link').count(); if (n !== 3) throw new Error(`${n} tabs`); await tap(p, 'Payments', 'link'); await see(p, 'People'); await see(p, 'Businesses'); await see(p, 'Get paid'); await tap(p, 'Cards', 'link'); await see(p, 'left to spend'); await tap(p, 'Home', 'link'); await see(p, SPEND); });
   await check('lean: Home has three actions, and Move with the accounts', async (p) => { await open(p, '&screen=home'); const n = await p.locator('.n-acts button').count(); if (n !== 3) throw new Error(`${n} actions`); await tap(p, 'Move'); await see(p, 'Move between accounts'); });
   await check('lean: the latest three are on the first screen, before the accounts', async (p) => {
     await open(p, '&screen=home'); await see(p, 'Latest');
@@ -99,6 +101,25 @@ if (LEAN) {
   await check('lean: a sheet closes when pulled down', async (p) => { await open(p, '&screen=home'); await tap(p, 'Add'); await see(p, 'From your bank'); if (await pull(p, 240, 8)) throw new Error('the sheet is still open'); });
   await check('lean: a short pull lets the sheet spring back', async (p) => { await open(p, '&screen=home'); await tap(p, 'Add'); await see(p, 'From your bank'); if (!(await pull(p, 40, 12))) throw new Error('the sheet closed'); const t = await p.locator('.m-sheet').last().evaluate((el) => getComputedStyle(el).translate); if (t !== 'none' && t !== '0px') throw new Error(`the sheet rests at ${t}`); });
   await check('lean: the chosen tab goes back to the top', async (p) => { await open(p, '&screen=pay'); await p.locator('#main').evaluate((el) => { el.scrollTop = 400; }); if (!(await p.locator('#main').evaluate((el) => el.scrollTop))) throw new Error('the screen does not scroll'); await tap(p, 'Payments', 'link'); await p.waitForTimeout(500); const y = await p.locator('#main').evaluate((el) => el.scrollTop); if (y) throw new Error(`still at ${y}`); });
+}
+
+if (FRESH) { // /ios-14/, with CHAT=1 THREE=1 LEAN=1: Serenity type, photos, one search for everything
+  await check('fresh: Home opens the search with the field ready', async (p) => { await open(p, '&screen=home'); await tap(p, 'Search'); await see(p, 'Shortcuts'); await p.waitForTimeout(250); const on = await p.evaluate(() => document.activeElement?.getAttribute('aria-label')); if (on !== 'Search people, payments and actions') throw new Error(`focus is on ${on}`); if (await p.getByRole('navigation', { name: 'Main' }).count()) throw new Error('the tab bar is still there'); await tap(p, 'Back'); await see(p, 'Total balance, USDC'); });
+  await check('fresh: search finds a person, a business, a payment and an action', async (p) => {
+    await open(p, '&screen=search'); await fill(p, 'Search people, payments and actions', 'me'); await see(p, 'Mei Lin Tan'); await see(p, 'Meridian Health');
+    await fill(p, 'Search people, payments and actions', 'deli'); await see(p, 'Deli 77'); await tapLike(p, 'Deli 77'); await see(p, 'Card payment'); await p.keyboard.press('Escape');
+    await fill(p, 'Search people, payments and actions', 'freeze'); await tapLike(p, 'Freeze Main card'); await see(p, 'left to spend');
+  });
+  await check('fresh: a person from the search opens the chat and Back returns', async (p) => { await open(p, '&screen=search'); await tap(p, 'Kristin Watson', 'link'); await see(p, 'Lighthouse account'); await tap(p, 'Back'); await see(p, 'Shortcuts'); });
+  await check('fresh: nothing found says so and clears', async (p) => { await open(p, '&screen=search-none'); await see(p, 'Nothing for'); await tap(p, 'Clear'); await see(p, 'Shortcuts'); });
+  await check('fresh: no initials and no emoji in a mark', async (p) => {
+    for (const s of ['home', 'pay', 'chat', 'cards', 'search-name', 'who-send']) { await open(p, `&screen=${s}`); await p.waitForTimeout(300); const bad = await p.evaluate(() => [...document.querySelectorAll('.n-av')].filter((el) => el.textContent.trim()).map((el) => el.textContent.trim())); if (bad.length) throw new Error(`${s}: ${bad.slice(0, 3).join(', ')}`); }
+  });
+  await check('fresh: the main button is Serenity black, people are photos', async (p) => {
+    await open(p, '&screen=home'); const bg = await p.locator('.n-act-plate.is-primary').first().evaluate((el) => getComputedStyle(el).backgroundColor); const [r, g, b] = bg.match(/\d+/g).map(Number); if (Math.max(r, g, b) - Math.min(r, g, b) > 12) throw new Error(`the main button is ${bg}`);
+    await open(p, '&screen=pay'); const photos = await p.locator('.c-faces .n-av.is-photo').count(); if (photos < 5) throw new Error(`${photos} photos`);
+  });
+  await check('fresh: a quick amount sends from the chat', async (p) => { await open(p, '&screen=chat'); await tap(p, 'Send'); await tap(p, '50'); await tap(p, 'Send 50.00 USDC'); await see(p, 'You sent'); const out = await p.locator('.c-bubble.is-out').last().evaluate((el) => getComputedStyle(el).backgroundColor); const [r, g, b] = out.match(/\d+/g).map(Number); if (r + g + b < 600) throw new Error(`the sent bubble is ${out}`); });
 }
 
 console.log(`${pass} of ${pass + fails.length} flows pass`); fails.forEach((f) => console.log('FAIL', f));

@@ -9,7 +9,8 @@ import { NEXT_GROUPS } from '../src/mobile/next-scenarios.js';
 import { CHAT_GROUPS } from '../src/mobile/chat-scenarios.js';
 import { THREE_GROUPS } from '../src/mobile/three-scenarios.js';
 import { LEAN_GROUPS } from '../src/mobile/lean-scenarios.js';
-const GROUPS = process.env.NEXT === 'lean' ? LEAN_GROUPS : process.env.NEXT === 'three' ? THREE_GROUPS : process.env.NEXT === 'chat' ? CHAT_GROUPS : process.env.NEXT ? NEXT_GROUPS : BASE_GROUPS;
+import { FRESH_GROUPS } from '../src/mobile/fresh-scenarios.js';
+const GROUPS = process.env.NEXT === 'fresh' ? FRESH_GROUPS : process.env.NEXT === 'lean' ? LEAN_GROUPS : process.env.NEXT === 'three' ? THREE_GROUPS : process.env.NEXT === 'chat' ? CHAT_GROUPS : process.env.NEXT ? NEXT_GROUPS : BASE_GROUPS;
 
 const BASE = process.env.BASE || 'http://localhost:4173/ios-2/';
 const OUT = process.env.OUT || 'qa/report/ios2';

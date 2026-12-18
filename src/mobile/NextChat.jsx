@@ -9,7 +9,7 @@ import { fmt, signed } from '../format.js';
 import { useApp, Sheet, Keypad, Typed, amountOf, Money, IconBtn, focusRing } from './kit.jsx';
 import { PEOPLE, invTotal } from './Money.jsx';
 import { bank } from './NextBank.jsx';
-import { level, say, emojiOf, CountUp, Reaction, QuickAmounts, Aurora, lean } from './NextStyle.jsx';
+import { level, say, emojiOf, CountUp, Reaction, QuickAmounts, Aurora, lean, fresh, newPeople } from './NextStyle.jsx';
 import { Avatar, Line, Act, Switcher, More, Facts, Page, cls, txMark, dayOf, clientsOf, billsDue, openInvoices } from './Next.jsx';
 
 // The new iOS app, second take (Dec 17, 2026): less on every screen, and paying as a conversation.
@@ -43,7 +43,7 @@ export { lean };
 let searchFirst = false; // Home's search button opens Activity with the search field ready
 
 const person = (name) => PEOPLE.some((p) => p.full === name) || NEW_PEOPLE.has(name);
-const NEW_PEOPLE = new Set();
+const NEW_PEOPLE = newPeople;
 const REQUESTS = new Map(); // requests made in this visit, by person
 const PAST = { // what went between the owner and each person before, so a chat is not empty
   'Kristin Watson': [['in', 60, 'Tickets', 'Aug 12, 2026', '6:40pm'], ['out', 120, 'Dinner', 'Aug 14, 2026', '9:12pm']],
@@ -82,7 +82,7 @@ function Now() {
       <Icon name="chevron-right" size={16} className="n-line-chevron" />
     </AriaButton>
   );
-  const calm = level >= 3 ? <p className="g-calm text-body-medium n-quiet">Nothing waits. Enjoy your day ✌️</p> : null;
+  const calm = fresh ? null : level >= 3 ? <p className="g-calm text-body-medium n-quiet">Nothing waits. Enjoy your day ✌️</p> : null;
   if (app.preset.now === 'none') return calm;
   if (bank.pending) return card('On its way', 'Bank transfer on its way', <><span className="num">{fmt(bank.pending.aed)}</span> AED · {bank.pending.stage === 'wait' ? 'waiting for the bank' : 'changing to USDC'}</>, () => app.open('n-bank'), 'bank');
   if (tasks.length) return card(`Needs you · ${tasks.length} to do`, tasks[0].title, tasks[0].meta, () => app.open('n-needs'), tasks[0].icon || 'file');
@@ -105,7 +105,7 @@ export function CHome() {
     <section className="n-day" aria-label="Accounts">
               {lean ? <div className="c-latest-head"><h2 className="text-body-small n-quiet">Accounts</h2><AriaButton onPress={() => app.open('n-move')} className={cls('n-textbtn text-body-strong-medium')}>Move</AriaButton></div> : <h2 className="text-body-small n-quiet">Accounts</h2>}
               <ul className="n-list">
-                {state.accounts.map((a) => <Line key={a.id} lead={<Avatar icon={a.id === 'reserve' ? 'vault' : 'bank'} emoji={emojiOf(a.id)} />} title={a.name} sub={a.id === 'reserve' ? 'Set aside' : <><span className="num">{fmt(a.available)}</span> ready to spend</>} value={fmt(a.balance)} onPress={() => setAcc(a.id)} />)}
+                {state.accounts.map((a) => <Line key={a.id} lead={<Avatar icon={a.id === 'reserve' ? 'vault' : 'bank'} emoji={emojiOf(a.id)} />} title={a.name} sub={a.id === 'reserve' ? 'Set aside' : <><span className="num">{fmt(a.available)}</span> {fresh ? 'available' : 'ready to spend'}</>} value={fmt(a.balance)} onPress={() => setAcc(a.id)} />)}
               </ul>
             </section>
   );
@@ -113,11 +113,12 @@ export function CHome() {
     <div className="m-screen n-page n-home">
       <Aurora />
       <div className="m-scroll" id="main" tabIndex={0} role="region" aria-label="Home">
-        <div className="n-top"><AriaButton aria-label="Your profile" onPress={() => app.open('n-profile')} className={cls('n-me')}><Avatar name={`${state.settings.first} ${state.settings.last}`} /></AriaButton>{three && !empty && load !== 'loading' && <IconBtn icon="search" label="Search activity" className="n-round" onPress={() => { searchFirst = true; app.go('#/activity'); }} />}</div>
+        {fresh ? <div className="n-top n-top--end"><IconBtn icon="search" label="Search" className="n-round" onPress={() => app.go('#/search')} /><IconBtn icon="user" label="Your profile" className="n-round" onPress={() => app.open('n-profile')} /></div>
+          : <div className="n-top"><AriaButton aria-label="Your profile" onPress={() => app.open('n-profile')} className={cls('n-me')}><Avatar name={`${state.settings.first} ${state.settings.last}`} /></AriaButton>{three && !empty && load !== 'loading' && <IconBtn icon="search" label="Search activity" className="n-round" onPress={() => { searchFirst = true; app.go('#/activity'); }} />}</div>}
         <section className="n-balance c-balance" aria-label="Balance">
-          <span className="text-body-medium n-quiet">Total · USDC</span>
+          <span className="text-body-medium n-quiet">{fresh ? 'Total balance, USDC' : 'Total · USDC'}</span>
           <h1 className="n-balance-value">{load === 'loading' ? '…' : level >= 1 ? <CountUp value={empty ? 0 : total(state)} /> : <Money value={empty ? 0 : total(state)} />}</h1>
-          <span className="text-body-small n-quiet">{load === 'error' ? 'We couldn’t load your money. It is safe.' : empty ? 'Add money to start' : <><span className="num">{fmt(operating.available)}</span> ready to spend</>}</span>
+          <span className="text-body-small n-quiet">{load === 'error' ? 'We couldn’t load your money. It is safe.' : empty ? 'Add money to start' : <><span className="num">{fmt(operating.available)}</span> {fresh ? 'available to spend' : 'ready to spend'}</>}</span>
         </section>
         <div className={cx('n-acts', lean && 'n-acts--3')}>
           <Act icon="arrow-up-right" label="Send" primary isDisabled={empty} onPress={() => app.open('c-who', { mode: 'send' })} />
@@ -409,7 +410,7 @@ function AmountSheet({ isOpen, onClose, mode, who, business, bill, onDone }) {
       ) : (
         <div className="n-amount">
           <Typed text={text} isInvalid={over} />
-          <p className={cx('text-body-small', over ? 'n-danger' : 'n-quiet')} role={over ? 'alert' : undefined}>{over ? `You have ${fmt(available)} USDC in ${acc.name}` : send ? `${fmt(available)} USDC in ${acc.name}` : business ? 'They get an invoice' : 'They get a request in the chat'}</p>
+          <p className={cx('text-body-small', over ? 'n-danger' : 'n-quiet')} role={over ? 'alert' : undefined}>{over ? `You have ${fmt(available)} USDC in ${acc.name}` : send ? (fresh ? `${fmt(available)} USDC available in ${acc.name}` : `${fmt(available)} USDC in ${acc.name}`) : business ? 'They get an invoice' : 'They get a request in the chat'}</p>
           {send && <AriaButton onPress={() => setFrom(from === 'operating' ? 'reserve' : 'operating')} aria-label={`From ${acc.name}. Change`} className={cls('n-chip text-label-medium')}>From {acc.name}<Icon name="switch-horizontal" size={16} /></AriaButton>}
           <label className="n-field c-ref"><span className="text-body-small n-quiet">{business ? 'Reference' : 'Note, if you like'}</span><input className="text-body-large" aria-label={business ? 'Reference' : 'Note'} placeholder={business ? 'Invoice number or what it’s for' : 'Dinner, rent, thanks…'} value={note} onChange={(e) => setNote(e.target.value)} /></label>
           {!business && !bill && <QuickAmounts onPick={setText} />}
@@ -518,5 +519,7 @@ function PayRedirect({ onClose, mode = 'send', to }) {
 export const CHAT_TABS = [['home', 'Home', 'home'], ['activity', 'Activity', 'receipt'], ['pay', 'Payments', 'transfer'], ['cards', 'Cards', 'credit-card'], ['paper', 'Paperwork', 'file']];
 export const THREE_TABS = [['home', 'Home', 'home'], ['pay', 'Payments', 'transfer'], ['cards', 'Cards', 'credit-card']];
 /** The tab a screen belongs to, with three tabs. */
-export const THREE_TAB_OF = { home: 'home', activity: 'home', expenses: 'home', pay: 'pay', paper: 'pay', clients: 'pay', bills: 'pay', cards: 'cards' };
+export const THREE_TAB_OF = { home: 'home', search: 'home', activity: 'home', expenses: 'home', pay: 'pay', paper: 'pay', clients: 'pay', bills: 'pay', cards: 'cards' };
 export const CHAT_OVERLAYS = { 'c-who': WhoSheet, 'c-new': NewSheet, 'n-pay': PayRedirect };
+// For the search screen of /ios-14/ (NextFresh.jsx).
+export { bizOf, href as linkTo, NEW_PEOPLE };

@@ -327,6 +327,7 @@ export const ALL_PROTOTYPES = [
   { id: 'ios-9', label: 'iOS, new app with a mood', href: '/ios-9/' },
   { id: 'ios-12', label: 'iOS, new app with three tabs', href: '/ios-12/' },
   { id: 'ios-13', label: 'iOS, three tabs, simpler', href: '/ios-13/' },
+  { id: 'ios-14', label: 'iOS for Gen Z', href: '/ios-14/' },
   { id: 'desktop', label: 'Desktop app (after iOS 2.0)', href: '/desktop/' },
   { id: 'home-lab', label: 'Home lab', href: '/home-lab/' },
   { id: 'ios-lab', label: 'iOS lab', href: '/ios-lab/' },

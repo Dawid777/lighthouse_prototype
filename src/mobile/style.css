@@ -5,8 +5,8 @@
 :root.g-1 :is(.n-balance-value, .n-hero-value, .c-bubble-value, .n-title, .n-display, .n-h2, .c-tile-value, .m-typed .text-display-small, .n-code, .c-month-nums .num, .m-result h2) { font-family: 'Bricolage Grotesque Variable', inherit; letter-spacing: -0.035em; font-weight: 700; }
 :root.g-1 .n-balance-value { font-size: var(--type-size-128); line-height: var(--size-64); }
 :root.g-1 .n-home .n-balance-value { font-size: var(--type-size-96); }
-:root.g-1[data-theme="dark"], :root.g-1 [data-theme="dark"] { --color-surface-default: #000000; --color-surface-sunken: #161616; --color-surface-raised: #161616; --color-surface-floating: #161616; }
-@media (prefers-color-scheme: dark) { :root.g-1:not([data-theme="light"]):not(.theme-light) { --color-surface-default: #000000; --color-surface-sunken: #161616; --color-surface-raised: #161616; --color-surface-floating: #161616; } }
+:root.g-1:not(.g-plain)[data-theme="dark"], :root.g-1:not(.g-plain) [data-theme="dark"] { --color-surface-default: #000000; --color-surface-sunken: #161616; --color-surface-raised: #161616; --color-surface-floating: #161616; }
+@media (prefers-color-scheme: dark) { :root.g-1:not(.g-plain):not([data-theme="light"]):not(.theme-light) { --color-surface-default: #000000; --color-surface-sunken: #161616; --color-surface-raised: #161616; --color-surface-floating: #161616; } }
 :root.g-1 .n-rail-item .lh-payment-card { position: relative; overflow: hidden; }
 :root.g-1 .n-rail-item.is-current .lh-payment-card::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: linear-gradient(115deg, transparent 35%, #ffffff66 50%, transparent 65%); background-size: 260% 100%; mix-blend-mode: overlay; animation: g-sheen 5s ease-in-out infinite; }
 :root.g-1 .n-rail-item.is-current { animation: g-float 6s ease-in-out infinite; }
@@ -71,3 +71,21 @@
 
 .g-calm { margin: var(--gap-0); text-align: center; }
 @media (prefers-reduced-motion: reduce) { .g-aurora span { animation: none; } :root.g-1 .n-rail-item.is-current, :root.g-1 .n-rail-item.is-current .lh-payment-card::after, :root.g-1 .c-bubble.is-new { animation: none; } }
+
+/* ── /ios-14/ (Dec 18, 2026): the app drawn again with the Figma page "👷 Design: iOS app for Gen Z". Serenity's own type
+   and black main button; people are photos; one search. The aurora and the glass above stay, in fixed colours. */
+:root.g-plain :is(.n-balance-value, .n-hero-value, .c-bubble-value, .n-title, .n-display, .n-h2, .c-tile-value, .m-typed .text-display-small, .n-code, .c-month-nums .num, .m-result h2) { font-family: inherit; letter-spacing: -0.03em; font-weight: var(--type-weight-semibold); }
+:root.g-plain .n-balance-value, :root.g-plain .n-home .n-balance-value { font-size: var(--type-size-96); line-height: var(--size-56); }
+.n-av.is-photo { background-color: var(--color-surface-sunken); background-size: cover; background-position: center; box-shadow: inset 0 0 0 var(--stroke-default) var(--color-stroke-subtle, var(--color-stroke-default)); }
+.n-top--end { justify-content: flex-end; gap: var(--gap-8); }
+/* A sent payment is the light bubble on the right, as a sent message in a Serenity chat (SR-329); the side tells who paid. */
+:root.g-plain .c-bubble.is-out { background: var(--color-surface-sunken); color: var(--color-text-primary); }
+:root.g-plain .c-bubble.is-out .c-bubble-label { color: var(--color-text-secondary); }
+:root.g-plain .c-bubble.is-in { background: var(--color-surface-default); box-shadow: inset 0 0 0 var(--stroke-default) var(--color-stroke-default); }
+:root.g-plain .n-empty > .n-av { width: var(--size-56); height: var(--size-56); color: inherit; box-shadow: none; background: var(--color-surface-sunken); }
+:root.g-plain .n-empty > .n-av svg { opacity: 1; }
+.f-search-head { display: flex; align-items: center; gap: var(--gap-8); min-height: var(--size-48); }
+.f-search-head > .n-search { flex: 1 1 0; min-width: var(--size-0); }
+:root.g-plain .n-tabs-thumb { background: var(--color-fill-secondary-default); }
+.f-search .n-search input::-webkit-search-cancel-button { display: none; }
+.f-clear { flex: none; display: inline-flex; align-items: center; justify-content: center; width: var(--size-44); height: var(--size-44); margin-inline-end: calc(var(--gap-12) * -1); padding: var(--gap-0); border: var(--stroke-none); border-radius: var(--radius-control-full); background: none; color: var(--color-icon-secondary); cursor: pointer; }
