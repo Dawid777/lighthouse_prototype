@@ -1,0 +1,73 @@
+/* Three steps of character for the new iOS app (NextStyle.jsx). They leave Serenity on purpose: a display typeface, a true
+   black, colours and gradients that are not tokens. Explorations, not a proposal for the library. */
+
+/* ── 1: type, motion, the card, Dark first */
+:root.g-1 :is(.n-balance-value, .n-hero-value, .c-bubble-value, .n-title, .n-display, .n-h2, .c-tile-value, .m-typed .text-display-small, .n-code, .c-month-nums .num, .m-result h2) { font-family: 'Bricolage Grotesque Variable', inherit; letter-spacing: -0.035em; font-weight: 700; }
+:root.g-1 .n-balance-value { font-size: var(--type-size-128); line-height: var(--size-64); }
+:root.g-1 .n-home .n-balance-value { font-size: var(--type-size-96); }
+:root.g-1[data-theme="dark"], :root.g-1 [data-theme="dark"] { --color-surface-default: #000000; --color-surface-sunken: #161616; --color-surface-raised: #161616; --color-surface-floating: #161616; }
+@media (prefers-color-scheme: dark) { :root.g-1:not([data-theme="light"]):not(.theme-light) { --color-surface-default: #000000; --color-surface-sunken: #161616; --color-surface-raised: #161616; --color-surface-floating: #161616; } }
+:root.g-1 .n-rail-item .lh-payment-card { position: relative; overflow: hidden; }
+:root.g-1 .n-rail-item.is-current .lh-payment-card::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: linear-gradient(115deg, transparent 35%, #ffffff66 50%, transparent 65%); background-size: 260% 100%; mix-blend-mode: overlay; animation: g-sheen 5s ease-in-out infinite; }
+:root.g-1 .n-rail-item.is-current { animation: g-float 6s ease-in-out infinite; }
+:root.g-1 .c-bubble.is-new { animation: g-pop var(--motion-spring-bouncy-duration) var(--motion-spring-bouncy-easing); transform-origin: bottom right; }
+@keyframes g-sheen { 0%, 100% { background-position: 120% 0; } 50% { background-position: -20% 0; } }
+@keyframes g-float { 0%, 100% { transform: perspective(900px) rotateX(0deg) translateY(0); } 50% { transform: perspective(900px) rotateX(5deg) translateY(calc(var(--size-4) * -1)); } }
+@keyframes g-pop { 0% { transform: scale(0.6); opacity: 0; } 100% { transform: none; opacity: 1; } }
+
+/* ── 2: yours */
+.n-av.is-emoji { background: var(--color-surface-sunken); font-size: var(--type-size-20); box-shadow: none; }
+.n-av--l.is-emoji { font-size: var(--type-size-28); }
+.n-av--xl.is-emoji { font-size: var(--type-size-56); }
+.n-av--s.is-emoji { font-size: var(--type-size-12); }
+:root.g-2 .n-tabs-thumb { background: color-mix(in srgb, var(--g-accent, transparent) 24%, var(--color-fill-secondary-default)); }
+.g-accents { display: flex; justify-content: center; gap: var(--gap-4); }
+.g-accent { display: inline-flex; align-items: center; justify-content: center; width: var(--size-48); height: var(--size-48); padding: var(--gap-0); border: var(--stroke-none); border-radius: var(--radius-control-full); background: none; cursor: pointer; }
+.g-accent span { width: var(--size-28); height: var(--size-28); border-radius: var(--radius-control-full); background: linear-gradient(135deg, #1a1a1a 50%, #e5e5e5 50%); }
+.g-accent.is-on { box-shadow: inset 0 0 0 var(--size-2) var(--color-text-primary); }
+.g-react { display: flex; gap: var(--gap-4); align-self: flex-start; margin-top: calc(var(--gap-4) * -1); }
+.g-react.is-out { align-self: flex-end; }
+.g-react-btn { display: inline-flex; align-items: center; justify-content: center; min-width: var(--size-44); height: var(--size-44); padding: var(--gap-0); border: var(--stroke-none); border-radius: var(--radius-control-full); background: none; color: var(--color-text-secondary); font-size: var(--type-size-18); cursor: pointer; }
+.g-react-btn.is-set, .g-react-btn[data-pressed] { background: var(--color-surface-sunken); }
+
+/* ── 3: a mood */
+:root.g-3 .n-lock::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 55%; pointer-events: none; background: radial-gradient(90% 70% at 15% 0%, color-mix(in srgb, var(--g-accent, #8a8a8a) 55%, transparent), transparent 70%), radial-gradient(80% 60% at 100% 10%, color-mix(in srgb, var(--g-accent2, #c4c4c4) 50%, transparent), transparent 70%); opacity: 0.7; }
+:root.g-3 .n-home > .m-scroll, :root.g-3 .n-lock > * { position: relative; }
+:root.g-3 .m-result { position: relative; }
+:root.g-3 .m-result::before { content: ""; position: absolute; inset: -20% -10%; z-index: -1; pointer-events: none; background: radial-gradient(50% 50% at 50% 40%, color-mix(in srgb, var(--g-accent, #8a8a8a) 45%, transparent), transparent 70%); }
+:root.g-3 .n-empty > .n-av { width: var(--size-80); height: var(--size-80); color: #ffffff; box-shadow: 0 var(--size-12) var(--size-24) color-mix(in srgb, var(--g-accent, #8a8a8a) 35%, transparent); background: radial-gradient(circle at 32% 26%, #ffffff 0%, color-mix(in srgb, var(--g-accent, #8a8a8a) 60%, #ffffff) 22%, var(--g-accent, #8a8a8a) 58%, color-mix(in srgb, var(--g-accent, #8a8a8a) 60%, #000000) 100%); }
+:root.g-3 .n-empty > .n-av svg { opacity: 0; }
+:root.g-3 .n-start::before { content: ""; display: block; width: var(--size-120, 7.5rem); height: var(--size-120, 7.5rem); margin-bottom: var(--gap-16); border-radius: var(--radius-control-full); box-shadow: 0 var(--size-16) var(--size-32) color-mix(in srgb, var(--g-accent, #8a8a8a) 40%, transparent); background: radial-gradient(circle at 32% 26%, #ffffff 0%, color-mix(in srgb, var(--g-accent, #8a8a8a) 60%, #ffffff) 22%, var(--g-accent, #8a8a8a) 58%, color-mix(in srgb, var(--g-accent, #8a8a8a) 60%, #000000) 100%); }
+
+/* The aurora on Home: three blurred lights in the owner's colours, drifting on their own clocks. The box sets the strength
+   (so overlapping lights never get stronger than it) and fades out before the lists; only transforms move. */
+.g-aurora { --g-third: var(--g-accent3, #a8a8a8); position: absolute; inset: 0 0 auto 0; height: 76%; overflow: hidden; pointer-events: none; opacity: 0.5; -webkit-mask-image: linear-gradient(to bottom, #000 34%, transparent 94%); mask-image: linear-gradient(to bottom, #000 34%, transparent 94%); }
+.g-aurora span { position: absolute; width: 95%; aspect-ratio: 1.5; border-radius: 50%; filter: blur(var(--size-48)); will-change: transform; animation: g-drift-a 16s ease-in-out infinite alternate; }
+.g-aurora span:nth-child(1) { inset: -22% auto auto -30%; background: var(--g-accent, #8a8a8a); }
+.g-aurora span:nth-child(2) { inset: -14% -34% auto auto; background: var(--g-accent2, #c4c4c4); animation-name: g-drift-b; animation-duration: 21s; }
+.g-aurora span:nth-child(3) { inset: 22% auto auto 8%; width: 80%; aspect-ratio: 2.4; background: var(--g-third); animation-name: g-drift-c; animation-duration: 26s; }
+@keyframes g-drift-a { 0% { transform: translate3d(0, 0, 0) rotate(-8deg) scale(1); } 50% { transform: translate3d(28%, 14%, 0) rotate(14deg) scale(1.2); } 100% { transform: translate3d(52%, -6%, 0) rotate(28deg) scale(0.95); } }
+@keyframes g-drift-b { 0% { transform: translate3d(0, 0, 0) rotate(10deg) scale(1.05); } 50% { transform: translate3d(-34%, 22%, 0) rotate(-12deg) scale(1.3); } 100% { transform: translate3d(-58%, 4%, 0) rotate(-26deg) scale(1); } }
+@keyframes g-drift-c { 0% { transform: translate3d(-18%, 10%, 0) rotate(-14deg) scale(0.9); } 50% { transform: translate3d(16%, -22%, 0) rotate(6deg) scale(1.25); } 100% { transform: translate3d(30%, 6%, 0) rotate(18deg) scale(1); } }
+:root.g-3[data-theme="light"] .g-aurora { opacity: 0.34; }
+@media (prefers-color-scheme: light) { :root.g-3:not([data-theme="dark"]) .g-aurora { opacity: 0.34; } }
+:root.g-3 .n-home > .m-scroll { position: relative; background: none; }
+/* Text on the aurora is the primary colour: the quiet grey does not hold on a coloured ground (measured, qa/aurora-contrast.mjs). */
+:root.g-3 .n-home .c-balance :is(.n-quiet, .m-money-cents) { color: var(--color-text-primary); }
+
+/* A little glass, where something is behind it: the Home cards and round actions over the aurora, the tab bar, a sheet. */
+:root.g-3 { --g-glass: color-mix(in srgb, var(--color-surface-default) 20%, color-mix(in srgb, var(--color-text-primary) 13%, transparent)); --g-glass-edge: color-mix(in srgb, var(--color-text-primary) 14%, transparent); --g-glass-shine: inset 0 var(--stroke-default) 0 #ffffff2e; }
+:root.g-3[data-theme="light"] { --g-glass: #ffffff8c; --g-glass-edge: color-mix(in srgb, var(--color-text-primary) 11%, transparent); --g-glass-shine: inset 0 var(--stroke-default) 0 #ffffffcc; --g-glass-drop: 0 var(--size-8) var(--size-24) color-mix(in srgb, var(--color-text-primary) 9%, transparent); }
+@media (prefers-color-scheme: light) { :root.g-3:not([data-theme="dark"]) { --g-glass: #ffffff8c; --g-glass-edge: color-mix(in srgb, var(--color-text-primary) 11%, transparent); --g-glass-shine: inset 0 var(--stroke-default) 0 #ffffffcc; --g-glass-drop: 0 var(--size-8) var(--size-24) color-mix(in srgb, var(--color-text-primary) 9%, transparent); } }
+:root.g-3 .n-home :is(.c-now, .c-month, .n-act-plate:not(.is-primary)) { background: var(--g-glass); box-shadow: inset 0 0 0 var(--stroke-default) var(--g-glass-edge), var(--g-glass-shine), var(--g-glass-drop, 0 0 0 transparent); -webkit-backdrop-filter: blur(var(--size-24)) saturate(1.6); backdrop-filter: blur(var(--size-24)) saturate(1.6); }
+:root.g-3 .n-home .c-now .n-av.is-icon { background: var(--g-glass); }
+/* No box-shadow here: the bar keeps the shadow of its elevation class, which a shine alone used to replace (it lost its edge in Light). */
+:root.g-3 .n-tabs { background: color-mix(in srgb, var(--color-surface-frosted) 62%, transparent); -webkit-backdrop-filter: blur(var(--size-24)) saturate(1.8); backdrop-filter: blur(var(--size-24)) saturate(1.8); }
+:root.g-3 .m-sheet { background: color-mix(in srgb, var(--color-surface-floating) 80%, transparent); box-shadow: var(--g-glass-shine); -webkit-backdrop-filter: blur(var(--size-32)) saturate(1.8); backdrop-filter: blur(var(--size-32)) saturate(1.8); }
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { :root.g-3 .n-home :is(.c-now, .c-month, .n-act-plate:not(.is-primary)) { background: var(--color-surface-sunken); } :root.g-3 .n-tabs { background: var(--color-surface-frostedfallback); } :root.g-3 .m-sheet { background: var(--color-surface-floating); } }
+
+:root.g-3[data-theme="light"] .m-sheet { background: color-mix(in srgb, var(--color-surface-floating) 93%, transparent); }
+@media (prefers-color-scheme: light) { :root.g-3:not([data-theme="dark"]) .m-sheet { background: color-mix(in srgb, var(--color-surface-floating) 93%, transparent); } }
+
+.g-calm { margin: var(--gap-0); text-align: center; }
+@media (prefers-reduced-motion: reduce) { .g-aurora span { animation: none; } :root.g-1 .n-rail-item.is-current, :root.g-1 .n-rail-item.is-current .lh-payment-card::after, :root.g-1 .c-bubble.is-new { animation: none; } }
