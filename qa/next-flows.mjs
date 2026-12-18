@@ -9,10 +9,13 @@ const THREE = !!process.env.THREE; // three tabs (/ios-12/), with CHAT=1: Activi
 const LEAN = !!process.env.LEAN; // /ios-13/, with CHAT=1 THREE=1: the three tabs one step further (no switch in Payments, no More in Activity, no Expenses)
 const LEAN_SKIP = LEAN ? ['add an expense', 'chat: a business needs a reference', 'three: tabs', 'three: get paid and bills from Payments', 'three: a client opens its ledger and comes back', 'three: the month and expenses from Activity', 'three: the tiles leave while searching'] : [];
 const SKIP = THREE ? [...LEAN_SKIP, 'tabs', 'send to a person', 'send more than you have', 'request from a client', 'filter and search activity', 'a client and an invoice', 'switch the balance', 'chat: tabs', 'chat: an account, the month and the rest from Home', 'chat: paperwork'] : CHAT ? ['tabs', 'send to a person', 'send more than you have', 'request from a client', 'filter and search activity', 'a client and an invoice', 'switch the balance'] : [];
-const FRESH = !!process.env.FRESH; // /ios-14/: the words of the Figma page, and Home's search is the search for everything
+const DUK = !!process.env.DUK; // /ios-15/: its own screens, so only its own journeys and the ones that do not depend on a tab's layout
+const GENERAL = ['sign in', 'move between accounts', 'a task from Needs you', 'pay a bill', 'dark mode from the profile', 'log out'];
+const FRESH = !!process.env.FRESH || DUK; // /ios-14/: the words of the Figma page, and Home's search is the search for everything
 const SPEND = FRESH ? 'available to spend' : 'ready to spend';
 const check = async (name, fn) => {
   if (SKIP.includes(name) || (FRESH && name === 'three: search from Home')) return;
+  if (DUK && !name.startsWith('duk:') && !GENERAL.includes(name)) return;
   const page = await ctx.newPage();
   const errors = []; page.on('pageerror', (e) => errors.push(String(e)));
   try { await fn(page); if (errors.length) throw new Error(errors[0]); pass += 1; } catch (e) { fails.push(`${name}: ${e.message.split('\n')[0]}`); await page.screenshot({ path: `qa/report/fail-next-${name.replace(/\W+/g, '-')}.png` }).catch(() => {}); }
@@ -122,5 +125,25 @@ if (FRESH) { // /ios-14/, with CHAT=1 THREE=1 LEAN=1: Serenity type, photos, one
   await check('fresh: a quick amount sends from the chat', async (p) => { await open(p, '&screen=chat'); await tap(p, 'Send'); await tap(p, '50'); await tap(p, 'Send 50.00 USDC'); await see(p, 'You sent'); const out = await p.locator('.c-bubble.is-out').last().evaluate((el) => getComputedStyle(el).backgroundColor); const [r, g, b] = out.match(/\d+/g).map(Number); if (r + g + b < 600) throw new Error(`the sent bubble is ${out}`); });
 }
 
+
+if (DUK) {
+  const current = (p) => p.getByRole('navigation', { name: 'Main' }).locator('[aria-current=page]').innerText();
+  await check('duk: four tabs', async (p) => { await open(p, '&screen=home'); await see(p, 'Total balance'); const n = await p.getByRole('navigation', { name: 'Main' }).getByRole('link').count(); if (n !== 4) throw new Error(`${n} tabs`); await tap(p, 'Activity', 'link'); await see(p, 'Aug 27, 2026'); await tap(p, 'Payments', 'link'); await see(p, 'Businesses'); await tap(p, 'Cards', 'link'); await see(p, 'left to spend'); await tap(p, 'Overview', 'link'); await see(p, 'Needs attention'); });
+  await check('duk: the balance splits into its accounts and moves between them', async (p) => { await open(p, '&screen=home'); const shares = await p.locator('.d-legend li').evaluateAll((els) => els.map((el) => parseInt(el.textContent.match(/(\d+)%/)[1], 10))); const sum = shares.reduce((a, b) => a + b, 0); if (sum < 99 || sum > 101) throw new Error(`shares add to ${sum}`); await tap(p, 'Move money'); await see(p, 'Move between accounts'); });
+  await check('duk: what needs attention opens its screen', async (p) => { await open(p, '&screen=home'); await tapLike(p, 'bills are late'); await p.getByRole('heading', { name: 'Bills', exact: true }).waitFor(); if ((await current(p)) !== 'Payments') throw new Error('Payments is not the chosen tab'); await tap(p, 'Back'); await see(p, 'Total balance'); await tapLike(p, 'invoices are late'); await p.getByRole('heading', { name: 'Get paid', exact: true }).waitFor(); });
+  await check('duk: send from the overview with a quick amount', async (p) => { await open(p, '&screen=home'); await tap(p, 'Send'); await tapLike(p, 'Kristin Watson'); await tap(p, '50'); await tap(p, 'Send 50.00 USDC'); await see(p, 'You sent'); });
+  await check('duk: a tab of Activity filters, and its count is the number of rows', async (p) => {
+    await open(p, '&screen=activity'); const tab = p.locator('.d-tab').nth(1); const n = parseInt(await tab.locator('.d-count').innerText(), 10); await tab.click(); await p.waitForTimeout(200);
+    const amounts = await p.locator('.d-day .d-row-end .num').allInnerTexts(); if (amounts.length !== n) throw new Error(`${amounts.length} rows, the tab says ${n}`); if (amounts.some((a) => !a.startsWith('+'))) throw new Error('a payment out is in the list');
+    const sums = await p.locator('.d-dayrow .num').allInnerTexts(); if (sums.some((a) => !a.startsWith('+'))) throw new Error('a day sum is not money in');
+  });
+  await check('duk: search in Activity, nothing found, clear', async (p) => { await open(p, '&screen=activity'); await fill(p, 'Search activity', 'zzz'); await see(p, 'Nothing matches'); await tap(p, 'Clear filters'); await see(p, 'Aug 27, 2026'); });
+  await check('duk: a payment opens its details', async (p) => { await open(p, '&screen=activity'); await tapLike(p, 'Deli 77'); await p.getByRole('dialog').waitFor(); await see(p, 'Card payment'); });
+  await check('duk: Payments leads to invoices, bills, a person and a business', async (p) => { await open(p, '&screen=pay'); await tapLike(p, 'Get paid', 'link'); await see(p, 'Request money'); await tap(p, 'Back'); await tapLike(p, 'Bills', 'link'); await p.getByRole('heading', { name: 'Bills', exact: true }).waitFor(); await tap(p, 'Back'); await tapLike(p, 'Kristin Watson', 'link'); await see(p, 'Lighthouse account'); await tap(p, 'Back'); await tapLike(p, 'Acme Corp', 'link'); await see(p, 'Owes you'); });
+  await check('duk: search in Payments finds people and businesses', async (p) => { await open(p, '&screen=pay'); await fill(p, 'Search people and businesses', 'me'); await see(p, 'Mei Lin Tan'); await see(p, 'Meridian Health'); await fill(p, 'Search people and businesses', 'zzz'); await see(p, 'No one by that name'); });
+  await check('duk: a card freezes with its switch and changes its limit', async (p) => { await open(p, '&screen=cards'); await p.getByRole('switch', { name: /Freeze card/ }).click({ force: true }); await see(p, 'is frozen'); await p.locator('.d-tag', { hasText: 'Frozen' }).waitFor(); await tap(p, 'Change'); await p.getByRole('dialog').waitFor(); });
+  await check('duk: no initials and no emoji in a mark', async (p) => { for (const s of ['home', 'pay', 'bills', 'clients', 'cards', 'activity', 'who-send']) { await open(p, `&screen=${s}`); await p.waitForTimeout(300); const bad = await p.evaluate(() => [...document.querySelectorAll('.n-av')].filter((el) => el.textContent.trim()).map((el) => el.textContent.trim())); if (bad.length) throw new Error(`${s}: ${bad.slice(0, 3).join(', ')}`); } });
+  await check('duk: the search for everything opens from the overview', async (p) => { await open(p, '&screen=home'); await tap(p, 'Search'); await see(p, 'Shortcuts'); await fill(p, 'Search people, payments and actions', 'freeze'); await tapLike(p, 'Freeze Main card'); await see(p, 'left to spend'); });
+}
 console.log(`${pass} of ${pass + fails.length} flows pass`); fails.forEach((f) => console.log('FAIL', f));
 await browser.close();

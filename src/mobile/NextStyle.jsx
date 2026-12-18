@@ -18,9 +18,12 @@ import { PEOPLE } from './Money.jsx';
 // /ios-14/ (Dec 18, 2026): the same three tabs drawn again with the Figma page "👷 Design: iOS app for Gen Z": Serenity type,
 // photos for people and the buildings icon for businesses (never initials or emoji), the black main button, one search for
 // everything. The aurora and the glass stay, in fixed colours, as the one thing that is not in Figma (Serenity has no token for it).
-export const fresh = import.meta.env.VITE_FRESH === '1' || /\/ios-14(\/|$)/.test(location.pathname);
+// /ios-15/ (Dec 18, 2026): the app designed again from zero after Kevin Dukkon's work (Duk.jsx, duk.css). It keeps the
+// photos, icons and words of /ios-14/ and has no mood: no aurora, no glass, no display typeface.
+export const duk = import.meta.env.VITE_DUK === '1' || /\/ios-15(\/|$)/.test(location.pathname);
+export const fresh = duk || import.meta.env.VITE_FRESH === '1' || /\/ios-14(\/|$)/.test(location.pathname);
 export const lean = fresh || import.meta.env.VITE_LEAN === '1' || /\/ios-13(\/|$)/.test(location.pathname);
-export const level = lean || /\/ios-9(\/|$)/.test(location.pathname) ? 3 : 0;
+export const level = duk ? 0 : lean || /\/ios-9(\/|$)/.test(location.pathname) ? 3 : 0;
 /** Looser words at step 3, never on an error or a confirmation. */
 export const say = (plain, loose) => (level >= 3 && !fresh ? loose : plain);
 
@@ -100,6 +103,6 @@ export function Reaction({ id, out }) {
 
 /** Above the keypad at step 2: the amounts people send most. */
 export function QuickAmounts({ onPick }) {
-  if (level < 2) return null;
+  if (level < 2 && !duk) return null;
   return <div className="n-amount-row" role="group" aria-label="Quick amounts">{['20', '50', '100'].map((v) => <AriaButton key={v} onPress={() => onPick(v)} className={(s) => cx('n-chip text-label-medium', focusRing(s))}>{v}</AriaButton>)}</div>;
 }

@@ -30,6 +30,7 @@ export default defineConfig({
         'ios-12': resolve(__dirname, 'ios-12/index.html'),
         'ios-13': resolve(__dirname, 'ios-13/index.html'),
         'ios-14': resolve(__dirname, 'ios-14/index.html'),
+        'ios-15': resolve(__dirname, 'ios-15/index.html'),
         'home-lab': resolve(__dirname, 'home-lab/index.html'),
         'ios-lab': resolve(__dirname, 'ios-lab/index.html'),
       },

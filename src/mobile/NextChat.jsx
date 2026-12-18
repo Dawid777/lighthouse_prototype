@@ -522,4 +522,4 @@ export const THREE_TABS = [['home', 'Home', 'home'], ['pay', 'Payments', 'transf
 export const THREE_TAB_OF = { home: 'home', search: 'home', activity: 'home', expenses: 'home', pay: 'pay', paper: 'pay', clients: 'pay', bills: 'pay', cards: 'cards' };
 export const CHAT_OVERLAYS = { 'c-who': WhoSheet, 'c-new': NewSheet, 'n-pay': PayRedirect };
 // For the search screen of /ios-14/ (NextFresh.jsx).
-export { bizOf, href as linkTo, NEW_PEOPLE };
+export { bizOf, href as linkTo, NEW_PEOPLE, threadOf };

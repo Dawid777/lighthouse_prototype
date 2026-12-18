@@ -9,7 +9,7 @@ import { fmt, signed } from '../format.js';
 import { useApp, Sheet, Flow, Keypad, Typed, amountOf, Money, IconBtn, Result, ProtoNote, focusRing } from './kit.jsx';
 import { PEOPLE, invTotal } from './Money.jsx';
 import { bank, BankPill } from './NextBank.jsx';
-import { emojiOf, AccentPicker, say, fresh, photoOf, newPeople } from './NextStyle.jsx';
+import { emojiOf, AccentPicker, say, fresh, photoOf, newPeople, duk } from './NextStyle.jsx';
 
 // Lighthouse iOS, designed again from nothing (Dec 17, 2026). Mobile only, in the black, white and grey of Serenity.
 // What the owner does most is on top: see the money and what moved, send it, ask for it. The rest waits one tap away,
@@ -35,7 +35,7 @@ export function Avatar({ name = '', icon, size = 'm', tone, square, emoji = emoj
   // /ios-14/: a photo for a person we know, the buildings icon for a business, a person icon for anyone else; never initials.
   const photo = !icon && photoOf(name);
   if (photo) return <span aria-hidden="true" className={cx('n-av is-photo', `n-av--${size}`)} style={{ backgroundImage: `url(${photo})` }} />;
-  if (fresh && !icon) icon = square ? 'buildings' : newPeople.has(name) ? 'user' : 'store';
+  if (fresh && !icon) icon = square ? 'buildings' : newPeople.has(name) ? 'user' : duk ? 'buildings' : 'store'; // in /ios-15/ a name that is not a person is a business; a shop passes its own icon
   return <span aria-hidden="true" className={cx('n-av', `n-av--${size}`, square && 'is-square', icon ? cx('is-icon', tone && `is-${tone}`) : `n-av--${shade(name)}`)}>{icon ? <Icon name={icon} size={size === 'm' ? 20 : 24} /> : initials(name)}</span>;
 }
 
